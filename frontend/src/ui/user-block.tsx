@@ -28,7 +28,8 @@ export function UserBlock({
                     </Typography.Text>
                 </div>
                 <div className="flex items-center gap-1.5">
-                    {user.SignInBlocked && <Tag color="gold">No sign-in yet</Tag>}
+                    {user.Archived && <Tag>Archived</Tag>}
+                    {user.SignInBlocked && !user.Archived && <Tag color="gold">No sign-in yet</Tag>}
                     <Tag color="blue">{roleLabel(user.Role)}</Tag>
                 </div>
             </div>

@@ -46,12 +46,15 @@ export function InventoryLabelCards({
     search,
     selectedLabelId,
     loading,
+    archived = false,
 }: {
     types: InventoryTypeDTO[];
     groupBy: InventoryLabelGroupBy;
     search: string;
     selectedLabelId: string | null;
     loading: boolean;
+    // The list is the archived labels (for the empty message).
+    archived?: boolean;
 }) {
     const navigate = useNavigate();
     if (loading) {
@@ -77,7 +80,13 @@ export function InventoryLabelCards({
     if (groups.length === 0) {
         return (
             <Empty
-                description={search ? 'No labels match your search.' : 'No inventory labels yet.'}
+                description={
+                    search
+                        ? 'No labels match your search.'
+                        : archived
+                          ? 'No archived labels.'
+                          : 'No inventory labels yet.'
+                }
             />
         );
     }
@@ -119,6 +128,9 @@ export function InventoryLabelCards({
                                         <div className="min-w-0 flex-1">
                                             <strong className="block truncate">
                                                 {inventoryLabelDisplayName(label)}
+                                                {(label.Archived || type.Archived) && (
+                                                    <Tag className="ml-2">Archived</Tag>
+                                                )}
                                             </strong>
                                             {groupBy !== 'type' && (
                                                 <span className="block truncate text-sm text-steel">

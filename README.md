@@ -44,6 +44,10 @@ Run it yourself with `npm run demo`; see [Try it without Supabase](docs/getting-
 - **Comments and email.** Comments on every request, with email
   notifications to participants sent through the Gmail API.
 - **Roster scheduling.** Shift types and per-person rosters for the crew.
+- **Archive and trash.** Retired equipment, people who have left, old departments
+  and program options are archived: hidden from pickers but kept on past
+  requests. Anything deleted can
+  be restored by an admin for 30 days before it is removed for good.
 - **Roles and access control.** `admin`, `approver`, `viewer`, and `user` roles, an
   email-domain allowlist, and Row Level Security in Postgres.
 - **Built for phones.** Installable PWA, a bottom dock on mobile, and a

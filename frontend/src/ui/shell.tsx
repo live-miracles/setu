@@ -18,9 +18,10 @@ import {
     profilePath,
     programsPath,
     rosterPath,
+    trashPath,
     usersPath,
 } from '../paths';
-import { canApprove, canSeeInventoryCatalog, canSeeRoster } from '../workflows';
+import { canApprove, canManageConfig, canSeeInventoryCatalog, canSeeRoster } from '../workflows';
 import { readLastRequestKind, requestKindPath } from './request-kind';
 import { isViewVisible, sortByViewOrder, visibleRequestKinds, type HideableView } from './views';
 import { inventoryKindPath, readLastInventoryKind, visibleInventoryKinds } from './inventory-kind';
@@ -98,6 +99,8 @@ const configNavItems: NavItem[] = [
         label: 'Other settings',
         icon: <Icon name="settings" />,
     },
+    // Administrators only (restoring can bring back users and the catalogue).
+    { key: 'trash', to: trashPath, label: 'Trash', icon: <Icon name="trash" /> },
 ];
 
 // Navigation. Every destination is one list in menu order: the views in the order
@@ -108,10 +111,11 @@ const configNavItems: NavItem[] = [
 // narrows (see useFittingCount). The account menu is only about the person.
 const navItems = [...primaryNavItems, ...configNavItems];
 const DOCK_SLOTS = 3;
-// For admins and approvers only. The last three sit under a "Configuration"
-// heading in the More menu; Blocks is a view, so it follows the chosen order.
-const adminNavKeys = new Set(['users', 'departments', 'blocks', 'home-content']);
-const configNavKeys = new Set(['users', 'departments', 'home-content']);
+// For admins and approvers only (Trash for admins only). All but Blocks sit
+// under a "Configuration" heading in the More menu; Blocks is a view, so it
+// follows the chosen order.
+const adminNavKeys = new Set(['users', 'departments', 'blocks', 'home-content', 'trash']);
+const configNavKeys = new Set(['users', 'departments', 'home-content', 'trash']);
 
 const NAV_TAB =
     'inline-flex cursor-pointer items-center gap-2 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
@@ -196,7 +200,8 @@ function contentClassName(pathname: string): string {
         isDepartments ||
         isInventoryTypes ||
         isPathSection(pathname, blocksPath) ||
-        isPathSection(pathname, homeContentPath);
+        isPathSection(pathname, homeContentPath) ||
+        isPathSection(pathname, trashPath);
     const isEdgeToEdge = isWorkbench;
     return [
         'app-content',
@@ -242,6 +247,7 @@ export function Shell({ children }: { children?: ReactNode }) {
     const visibleInventory = visibleInventoryKinds(homeContent);
     const isShown = (item: NavItem) => {
         if (adminNavKeys.has(item.key) && !canOpenConfig) return false;
+        if (item.key === 'trash' && !(me && canManageConfig(me))) return false;
         if (item.key === 'inventory-types' && !(me && canSeeInventoryCatalog(me))) return false;
         if (item.key === 'roster' && !(me && canSeeRoster(me))) return false;
         return !item.views || item.views.some((view) => isViewVisible(homeContent, view));

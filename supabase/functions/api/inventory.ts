@@ -21,6 +21,7 @@ import {
     parseParticipants,
     performRequestAction,
     resolveParticipants,
+    refuseNewlyArchived,
     requireDepartment,
     requireRequesterProfile,
     updateRequestParticipants,
@@ -204,12 +205,17 @@ const MAX_ITEM_QUANTITY = 100000;
 const MAX_LABELS_PER_ITEM = 100;
 
 // Only approvers may request a type marked not requestable (the UI hides those
-// types from everyone else); a type already on the request stays allowed so
-// editing an existing request is never blocked by a later catalog change.
+// types from everyone else), and nobody may add an archived type or label; a
+// type or label already on the request stays allowed so editing an existing
+// request is never blocked by a later catalog change.
 export async function validateInventoryItems(
     admin: SupabaseClient,
     items: unknown,
-    options: { allowNonRequestable?: boolean; existingTypeIds?: Set<string> } = {},
+    options: {
+        allowNonRequestable?: boolean;
+        existingTypeIds?: Set<string>;
+        existingLabelIds?: Set<string>;
+    } = {},
 ): Promise<Row[]> {
     if (!Array.isArray(items)) throw new Error('Request items must be a list.');
     if (items.length > MAX_REQUEST_ITEM_LINES) {
@@ -223,7 +229,7 @@ export async function validateInventoryItems(
             }
             const { data: type, error } = await admin
                 .from('inventory_types')
-                .select('id, requestable')
+                .select('id, requestable, archived_at')
                 .eq('id', line.inventoryTypeId)
                 .maybeSingle();
             if (error) throw new Error(error.message);
@@ -234,6 +240,9 @@ export async function validateInventoryItems(
                 !options.existingTypeIds?.has(type.id)
             ) {
                 throw new Error('This inventory type cannot be requested.');
+            }
+            if (type.archived_at && !options.existingTypeIds?.has(type.id)) {
+                throw new Error('This inventory type is archived and cannot be added.');
             }
             const condition = String(line.condition || '');
             if (condition && ['returned', 'damaged', 'missing'].indexOf(condition) === -1) {
@@ -253,7 +262,7 @@ export async function validateInventoryItems(
                 const labels = result(
                     await admin
                         .from('inventory_type_labels')
-                        .select('id, inventory_type_id')
+                        .select('id, inventory_type_id, archived_at')
                         .in('id', labelIds),
                 ) as Row[];
                 if (
@@ -261,6 +270,13 @@ export async function validateInventoryItems(
                     labels.some((label) => label.inventory_type_id !== line.inventoryTypeId)
                 ) {
                     throw new Error('One or more labels do not belong to this inventory type.');
+                }
+                if (
+                    labels.some(
+                        (label) => label.archived_at && !options.existingLabelIds?.has(label.id),
+                    )
+                ) {
+                    throw new Error('An archived label cannot be added to a request.');
                 }
             }
             return {
@@ -310,6 +326,7 @@ export async function createInventoryRequest(
         admin,
         requireNonEmpty(input.departmentId, 'Department is required.'),
     );
+    refuseNewlyArchived(department, 'department');
     const leadEmail = emailArg(input.leadEmail, 'Lead email is required.');
     const participantEmails = parseParticipants(input.participants);
 
@@ -354,19 +371,32 @@ export async function updateInventoryRequest(
     if (!input.startDate || !input.endDate || input.endDate < input.startDate) {
         throw new Error('End date must be on or after start date.');
     }
-    const existingTypeIds = new Set(
-        (
-            result(
-                await admin
-                    .from('inventory_request_items')
-                    .select('inventory_type_id')
-                    .eq('request_id', id),
-            ) as Row[]
-        ).map((row) => row.inventory_type_id as string),
+    const existingItems = result(
+        await admin
+            .from('inventory_request_items')
+            .select('id, inventory_type_id')
+            .eq('request_id', id),
+    ) as Row[];
+    const existingTypeIds = new Set(existingItems.map((row) => row.inventory_type_id as string));
+    const existingLabelIds = new Set(
+        existingItems.length
+            ? (
+                  result(
+                      await admin
+                          .from('inventory_request_item_labels')
+                          .select('inventory_type_label_id')
+                          .in(
+                              'request_item_id',
+                              existingItems.map((row) => row.id),
+                          ),
+                  ) as Row[]
+              ).map((row) => row.inventory_type_label_id as string)
+            : [],
     );
     const items = await validateInventoryItems(admin, input.items || [], {
         allowNonRequestable: approver,
         existingTypeIds,
+        existingLabelIds,
     });
     const department = await requireDepartment(
         admin,
@@ -378,6 +408,7 @@ export async function updateInventoryRequest(
     const access = await loadRequestAccess(admin, inventoryRequestKind, id, actor);
     assertCanEdit(actor, access);
     const existing = access.request;
+    refuseNewlyArchived(department, 'department', existing.department_id);
     if (existing.requester_id !== requestedBy.id && !approver) {
         throw new Error('You cannot reassign the requester.');
     }

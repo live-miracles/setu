@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Input } from './form-kit';
 import { Icon } from './icons';
+import { Select } from './form-kit';
+import type { ArchiveView } from './archive';
 
 // The heading of a list page (requests, users, departments, inventory), so
 // they all lay out the same way. The title (or the kind switch) is on the left
@@ -63,5 +65,27 @@ export function SearchBox({
                 onPressEnter={onSubmit}
             />
         </div>
+    );
+}
+
+// Lists of things that can be archived (inventory, users) show either the ones
+// in use or the archived ones.
+export function ArchiveViewSelect({
+    value,
+    onChange,
+}: {
+    value: ArchiveView;
+    onChange: (value: ArchiveView) => void;
+}) {
+    return (
+        <Select
+            value={value}
+            onChange={(next) => onChange(next as ArchiveView)}
+            aria-label="Show active or archived"
+            options={[
+                { value: 'active', label: 'Active' },
+                { value: 'archived', label: 'Archived' },
+            ]}
+        />
     );
 }

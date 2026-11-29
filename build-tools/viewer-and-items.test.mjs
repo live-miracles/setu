@@ -11,6 +11,7 @@ const api = await loadBundle(`
                 from './supabase/functions/api/programs';
             export { createImageUploadUrl } from './supabase/functions/api/images';
             export { updateOwnProfile, ApiError } from './supabase/functions/api/core';
+            export { refuseNewlyArchived } from './supabase/functions/api/requests';
         `);
 
 const clientFor = (role) => ({
@@ -126,6 +127,61 @@ test('inventory lines need whole positive quantities and requestable types', asy
             { inventoryTypeId: 'open', quantity: 1, labelIds: Array(101).fill('label') },
         ]),
         /at most 100 labels/,
+    );
+});
+
+test('archived types and labels cannot be added, but stay on a request that has them', async () => {
+    const labels = {
+        'l-live': { id: 'l-live', inventory_type_id: 'cam', archived_at: null },
+        'l-gone': { id: 'l-gone', inventory_type_id: 'cam', archived_at: '2026-11-01' },
+    };
+    const admin = {
+        from(table) {
+            if (table === 'inventory_types') {
+                return typeAdmin({
+                    cam: { id: 'cam', requestable: true, archived_at: null },
+                    old: { id: 'old', requestable: true, archived_at: '2026-11-01' },
+                }).from(table);
+            }
+            return {
+                select: () => ({
+                    in: async (_column, ids) => ({
+                        data: ids.map((labelId) => labels[labelId]).filter(Boolean),
+                        error: null,
+                    }),
+                }),
+            };
+        },
+    };
+    const line = (inventoryTypeId, labelIds = []) => ({ inventoryTypeId, quantity: 1, labelIds });
+
+    await assert.rejects(
+        api.validateInventoryItems(admin, [line('old')], { allowNonRequestable: true }),
+        /archived/,
+        'not even an approver adds an archived type',
+    );
+    await api.validateInventoryItems(admin, [line('old')], { existingTypeIds: new Set(['old']) });
+
+    await api.validateInventoryItems(admin, [line('cam', ['l-live'])]);
+    await assert.rejects(
+        api.validateInventoryItems(admin, [line('cam', ['l-gone'])]),
+        /archived label/,
+    );
+    await api.validateInventoryItems(admin, [line('cam', ['l-gone'])], {
+        existingLabelIds: new Set(['l-gone']),
+    });
+});
+
+test('an archived department or option cannot be newly chosen, but stays where it is', () => {
+    const archivedDept = { id: 'd-1', archived_at: '2026-11-01' };
+    assert.throws(() => api.refuseNewlyArchived(archivedDept, 'department'), /archived/);
+    assert.throws(() => api.refuseNewlyArchived(archivedDept, 'department', 'd-2'), /archived/);
+    api.refuseNewlyArchived(archivedDept, 'department', 'd-1');
+    api.refuseNewlyArchived({ id: 'd-3', archived_at: null }, 'department');
+    api.refuseNewlyArchived({ name: 'Tamil', archived_at: 'x' }, 'language', 'Tamil');
+    assert.throws(
+        () => api.refuseNewlyArchived({ name: 'Tamil', archived_at: 'x' }, 'language'),
+        /This language is archived/,
     );
 });
 

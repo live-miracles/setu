@@ -133,6 +133,15 @@ export async function requireRequesterProfile(admin: SupabaseClient, email: stri
     return data;
 }
 
+// An archived department, program type, language or session type cannot be
+// newly chosen; one a record already has stays allowed, so editing an older
+// record is never blocked by a later archive.
+export function refuseNewlyArchived(row: Row | null | undefined, what: string, current?: unknown) {
+    if (row?.archived_at && (row.id ?? row.name) !== current) {
+        throw new Error(`This ${what} is archived and cannot be chosen.`);
+    }
+}
+
 export async function requireDepartment(admin: SupabaseClient, id: string): Promise<Row> {
     const { data, error } = await admin.from('departments').select('*').eq('id', id).maybeSingle();
     if (error) throw new Error(error.message);
@@ -233,6 +242,11 @@ export async function deleteRequest(
     if (!canDeleteRequest(config.kind, policyInput(actor, access))) {
         throw new Error('This request can no longer be deleted.');
     }
-    const { error } = await admin.from(config.table).delete().eq('id', id);
+    // Moves it to the trash (restorable for 30 days) and deletes it.
+    const { error } = await admin.rpc('trash_request', {
+        p_kind: config.kind,
+        p_request_id: id,
+        p_actor: actor.id,
+    });
     if (error) throw new Error(error.message);
 }

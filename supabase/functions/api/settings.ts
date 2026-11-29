@@ -111,9 +111,32 @@ export async function deleteDepartment(
     userId: string,
     id: string,
 ): Promise<void> {
-    await requireAdmin(client, userId);
-    const { error } = await admin.from('departments').delete().eq('id', id);
+    const actor = await requireAdmin(client, userId);
+    // Moves it to the trash; refused (archive instead) while users or requests
+    // have it.
+    const { error } = await admin.rpc('trash_department', {
+        p_department_id: id,
+        p_actor: actor.id,
+    });
     if (error) throw new Error(error.message);
+}
+
+export async function setDepartmentArchived(
+    client: SupabaseClient,
+    admin: SupabaseClient,
+    userId: string,
+    id: string,
+    archived: boolean,
+): Promise<void> {
+    await requireAdmin(client, userId);
+    result(
+        await admin
+            .from('departments')
+            .update({ archived_at: archived ? new Date().toISOString() : null })
+            .eq('id', id)
+            .select('id')
+            .single(),
+    );
 }
 
 // Program places (where sessions are held), inventory places (where equipment
@@ -325,8 +348,11 @@ export async function deleteInventoryLabel(
     userId: string,
     id: string,
 ): Promise<void> {
-    await requireAdmin(client, userId);
-    const { error } = await admin.from('inventory_type_labels').delete().eq('id', id);
+    const actor = await requireAdmin(client, userId);
+    const { error } = await admin.rpc('trash_inventory_label', {
+        p_label_id: id,
+        p_actor: actor.id,
+    });
     if (error) throw new Error(error.message);
 }
 
@@ -430,21 +456,34 @@ export async function deleteInventoryType(
     userId: string,
     id: string,
 ): Promise<void> {
-    await requireAdmin(client, userId);
-    const { error } = await admin.rpc('delete_inventory_type_with_items', {
-        target_inventory_type_id: id,
+    const actor = await requireAdmin(client, userId);
+    const { error } = await admin.rpc('trash_inventory_type', {
+        p_type_id: id,
+        p_actor: actor.id,
     });
     if (error) throw new Error(error.message);
 }
 
-async function requireDepartmentExists(admin: SupabaseClient, id: unknown): Promise<void> {
-    const { data, error } = await admin.from('departments').select('id').eq('id', id).maybeSingle();
+// The department must exist and not be archived, unless the user already has it.
+async function requireUsableDepartment(
+    admin: SupabaseClient,
+    id: unknown,
+    current?: unknown,
+): Promise<void> {
+    const { data, error } = await admin
+        .from('departments')
+        .select('id, archived_at')
+        .eq('id', id)
+        .maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new Error('Department not found.');
+    if (data.archived_at && data.id !== current) {
+        throw new Error('This department is archived and cannot be chosen.');
+    }
 }
 
 // About a hundred years: Supabase has no permanent ban, only a duration.
-const SIGN_IN_BLOCKED_BAN = '876000h';
+export const SIGN_IN_BLOCKED_BAN = '876000h';
 
 // Most users self-register on first Google sign-in (the on_auth_user_created
 // trigger inserts their profile). An administrator can also add a member who
@@ -468,7 +507,7 @@ export async function createUser(
     const role = input.role === undefined || input.role === '' ? 'user' : input.role;
     if (USER_ROLES.indexOf(role) === -1) throw new Error('Unknown role.');
     const departmentId = String(input.departmentId || '') || null;
-    if (departmentId) await requireDepartmentExists(admin, departmentId);
+    if (departmentId) await requireUsableDepartment(admin, departmentId);
     const phone = boundedText(input.phone, 'Phone', MAX_PHONE_LENGTH);
     const whatsapp = boundedText(input.whatsapp, 'WhatsApp', MAX_PHONE_LENGTH);
     await requireEmailUnused(admin, email);
@@ -551,7 +590,9 @@ export async function updateUser(
     if (target.email === actor.email && patch.role && patch.role !== 'admin') {
         throw new Error('You cannot remove your own administrator access.');
     }
-    if (patch.departmentId) await requireDepartmentExists(admin, patch.departmentId);
+    if (patch.departmentId) {
+        await requireUsableDepartment(admin, patch.departmentId, target.department_id);
+    }
     const newEmail = patch.email === undefined ? '' : emailArg(patch.email, 'Email is required.');
     // Validate every field before the identity is touched, so a bad value
     // cannot leave the auth email changed and the profile not.
@@ -633,11 +674,95 @@ export async function deleteUser(
     });
     if (references.some((reference) => (reference.count || 0) > 0)) {
         throw new Error(
-            'This user has requests, comments or roster shifts and cannot be deleted. Change their role instead.',
+            'This user has requests, comments or roster shifts and cannot be deleted. Archive them instead.',
         );
     }
+    // Keep a copy in the trash first; restoreFromTrash recreates the sign-in
+    // identity with the same id. Drop the copy again if the delete fails.
+    const trashed = await admin.rpc('trash_user', { p_profile_id: target.id, p_actor: actor.id });
+    if (trashed.error) throw new Error(trashed.error.message);
     const { error } = await admin.auth.admin.deleteUser(target.id);
-    if (error) throw new Error(error.message);
+    if (error) {
+        await admin.from('trash').delete().eq('id', trashed.data);
+        throw new Error(error.message);
+    }
+}
+
+// Archiving keeps a type, label or user on every request, comment and shift
+// that mentions it while taking it out of the pickers; unarchiving undoes it.
+// See migration 20261203010000_archive.sql.
+export async function setInventoryTypeArchived(
+    client: SupabaseClient,
+    admin: SupabaseClient,
+    userId: string,
+    id: string,
+    archived: boolean,
+): Promise<void> {
+    await requireAdmin(client, userId);
+    result(
+        await admin
+            .from('inventory_types')
+            .update({ archived_at: archived ? new Date().toISOString() : null })
+            .eq('id', id)
+            .select('id')
+            .single(),
+    );
+}
+
+export async function setInventoryLabelArchived(
+    client: SupabaseClient,
+    admin: SupabaseClient,
+    userId: string,
+    id: string,
+    archived: boolean,
+): Promise<void> {
+    await requireAdmin(client, userId);
+    result(
+        await admin
+            .from('inventory_type_labels')
+            .update({ archived_at: archived ? new Date().toISOString() : null })
+            .eq('id', id)
+            .select('id')
+            .single(),
+    );
+}
+
+// An archived user is banned in Supabase Auth, so they cannot sign in, and the
+// API refuses any session they still hold (requireActiveAccount). Unarchiving
+// lifts the ban, unless they are a member who has no work email yet.
+export async function setUserArchived(
+    client: SupabaseClient,
+    admin: SupabaseClient,
+    userId: string,
+    targetEmail: string,
+    archived: boolean,
+): Promise<void> {
+    const actor = await requireAdmin(client, userId);
+    const target = result(
+        await admin
+            .from('profiles')
+            .select('id, sign_in_blocked, archived_at')
+            .eq('email', targetEmail)
+            .single(),
+    ) as Row;
+    if (target.id === actor.id) throw new Error('You cannot archive your own account.');
+    const banned = archived || target.sign_in_blocked;
+    const auth = await admin.auth.admin.updateUserById(target.id, {
+        ban_duration: banned ? SIGN_IN_BLOCKED_BAN : 'none',
+    });
+    if (auth.error) throw new Error(auth.error.message);
+    const updated = await admin
+        .from('profiles')
+        .update({ archived_at: archived ? new Date().toISOString() : null })
+        .eq('id', target.id);
+    if (updated.error) {
+        // Put the sign-in state back so the two never disagree.
+        const wasBanned = Boolean(target.archived_at) || target.sign_in_blocked;
+        await admin.auth.admin.updateUserById(target.id, {
+            ban_duration: wasBanned ? SIGN_IN_BLOCKED_BAN : 'none',
+        });
+        throw new Error(updated.error.message);
+    }
 }
 
 // Shift/program/session types and languages are still edited through their
@@ -764,8 +889,52 @@ export async function deleteNamedOption(
     name: string,
 ): Promise<void> {
     await requireAdmin(client, userId);
+    refuseBuiltInOption(table, name);
     const { error } = await admin.from(table).delete().eq('name', name);
+    if (error?.code === '23503') {
+        throw new Error(
+            `This ${NAMED_OPTION_LABELS[table]} is used by ${NAMED_OPTION_USERS[table]} and cannot be deleted. Archive it instead.`,
+        );
+    }
     if (error) throw new Error(error.message);
+}
+
+const NAMED_OPTION_LABELS: Record<NamedOptionTable, string> = {
+    program_types: 'program type',
+    program_languages: 'language',
+    session_types: 'session type',
+};
+const NAMED_OPTION_USERS: Record<NamedOptionTable, string> = {
+    program_types: 'program requests',
+    program_languages: 'program requests',
+    session_types: 'program sessions',
+};
+
+// "Other" is the program type every new program request starts with.
+function refuseBuiltInOption(table: NamedOptionTable, name: string): void {
+    if (table === 'program_types' && name.toLowerCase() === 'other') {
+        throw new Error('The Other program type is built in and cannot be deleted or archived.');
+    }
+}
+
+export async function setNamedOptionArchived(
+    client: SupabaseClient,
+    admin: SupabaseClient,
+    userId: string,
+    table: NamedOptionTable,
+    name: string,
+    archived: boolean,
+): Promise<void> {
+    await requireAdmin(client, userId);
+    refuseBuiltInOption(table, name);
+    result(
+        await admin
+            .from(table)
+            .update({ archived_at: archived ? new Date().toISOString() : null })
+            .eq('name', name)
+            .select('name')
+            .single(),
+    );
 }
 
 export async function createBlock(

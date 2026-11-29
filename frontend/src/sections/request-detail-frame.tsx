@@ -149,7 +149,7 @@ export function RequestDetailFrame({
             {detail.remove.pending && (
                 <ActionConfirmation
                     action="delete"
-                    description={`Are you sure you want to delete this ${kind.deleteSubject}?`}
+                    description={`Are you sure you want to delete this ${kind.deleteSubject}? An administrator can restore it from the Trash page for 30 days.`}
                     onCancel={detail.remove.cancel}
                     onConfirm={detail.remove.confirm}
                 />

@@ -42,6 +42,7 @@ import {
     listUsers,
 } from './reference.ts';
 import { createRoster, deleteRoster, listRosters, updateRoster } from './roster.ts';
+import { listTrash, restoreFromTrash } from './trash.ts';
 import {
     createBlock,
     createDepartment,
@@ -63,6 +64,11 @@ import {
     deletePlace,
     deleteShiftType,
     deleteUser,
+    setDepartmentArchived,
+    setInventoryLabelArchived,
+    setInventoryTypeArchived,
+    setNamedOptionArchived,
+    setUserArchived,
     updateBlock,
     updateDepartment,
     updateHomeContent,
@@ -122,6 +128,7 @@ const input = z.record(z.string(), z.unknown());
 const optionalInput = input.optional();
 const page = z.coerce.number().int().positive().catch(1).optional();
 const sessions = z.array(input).optional();
+const archivedFlag = z.boolean();
 
 // Operations whose result is only "it worked".
 const done = async (work: Promise<unknown>) => {
@@ -147,6 +154,9 @@ export const operations: Record<string, Operation> = {
     deleteUser: operation([id], ({ client, admin, userId }, userKey) =>
         done(deleteUser(client, admin, userId, userKey)),
     ),
+    setUserArchived: operation([id, archivedFlag], ({ client, admin, userId }, userKey, value) =>
+        done(setUserArchived(client, admin, userId, userKey, value)),
+    ),
 
     listDepartments: operation([], ({ client }) => listDepartments(client)),
     createDepartment: operation([input], ({ client, admin, userId }, value) =>
@@ -157,6 +167,9 @@ export const operations: Record<string, Operation> = {
     ),
     deleteDepartment: operation([id], ({ client, admin, userId }, key) =>
         done(deleteDepartment(client, admin, userId, key)),
+    ),
+    setDepartmentArchived: operation([id, archivedFlag], ({ client, admin, userId }, key, value) =>
+        done(setDepartmentArchived(client, admin, userId, key, value)),
     ),
 
     listPlaces: operation([], ({ client }) => listPlaces(client)),
@@ -202,6 +215,11 @@ export const operations: Record<string, Operation> = {
     deleteInventoryType: operation([id], ({ client, admin, userId }, key) =>
         done(deleteInventoryType(client, admin, userId, key)),
     ),
+    setInventoryTypeArchived: operation(
+        [id, archivedFlag],
+        ({ client, admin, userId }, key, value) =>
+            done(setInventoryTypeArchived(client, admin, userId, key, value)),
+    ),
     createInventoryLabel: operation([input], ({ client, admin, userId }, value) =>
         createInventoryLabel(client, admin, userId, value),
     ),
@@ -210,6 +228,11 @@ export const operations: Record<string, Operation> = {
     ),
     deleteInventoryLabel: operation([id], ({ client, admin, userId }, key) =>
         done(deleteInventoryLabel(client, admin, userId, key)),
+    ),
+    setInventoryLabelArchived: operation(
+        [id, archivedFlag],
+        ({ client, admin, userId }, key, value) =>
+            done(setInventoryLabelArchived(client, admin, userId, key, value)),
     ),
 
     createShiftType: operation([input], ({ client, admin, userId }, value) =>
@@ -231,6 +254,9 @@ export const operations: Record<string, Operation> = {
     deleteProgramType: operation([id], ({ client, admin, userId }, key) =>
         done(deleteNamedOption(client, admin, userId, 'program_types', key)),
     ),
+    setProgramTypeArchived: operation([id, archivedFlag], ({ client, admin, userId }, key, value) =>
+        done(setNamedOptionArchived(client, admin, userId, 'program_types', key, value)),
+    ),
     createProgramLanguage: operation([input], ({ client, admin, userId }, value) =>
         createNamedOption(client, admin, userId, 'program_languages', 'language', value),
     ),
@@ -240,6 +266,11 @@ export const operations: Record<string, Operation> = {
     deleteProgramLanguage: operation([id], ({ client, admin, userId }, key) =>
         done(deleteNamedOption(client, admin, userId, 'program_languages', key)),
     ),
+    setProgramLanguageArchived: operation(
+        [id, archivedFlag],
+        ({ client, admin, userId }, key, value) =>
+            done(setNamedOptionArchived(client, admin, userId, 'program_languages', key, value)),
+    ),
     createSessionType: operation([input], ({ client, admin, userId }, value) =>
         createNamedOption(client, admin, userId, 'session_types', 'session type', value),
     ),
@@ -248,6 +279,9 @@ export const operations: Record<string, Operation> = {
     ),
     deleteSessionType: operation([id], ({ client, admin, userId }, key) =>
         done(deleteNamedOption(client, admin, userId, 'session_types', key)),
+    ),
+    setSessionTypeArchived: operation([id, archivedFlag], ({ client, admin, userId }, key, value) =>
+        done(setNamedOptionArchived(client, admin, userId, 'session_types', key, value)),
     ),
 
     listBlocks: operation([], ({ client }) => listBlocks(client)),
@@ -284,6 +318,11 @@ export const operations: Record<string, Operation> = {
     ),
     deleteEmailCcAddress: operation([id], ({ client, admin, userId }, email) =>
         done(deleteEmailCcAddress(client, admin, userId, email)),
+    ),
+    // Deleted inventory types, labels, users and requests (admins only).
+    listTrash: operation([], ({ client, admin, userId }) => listTrash(client, admin, userId)),
+    restoreFromTrash: operation([id], ({ client, admin, userId }, key) =>
+        restoreFromTrash(client, admin, userId, key),
     ),
 
     // --- rosters ------------------------------------------------------------

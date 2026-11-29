@@ -39,6 +39,8 @@ interface Department {
     Name: string;
     ShortName: string;
     LeadEmail: string;
+    // No longer in use: hidden from pickers, still shown on users and requests.
+    Archived?: boolean;
 }
 
 interface Place {
@@ -87,6 +89,8 @@ interface InventoryType {
     Requestable: boolean;
     ImageId: string;
     TotalQuantity: number | null;
+    // No longer in use: hidden from pickers, still shown on old requests.
+    Archived?: boolean;
 }
 
 interface InventoryLabel {
@@ -98,6 +102,8 @@ interface InventoryLabel {
     // type's own Location.
     Location: string;
     LocationId: string;
+    // A unit no longer in use (lost, broken, retired); see InventoryType.Archived.
+    Archived?: boolean;
 }
 
 // Status-change history (who/when) lives in comments — every transition is
@@ -204,17 +210,22 @@ interface ShiftType {
     DefaultEndTime: string;
 }
 
+// Program types, languages and session types can be archived like
+// departments: hidden from pickers, still shown on past programs.
 interface ProgramType {
     Name: string;
     Color: string;
+    Archived?: boolean;
 }
 
 interface ProgramLanguage {
     Name: string;
+    Archived?: boolean;
 }
 
 interface SessionType {
     Name: string;
+    Archived?: boolean;
 }
 
 interface Block {
@@ -254,6 +265,28 @@ interface EmailCcAddress {
     email: string;
 }
 
+// An entry in the trash bin: something deleted in the last 30 days that an
+// administrator can restore until PurgeAt.
+type TrashKind =
+    | 'inventory_request'
+    | 'program_request'
+    | 'inventory_type'
+    | 'inventory_label'
+    | 'user'
+    | 'department';
+
+interface TrashItemDTO {
+    Id: string;
+    Kind: TrashKind;
+    RecordId: string;
+    Name: string;
+    // Requester (requests), email (users) or inventory type (labels).
+    Detail: string;
+    DeletedAt: string;
+    DeletedByName: string;
+    PurgeAt: string;
+}
+
 // ---------------------------------------------------------------------------
 // Joined/display DTOs returned to the frontend
 // ---------------------------------------------------------------------------
@@ -263,6 +296,9 @@ interface UserDTO extends User {
     // Added by an administrator before getting an organisation email: the
     // account exists for rosters and requests but cannot sign in yet.
     SignInBlocked: boolean;
+    // Left the organisation: cannot sign in, hidden from pickers, still shown
+    // on their requests, comments and shifts.
+    Archived?: boolean;
 }
 
 interface RosterDTO extends Roster {
@@ -558,12 +594,14 @@ interface Api {
     createUser(input: CreateUserInput): UserDTO;
     updateUser(userId: string, patch: UpdateUserInput): UserDTO;
     deleteUser(userId: string): void;
+    setUserArchived(userId: string, archived: boolean): void;
     updateOwnProfile(patch: UpdateOwnProfileInput): UserDTO;
 
     listDepartments(): Department[];
     createDepartment(input: CreateDepartmentInput): Department;
     updateDepartment(id: string, input: CreateDepartmentInput): Department;
     deleteDepartment(id: string): void;
+    setDepartmentArchived(id: string, archived: boolean): void;
 
     listPlaces(): Place[];
     createPlace(input: CreatePlaceInput): Place;
@@ -588,6 +626,8 @@ interface Api {
     listEmailCcAddresses(): EmailCcAddress[];
     createEmailCcAddress(input: { email: string }): EmailCcAddress;
     deleteEmailCcAddress(email: string): void;
+    listTrash(): TrashItemDTO[];
+    restoreFromTrash(trashId: string): { kind: TrashKind; recordId: string };
     createShiftType(input: CreateShiftTypeInput): ShiftType;
     updateShiftType(name: string, input: CreateShiftTypeInput): ShiftType;
     deleteShiftType(name: string): void;
@@ -595,14 +635,17 @@ interface Api {
     createProgramType(input: CreateNamedOptionInput): ProgramType;
     updateProgramType(name: string, input: CreateNamedOptionInput): ProgramType;
     deleteProgramType(name: string): void;
+    setProgramTypeArchived(name: string, archived: boolean): void;
 
     createProgramLanguage(input: CreateNamedOptionInput): ProgramLanguage;
     updateProgramLanguage(name: string, input: CreateNamedOptionInput): ProgramLanguage;
     deleteProgramLanguage(name: string): void;
+    setProgramLanguageArchived(name: string, archived: boolean): void;
 
     createSessionType(input: CreateNamedOptionInput): SessionType;
     updateSessionType(name: string, input: CreateNamedOptionInput): SessionType;
     deleteSessionType(name: string): void;
+    setSessionTypeArchived(name: string, archived: boolean): void;
 
     listBlocks(): Block[];
     createBlock(input: CreateBlockInput): Block;
@@ -618,9 +661,11 @@ interface Api {
     createInventoryLabel(input: CreateInventoryLabelInput): InventoryLabel;
     updateInventoryLabel(id: string, input: UpdateInventoryLabelInput): InventoryLabel;
     deleteInventoryLabel(id: string): void;
+    setInventoryLabelArchived(id: string, archived: boolean): void;
     createInventoryType(input: CreateInventoryTypeInput): InventoryTypeDTO;
     updateInventoryType(id: string, input: CreateInventoryTypeInput): InventoryTypeDTO;
     deleteInventoryType(id: string): void;
+    setInventoryTypeArchived(id: string, archived: boolean): void;
 
     listInventoryRequests(page: number, query?: InventoryRequestQuery): InventoryRequestPage;
     getInventoryRequest(id: string): InventoryRequestDTO;

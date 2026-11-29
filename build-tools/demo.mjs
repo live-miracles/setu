@@ -137,6 +137,7 @@ const operations = {
     }),
     listAllowedEmailDomains: () => data.allowedEmailDomains,
     listEmailCcAddresses: () => data.emailCcAddresses,
+    listTrash: () => data.trash,
     listRosters: (p = 1) => page(data.rosters, p),
     listInventoryRequests: inventoryList,
     getInventoryRequest: (id) => data.inventoryRequests.find((r) => r.Id === id),

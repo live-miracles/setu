@@ -1,7 +1,11 @@
 import { useState } from 'react';
-import { useCreate, useDelete, useList, useUpdate } from '../ui/resources';
+import { withoutArchived } from '../ui/archive';
+import { useCreate, useDelete, useInvalidate, useList, useUpdate } from '../ui/resources';
 import { Select, Field } from '../ui/form-kit';
-import { ListHeading, SearchBox } from '../ui/list-heading';
+import { ArchiveViewSelect, ListHeading, SearchBox } from '../ui/list-heading';
+import { inArchiveView, type ArchiveView } from '../ui/archive';
+import { api } from '../api';
+import { showErrorAlert } from '../ui/feedback';
 import { Button, Empty, Space, Typography } from '../ui/kit';
 import { Controller, useForm } from 'react-hook-form';
 import { Icon } from '../ui/icons';
@@ -142,11 +146,13 @@ export function UserForm({ user, close }: { user?: UserDTO; close: () => void })
                                 <Select.Option value="" disabled>
                                     Select a department
                                 </Select.Option>
-                                {departments.map((d) => (
-                                    <Select.Option key={d.Id} value={d.Id}>
-                                        {d.Name}
-                                    </Select.Option>
-                                ))}
+                                {withoutArchived(departments, (d) => d.Id === field.value).map(
+                                    (d) => (
+                                        <Select.Option key={d.Id} value={d.Id}>
+                                            {d.Name}
+                                        </Select.Option>
+                                    ),
+                                )}
                             </Select>
                         )}
                     />
@@ -193,6 +199,9 @@ export function Users() {
     const [editing, setEditing] = useState<UserDTO | undefined>();
     const [creating, setCreating] = useState(false);
     const [deleting, setDeleting] = useState<UserDTO | null>(null);
+    const [archiving, setArchiving] = useState<UserDTO | null>(null);
+    const [archiveView, setArchiveView] = useState<ArchiveView>('active');
+    const invalidate = useInvalidate();
     const { mutateAsync: deleteUser } = useDelete();
     const { result } = useList({ resource: 'users', pagination: { mode: 'off' } });
     const users = result.data as UserDTO[];
@@ -206,15 +215,18 @@ export function Users() {
             USER_ROLE_ORDER[left.Role] - USER_ROLE_ORDER[right.Role] ||
             left.Name.localeCompare(right.Name, undefined, { sensitivity: 'base' }),
     );
-    const filteredUsers = shown.filter((user) =>
-        matchesSearch(appliedSearch, [
-            user.Name,
-            user.Email,
-            user.departmentName,
-            user.Role,
-            user.Phone,
-            user.Whatsapp,
-        ]),
+    // People who have left are archived; the list shows either them or the rest.
+    const filteredUsers = shown.filter(
+        (user) =>
+            inArchiveView(user, archiveView) &&
+            matchesSearch(appliedSearch, [
+                user.Name,
+                user.Email,
+                user.departmentName,
+                user.Role,
+                user.Phone,
+                user.Whatsapp,
+            ]),
     );
     const userFilter = selectedUser ? { requesterEmail: selectedUser.Email } : null;
     const userPrograms = useRelatedRequests<ProgramRequestDTO>('program-requests', userFilter);
@@ -242,6 +254,7 @@ export function Users() {
                 onChange={setSearch}
                 onSubmit={() => setAppliedSearch(search)}
             />
+            <ArchiveViewSelect value={archiveView} onChange={setArchiveView} />
         </ListHeading>
     );
     const userDetail = selectedUser && (
@@ -257,13 +270,30 @@ export function Users() {
                         {canManage && (
                             <Button
                                 type="primary"
-                                danger
-                                icon={<Icon name="trash" />}
-                                onClick={() => setDeleting(selectedUser)}
-                                aria-label="Delete user"
-                                title="Delete user"
+                                icon={<Icon name={selectedUser.Archived ? 'history' : 'inbox'} />}
+                                onClick={() => setArchiving(selectedUser)}
+                                aria-label={
+                                    selectedUser.Archived ? 'Unarchive user' : 'Archive user'
+                                }
+                                title={selectedUser.Archived ? 'Unarchive user' : 'Archive user'}
                             />
                         )}
+                        {/* Someone with requests is archived instead; the API
+                            also refuses anyone with comments or shifts. */}
+                        {canManage &&
+                            !userPrograms.loading &&
+                            !userInventoryRequests.loading &&
+                            userPrograms.total === 0 &&
+                            userInventoryRequests.total === 0 && (
+                                <Button
+                                    type="primary"
+                                    danger
+                                    icon={<Icon name="trash" />}
+                                    onClick={() => setDeleting(selectedUser)}
+                                    aria-label="Delete user"
+                                    title="Delete user"
+                                />
+                            )}
                     </Space>
                 }
             />
@@ -283,6 +313,9 @@ export function Users() {
                     }>
                     <DetailFields
                         fields={[
+                            ...(selectedUser.Archived
+                                ? [['Status', 'Archived (cannot sign in)'] as [string, string]]
+                                : []),
                             [
                                 'Email',
                                 selectedUser.SignInBlocked
@@ -345,7 +378,7 @@ export function Users() {
             ))}
         </div>
     ) : (
-        <Empty>No users yet.</Empty>
+        <Empty>{archiveView === 'archived' ? 'No archived users.' : 'No users yet.'}</Empty>
     );
     return (
         <>
@@ -358,7 +391,7 @@ export function Users() {
             {deleting && (
                 <ActionConfirmation
                     action="delete"
-                    description={`Are you sure you want to delete ${deleting.Name}?`}
+                    description={`Are you sure you want to delete ${deleting.Name}? An administrator can restore them from the Trash page for 30 days.`}
                     onCancel={() => setDeleting(null)}
                     onConfirm={async () => {
                         await deleteUser({
@@ -366,6 +399,26 @@ export function Users() {
                             id: deleting.Email,
                         });
                         setDeleting(null);
+                    }}
+                />
+            )}
+            {archiving && (
+                <ActionConfirmation
+                    action={archiving.Archived ? 'unarchive' : 'archive'}
+                    description={
+                        archiving.Archived
+                            ? `Unarchive ${archiving.Name}? They can sign in again and are offered in pickers.`
+                            : `Archive ${archiving.Name}? They will no longer be able to sign in and are hidden from pickers. Their requests, comments and shifts stay as they are, and you can unarchive them at any time.`
+                    }
+                    onCancel={() => setArchiving(null)}
+                    onConfirm={async () => {
+                        try {
+                            await api.setUserArchived(archiving.Email, !archiving.Archived);
+                            await invalidate({ resource: 'users' });
+                            setArchiving(null);
+                        } catch (error) {
+                            showErrorAlert(error);
+                        }
                     }}
                 />
             )}

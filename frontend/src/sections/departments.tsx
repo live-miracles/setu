@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { useList } from '../ui/resources';
+import { useInvalidate, useList } from '../ui/resources';
 import { useMe, useUsers } from '../ui/reference';
-import { ListHeading, SearchBox } from '../ui/list-heading';
+import { ArchiveViewSelect, ListHeading, SearchBox } from '../ui/list-heading';
+import { inArchiveView, type ArchiveView } from '../ui/archive';
+import { api } from '../api';
+import { showErrorAlert, showSavingBadge } from '../ui/feedback';
 import { Button, Empty, Space, Tag, Typography } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -57,7 +60,25 @@ export function DepartmentsPage() {
     const selectedDepartment = rows.find((row) => row.Id === detailId) || null;
     const [search, setSearch] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
-    const filteredRows = rows.filter((row) => matchesSearch(appliedSearch, Object.values(row)));
+    // Departments no longer in use are archived; the list shows either them or
+    // the rest.
+    const [archiveView, setArchiveView] = useState<ArchiveView>('active');
+    const invalidate = useInvalidate();
+    const filteredRows = rows.filter(
+        (row) =>
+            inArchiveView(row, archiveView) && matchesSearch(appliedSearch, Object.values(row)),
+    );
+    async function setArchived(row: Row, archived: boolean) {
+        showSavingBadge(true);
+        try {
+            await api.setDepartmentArchived(String(row.Id), archived);
+            await invalidate({ resource: 'departments' });
+        } catch (error) {
+            showErrorAlert(error);
+        } finally {
+            showSavingBadge(false);
+        }
+    }
     const closeEditor = () => {
         setCreating(false);
         setEditing(null);
@@ -77,6 +98,13 @@ export function DepartmentsPage() {
     const departmentUsers = selectedDepartment
         ? users.filter((user) => user.DepartmentId === selectedDepartment.Id)
         : [];
+    // Only a department no user or request has can be deleted.
+    const departmentUnused =
+        !departmentPrograms.loading &&
+        !departmentInventoryRequests.loading &&
+        departmentPrograms.total === 0 &&
+        departmentInventoryRequests.total === 0 &&
+        departmentUsers.length === 0;
 
     const departmentCards = query.isLoading ? (
         <div className="py-8 text-center">
@@ -95,6 +123,7 @@ export function DepartmentsPage() {
                         <strong>
                             {String(row.Name || 'Unnamed department')}
                             {row.ShortName ? ` (${String(row.ShortName)})` : ''}
+                            {row.Archived && <Tag className="ml-2">Archived</Tag>}
                         </strong>
                         <span>{String(row.LeadEmail || 'No lead email')}</span>
                     </div>
@@ -102,7 +131,11 @@ export function DepartmentsPage() {
             ))}
         </div>
     ) : (
-        <Empty description={config.emptyMessage} />
+        <Empty
+            description={
+                archiveView === 'archived' ? 'No archived departments.' : config.emptyMessage
+            }
+        />
     );
     const departmentHeader = (
         <ListHeading
@@ -127,6 +160,7 @@ export function DepartmentsPage() {
                 }}
                 onSubmit={() => setAppliedSearch(search)}
             />
+            <ArchiveViewSelect value={archiveView} onChange={setArchiveView} />
         </ListHeading>
     );
     const departmentDetail = selectedDepartment && (
@@ -142,6 +176,32 @@ export function DepartmentsPage() {
                             onClick={() => navigate(departmentsPath, { replace: true })}
                         />
                         {canEdit && (
+                            <Button
+                                type="primary"
+                                icon={
+                                    <Icon
+                                        name={selectedDepartment.Archived ? 'history' : 'inbox'}
+                                    />
+                                }
+                                onClick={() =>
+                                    void setArchived(
+                                        selectedDepartment,
+                                        !selectedDepartment.Archived,
+                                    )
+                                }
+                                aria-label={
+                                    selectedDepartment.Archived
+                                        ? 'Unarchive department'
+                                        : 'Archive department'
+                                }
+                                title={
+                                    selectedDepartment.Archived
+                                        ? 'Unarchive: offer it in pickers again'
+                                        : 'Archive: no longer in use, kept on its users and requests'
+                                }
+                            />
+                        )}
+                        {canEdit && departmentUnused && (
                             <Button
                                 type="primary"
                                 danger
@@ -170,6 +230,9 @@ export function DepartmentsPage() {
                     }>
                     <SettingsDetailFields
                         fields={[
+                            ...(selectedDepartment.Archived
+                                ? [['Status', 'Archived (hidden from pickers)'] as [string, string]]
+                                : []),
                             ['Name', String(selectedDepartment.Name || 'Unnamed department')],
                             ['Short name', String(selectedDepartment.ShortName || '—')],
                             ['Lead email', String(selectedDepartment.LeadEmail || '—')],
@@ -233,7 +296,7 @@ export function DepartmentsPage() {
             {deleting && (
                 <ActionConfirmation
                     action="delete"
-                    description={`Delete “${deleting[config.fields[0].field]}”?`}
+                    description={`Delete “${deleting[config.fields[0].field]}”? An administrator can restore it from the Trash page for 30 days.`}
                     onCancel={() => setDeleting(null)}
                     onConfirm={async () => {
                         const row = deleting;

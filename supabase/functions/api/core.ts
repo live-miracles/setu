@@ -107,6 +107,15 @@ export async function requireApprover(client: SupabaseClient, userId: string): P
     return profile;
 }
 
+// An archived user is banned from signing in; this also turns away a session
+// that was still open when they were archived.
+export async function requireActiveAccount(admin: SupabaseClient, userId: string): Promise<void> {
+    const profile = result(
+        await admin.from('profiles').select('archived_at').eq('id', userId).maybeSingle(),
+    ) as Row | null;
+    if (profile?.archived_at) throw new ApiError(403, 'This account has been archived.');
+}
+
 // The allowlist is enforced at this API boundary and does not revoke existing
 // Supabase sessions. Intentional design decision; see docs/security-review.md,
 // "Domain allowlist and existing sessions".
@@ -139,6 +148,7 @@ export function inventoryLabelDto(label: Row): Row {
         InventoryTypeId: label.inventory_type_id,
         Name: label.name,
         ...locationFields(label),
+        Archived: Boolean(label.archived_at),
     };
 }
 
@@ -183,6 +193,7 @@ export function userDto(profile: Row, departments: Map<string, Row>): Row {
         Whatsapp: profile.whatsapp || '',
         departmentName: departments.get(profile.department_id)?.name || '',
         SignInBlocked: Boolean(profile.sign_in_blocked),
+        Archived: Boolean(profile.archived_at),
     };
 }
 
@@ -220,6 +231,23 @@ export async function updateOwnProfile(
         changes.name = boundedText(patch.name, 'Name', MAX_NAME_LENGTH);
     }
     if (patch.departmentId !== undefined) changes.department_id = patch.departmentId || null;
+    if (changes.department_id) {
+        // An archived department cannot be newly chosen.
+        const [current, department] = await Promise.all([
+            currentProfile(client, userId),
+            client
+                .from('departments')
+                .select('archived_at')
+                .eq('id', changes.department_id)
+                .maybeSingle(),
+        ]);
+        if (
+            (result(department) as Row | null)?.archived_at &&
+            changes.department_id !== current.department_id
+        ) {
+            throw new Error('This department is archived and cannot be chosen.');
+        }
+    }
     if (patch.phone !== undefined) {
         if (!String(patch.phone).trim()) throw new Error('Phone is required.');
         changes.phone = boundedText(patch.phone, 'Phone', MAX_PHONE_LENGTH);

@@ -16,6 +16,7 @@ test('frontend utility and table assertions', async () => {
             sourcefile: 'frontend-assertions.ts',
             contents: `
                 import { runActivityEventAssertions } from './frontend/src/ui/activity-events.test.ts';
+                import { runArchiveAssertions } from './frontend/src/ui/archive.test.ts';
                 import { runAppUpdateAssertions } from './frontend/src/ui/app-update.test.ts';
                 import { runCalendarTableAssertions } from './frontend/src/ui/calendar-table.test.ts';
                 import { runCreateRecordAssertions } from './frontend/src/ui/create-record.test.ts';
@@ -36,6 +37,7 @@ test('frontend utility and table assertions', async () => {
                 import { runRequestDetailAssertions } from './frontend/src/sections/request-detail.test.ts';
 
                 runActivityEventAssertions();
+                runArchiveAssertions();
                 runAppUpdateAssertions();
                 runCalendarTableAssertions();
                 runCreateRecordAssertions();

@@ -80,11 +80,32 @@ test('participants must be on an allowed email domain', async () => {
     );
 });
 
-function deleteUserFixture({ counts = [0, 0, 0, 0], actorId = 'admin-1' } = {}) {
+function deleteUserFixture({
+    counts = [0, 0, 0, 0],
+    actorId = 'admin-1',
+    authDeleteError = null,
+} = {}) {
     const deleted = [];
+    const trashed = [];
+    const untrashed = [];
     const countTables = ['inventory_requests', 'program_requests', 'rosters', 'comments'];
     const admin = {
+        // trash_user keeps a restorable copy before the identity is deleted.
+        rpc: async (name, args) => {
+            trashed.push({ name, args, beforeDelete: deleted.length === 0 });
+            return { data: 'trash-1', error: null };
+        },
         from(table) {
+            if (table === 'trash') {
+                return {
+                    delete: () => ({
+                        eq: async (_column, value) => {
+                            untrashed.push(value);
+                            return { error: null };
+                        },
+                    }),
+                };
+            }
             if (table === 'profiles') {
                 return {
                     select: () => ({
@@ -104,13 +125,14 @@ function deleteUserFixture({ counts = [0, 0, 0, 0], actorId = 'admin-1' } = {}) 
         auth: {
             admin: {
                 deleteUser: async (id) => {
+                    if (authDeleteError) return { error: { message: authDeleteError } };
                     deleted.push(id);
                     return { error: null };
                 },
             },
         },
     };
-    return { admin, deleted, actorId };
+    return { admin, deleted, trashed, untrashed, actorId };
 }
 
 async function loadDeleteUser(actorId) {
@@ -150,6 +172,22 @@ test('deleting a user is refused for the caller and for users with history', asy
     const clean = deleteUserFixture();
     await settings.deleteUser({}, clean.admin, 'admin-1', 'x@example.org');
     assert.deepEqual(clean.deleted, ['target-1']);
+    assert.deepEqual(clean.trashed, [
+        {
+            name: 'trash_user',
+            args: { p_profile_id: 'target-1', p_actor: 'admin-1' },
+            beforeDelete: true,
+        },
+    ]);
+    assert.deepEqual(clean.untrashed, []);
+
+    // If the identity cannot be deleted, the trash copy is dropped again.
+    const failing = deleteUserFixture({ authDeleteError: 'auth is down' });
+    await assert.rejects(
+        settings.deleteUser({}, failing.admin, 'admin-1', 'x@example.org'),
+        /auth is down/,
+    );
+    assert.deepEqual(failing.untrashed, ['trash-1']);
 });
 
 async function loadMemberSettings() {
@@ -375,6 +413,67 @@ test('a failed profile save puts the previous email back on the identity', async
     assert.equal(calls.authUpdates.length, 2);
     assert.equal(calls.authUpdates[1][1].email, 'sam@gmail.example');
     assert.match(calls.authUpdates[1][1].ban_duration, /^\d+h$/);
+});
+
+test('archiving a user bans their sign-in; unarchiving lifts it unless they had none', async () => {
+    const settings = await loadMemberSettings();
+
+    const self = memberFixture({ target: { id: 'admin-1', sign_in_blocked: false } });
+    await assert.rejects(
+        settings.setUserArchived({}, self.admin, 'admin-1', 'admin@example.org', true),
+        /your own account/,
+    );
+    assert.deepEqual(self.calls.authUpdates, []);
+
+    const member = memberFixture({ target: { id: 'u-1', sign_in_blocked: false } });
+    await settings.setUserArchived({}, member.admin, 'admin-1', 'sam@example.org', true);
+    assert.match(member.calls.authUpdates[0][1].ban_duration, /^\d+h$/);
+    assert.ok(member.calls.profileUpdates[0].archived_at, 'archived_at is set');
+
+    const back = memberFixture({ target: { id: 'u-1', sign_in_blocked: false, archived_at: 'x' } });
+    await settings.setUserArchived({}, back.admin, 'admin-1', 'sam@example.org', false);
+    assert.equal(back.calls.authUpdates[0][1].ban_duration, 'none');
+    assert.equal(back.calls.profileUpdates[0].archived_at, null);
+
+    // A member who never had a work email stays unable to sign in.
+    const noEmail = memberFixture({
+        target: { id: 'u-2', sign_in_blocked: true, archived_at: 'x' },
+    });
+    await settings.setUserArchived({}, noEmail.admin, 'admin-1', 'pat@example.org', false);
+    assert.match(noEmail.calls.authUpdates[0][1].ban_duration, /^\d+h$/);
+});
+
+test('the Other program type is built in, and a used option is archived instead of deleted', async () => {
+    const settings = await loadMemberSettings();
+    const deleting = (error) => ({
+        from: () => ({ delete: () => ({ eq: async () => ({ error }) }) }),
+    });
+    await assert.rejects(
+        settings.deleteNamedOption({}, deleting(null), 'admin-1', 'program_types', 'Other'),
+        /built in/,
+    );
+    await assert.rejects(
+        settings.setNamedOptionArchived(
+            {},
+            deleting(null),
+            'admin-1',
+            'program_types',
+            'other',
+            true,
+        ),
+        /built in/,
+    );
+    await assert.rejects(
+        settings.deleteNamedOption(
+            {},
+            deleting({ code: '23503', message: 'violates foreign key constraint' }),
+            'admin-1',
+            'program_languages',
+            'Tamil',
+        ),
+        /This language is used by program requests and cannot be deleted\. Archive it instead\./,
+    );
+    await settings.deleteNamedOption({}, deleting(null), 'admin-1', 'session_types', 'Talk');
 });
 
 test('comment length limit is enforced before any request lookup', async () => {

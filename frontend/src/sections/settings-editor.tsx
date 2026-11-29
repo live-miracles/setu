@@ -49,6 +49,11 @@ export interface ResourceConfig {
     // instead of relying on the backend's ordering.
     sortRows?: (rows: Row[]) => Row[];
     toInput: (values: Record<string, string>) => Record<string, unknown>;
+    // Lists whose entries can be archived (hidden from pickers, kept on past
+    // records) instead of deleted once they are in use.
+    setArchived?: (row: Row, archived: boolean) => Promise<void>;
+    // Built-in entries that can be neither archived nor deleted.
+    isBuiltIn?: (row: Row) => boolean;
 }
 
 export const rowKeyOf = (config: ResourceConfig, row: Row): string =>

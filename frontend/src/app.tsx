@@ -17,10 +17,11 @@ import {
     programCreatePath,
     programsPath,
     rosterPath,
+    trashPath,
     usersPath,
 } from './paths';
 import { RequireRole } from './require-role';
-import { canApprove, canSeeInventoryCatalog, canSeeRoster } from './workflows';
+import { canApprove, canManageConfig, canSeeInventoryCatalog, canSeeRoster } from './workflows';
 import { AppLoading } from './ui/app-loading';
 import { Shell } from './ui/shell';
 import { Home } from './sections/home';
@@ -33,6 +34,7 @@ import { CreateRecord, RequestTable } from './sections/requests';
 import { DepartmentsPage } from './sections/departments';
 import { InventoryTypesPage } from './sections/inventory-types';
 import { HomeContentPage, SettingsResourcePage } from './sections/settings-pages';
+import { TrashPage } from './sections/trash';
 
 export function App() {
     const navigate = useNavigate();
@@ -183,6 +185,14 @@ export function App() {
                     element={
                         <RequireRole me={me} allow={canApprove}>
                             <HomeContentPage />
+                        </RequireRole>
+                    }
+                />
+                <Route
+                    path={trashPath}
+                    element={
+                        <RequireRole me={me} allow={canManageConfig}>
+                            <TrashPage />
                         </RequireRole>
                     }
                 />

@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import type { Context } from 'npm:hono@4';
-import { ApiError, requireAllowedEmailDomain } from './core.ts';
+import { ApiError, requireActiveAccount, requireAllowedEmailDomain } from './core.ts';
 import { operations } from './operations.ts';
 import { parseApiRequest } from './validation.ts';
 
@@ -44,6 +44,7 @@ export async function handleApiRequest(context: Context): Promise<Response> {
     const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
     try {
         await requireAllowedEmailDomain(admin, authData.user.email || '');
+        await requireActiveAccount(admin, authData.user.id);
         const operation = Object.hasOwn(operations, name) ? operations[name] : undefined;
         if (!operation) return respond({ error: `Unknown operation: ${name}.` }, 404);
         const args = operation.parse(body.args || []);

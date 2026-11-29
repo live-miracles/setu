@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { withoutArchived } from '../ui/archive';
 import { useCreate, useDelete, useUpdate } from '../ui/resources';
 import { DashboardGate } from '../ui/dashboard';
 import { useMe, useShiftTypes, useUsers } from '../ui/reference';
@@ -111,7 +112,7 @@ function RosterForm({
                         <Select.Option value="" disabled>
                             Select an assignee
                         </Select.Option>
-                        {users.map((user) => (
+                        {withoutArchived(users, (user) => user.Email === userId).map((user) => (
                             <Select.Option key={user.Email} value={user.Email}>
                                 {user.Name}
                             </Select.Option>

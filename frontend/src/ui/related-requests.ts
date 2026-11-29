@@ -10,8 +10,8 @@ export const RELATED_REQUEST_LIMIT = 25;
 export function useRelatedRequests<T extends InventoryRequestDTO | ProgramRequestDTO>(
     resource: 'inventory-requests' | 'program-requests',
     filters: Record<string, string> | null,
-): { items: T[]; total: number } {
-    const { result } = useList<T>({
+): { items: T[]; total: number; loading: boolean } {
+    const { result, query } = useList<T>({
         resource,
         pagination: { currentPage: 1, pageSize: RELATED_REQUEST_LIMIT },
         filters: Object.entries(filters || {}).map(([field, value]) => ({
@@ -21,6 +21,10 @@ export function useRelatedRequests<T extends InventoryRequestDTO | ProgramReques
         })),
         queryOptions: { enabled: filters !== null },
     });
-    if (filters === null) return { items: [], total: 0 };
-    return { items: result.data, total: result.total ?? result.data.length };
+    if (filters === null) return { items: [], total: 0, loading: false };
+    return {
+        items: result.data,
+        total: result.total ?? result.data.length,
+        loading: query.isLoading,
+    };
 }

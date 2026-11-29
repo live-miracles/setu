@@ -1,4 +1,5 @@
 import { Select, Field } from '../ui/form-kit';
+import { withoutArchived } from '../ui/archive';
 import { Card, Space, Tag, Typography } from '../ui/kit';
 import { Controller, useForm } from 'react-hook-form';
 import { api } from '../api';
@@ -81,11 +82,13 @@ export function Profile({ registration = false }: { registration?: boolean }) {
                             render={({ field }) => (
                                 <Select {...field} className="w-full" showSearch>
                                     <Select.Option value="">No department</Select.Option>
-                                    {departments.map((d) => (
-                                        <Select.Option key={d.Id} value={d.Id}>
-                                            {d.Name}
-                                        </Select.Option>
-                                    ))}
+                                    {withoutArchived(departments, (d) => d.Id === field.value).map(
+                                        (d) => (
+                                            <Select.Option key={d.Id} value={d.Id}>
+                                                {d.Name}
+                                            </Select.Option>
+                                        ),
+                                    )}
                                 </Select>
                             )}
                         />

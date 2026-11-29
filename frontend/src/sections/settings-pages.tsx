@@ -27,6 +27,8 @@ import { reorderSubset } from '../ui/sortable';
 import { api } from '../api';
 import { showErrorAlert } from '../ui/feedback';
 import { formatDateTime, formatTimeOfDay } from '../ui/format';
+import { ArchiveViewSelect } from '../ui/list-heading';
+import { inArchiveView, type ArchiveView } from '../ui/archive';
 import { formatDateTimeLocal } from '../ui/date';
 import { toneProps } from '../ui/tone';
 import { matchesSearch } from '../ui/search';
@@ -160,6 +162,9 @@ const RESOURCES: Record<string, ResourceConfig> = {
         ],
         rowKey: (row) => String(row.Name),
         toInput: (v) => ({ name: v.Name, color: v.Color }),
+        setArchived: (row, archived) => api.setProgramTypeArchived(String(row.Name), archived),
+        // Every new program request starts as "Other".
+        isBuiltIn: (row) => String(row.Name).toLowerCase() === 'other',
     },
     'program-languages': {
         kind: 'program-language',
@@ -170,6 +175,7 @@ const RESOURCES: Record<string, ResourceConfig> = {
         fields: [{ field: 'Name', label: 'Name' }],
         rowKey: (row) => String(row.Name),
         toInput: (v) => ({ name: v.Name }),
+        setArchived: (row, archived) => api.setProgramLanguageArchived(String(row.Name), archived),
     },
     'session-types': {
         kind: 'session-type',
@@ -180,6 +186,7 @@ const RESOURCES: Record<string, ResourceConfig> = {
         fields: [{ field: 'Name', label: 'Name' }],
         rowKey: (row) => String(row.Name),
         toInput: (v) => ({ name: v.Name }),
+        setArchived: (row, archived) => api.setSessionTypeArchived(String(row.Name), archived),
     },
 };
 
@@ -251,7 +258,25 @@ export function SettingsResourcePage({
     }
     const [search, setSearch] = useState('');
     const hasSearch = true;
-    const filteredRows = rows.filter((row) => matchesSearch(search, Object.values(row)));
+    // Archivable lists show either the entries in use or the archived ones.
+    const [archiveView, setArchiveView] = useState<ArchiveView>('active');
+    const invalidate = useInvalidate();
+    const viewRows = config.setArchived
+        ? rows.filter((row) => inArchiveView(row, archiveView))
+        : rows;
+    const filteredRows = viewRows.filter((row) => matchesSearch(search, Object.values(row)));
+    const emptyMessage =
+        config.setArchived && archiveView === 'archived'
+            ? `No archived ${config.title.toLowerCase()}.`
+            : config.emptyMessage;
+    async function setArchived(row: Row, archived: boolean) {
+        try {
+            await config.setArchived?.(row, archived);
+            await invalidate({ resource: resourceName });
+        } catch (error) {
+            showErrorAlert(error);
+        }
+    }
     const beginCreate = () => setCreating(true);
     const beginEdit = (row: Row) => setEditing(row);
     const closeEditor = () => {
@@ -268,13 +293,28 @@ export function SettingsResourcePage({
                         onClick={() => beginEdit(row)}
                         aria-label="Edit"
                     />
-                    <Button
-                        type="text"
-                        danger
-                        icon={<Icon name="trash" />}
-                        onClick={() => setDeleting(row)}
-                        aria-label="Delete"
-                    />
+                    {config.setArchived && !config.isBuiltIn?.(row) && (
+                        <Button
+                            type="text"
+                            icon={<Icon name={row.Archived ? 'history' : 'inbox'} />}
+                            onClick={() => void setArchived(row, !row.Archived)}
+                            aria-label={row.Archived ? 'Unarchive' : 'Archive'}
+                            title={
+                                row.Archived
+                                    ? 'Unarchive: offer it in pickers again'
+                                    : 'Archive: no longer in use, kept on past programs'
+                            }
+                        />
+                    )}
+                    {!config.isBuiltIn?.(row) && (
+                        <Button
+                            type="text"
+                            danger
+                            icon={<Icon name="trash" />}
+                            onClick={() => setDeleting(row)}
+                            aria-label="Delete"
+                        />
+                    )}
                 </>
             )}
         </Space>
@@ -311,18 +351,23 @@ export function SettingsResourcePage({
             <div>
                 <TableView
                     title={config.title}
-                    count={rows.length}
+                    count={viewRows.length}
                     action={
-                        canEdit ? (
-                            <Button
-                                type="primary"
-                                size="small"
-                                icon={<Icon name="plus" />}
-                                onClick={beginCreate}
-                                aria-label={`Add ${config.kind}`}
-                                title={`Add ${config.kind}`}
-                            />
-                        ) : null
+                        <div className="flex items-center gap-2">
+                            {config.setArchived && (
+                                <ArchiveViewSelect value={archiveView} onChange={setArchiveView} />
+                            )}
+                            {canEdit && (
+                                <Button
+                                    type="primary"
+                                    size="small"
+                                    icon={<Icon name="plus" />}
+                                    onClick={beginCreate}
+                                    aria-label={`Add ${config.kind}`}
+                                    title={`Add ${config.kind}`}
+                                />
+                            )}
+                        </div>
                     }
                     searchValue={hasSearch ? search : undefined}
                     onSearch={hasSearch ? setSearch : undefined}
@@ -343,7 +388,12 @@ export function SettingsResourcePage({
                                             className={tone.className}
                                             style={tone.style}>
                                             <div className="settings-block-text">
-                                                <strong>{String(row.Name ?? '')}</strong>
+                                                <strong>
+                                                    {String(row.Name ?? '')}
+                                                    {row.Archived && (
+                                                        <Tag className="ml-2">Archived</Tag>
+                                                    )}
+                                                </strong>
                                                 {description && <span>{description}</span>}
                                             </div>
                                             {countsLabels && (
@@ -371,14 +421,14 @@ export function SettingsResourcePage({
                                 })}
                             </div>
                         ) : (
-                            <Empty description={config.emptyMessage} />
+                            <Empty description={emptyMessage} />
                         )
                     ) : (
                         <Table
                             rowKey={(row) => rowKeyOf(config, row)}
                             columns={columns}
                             dataSource={filteredRows}
-                            locale={{ emptyText: <Empty description={config.emptyMessage} /> }}
+                            locale={{ emptyText: <Empty description={emptyMessage} /> }}
                             pagination={false}
                         />
                     )}

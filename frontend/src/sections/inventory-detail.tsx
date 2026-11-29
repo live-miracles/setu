@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { withoutArchived } from '../ui/archive';
 import { isPlainLeftClick } from '../ui/link-click';
 import { useDepartments, useInventoryTypes, useUsers } from '../ui/reference';
 import { MultiSelect, Select, Field } from '../ui/form-kit';
@@ -193,7 +194,8 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
     const selectableInventoryTypes = inventoryTypes
         .filter(
             (type) =>
-                approver || type.Requestable !== false || type.Id === itemDraft.InventoryTypeId,
+                type.Id === itemDraft.InventoryTypeId ||
+                (!type.Archived && (approver || type.Requestable !== false)),
         )
         .map((type) => ({ value: type.Id, label: inventoryTypeDisplayName(type) }))
         .sort((a, b) => compareLabelNames(a.label, b.label));
@@ -291,7 +293,10 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                             onChange={(value) => form.update('UserId', value)}
                                             className="w-full"
                                             showSearch>
-                                            {users.map((user) => (
+                                            {withoutArchived(
+                                                users,
+                                                (user) => user.Email === formValues.UserId,
+                                            ).map((user) => (
                                                 <Select.Option key={user.Email} value={user.Email}>
                                                     {requesterOptionLabel(user)}
                                                 </Select.Option>
@@ -311,7 +316,11 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                         onChange={(value) => form.update('DepartmentId', value)}
                                         className="w-full"
                                         showSearch>
-                                        {departments.map((department) => (
+                                        {withoutArchived(
+                                            departments,
+                                            (department) =>
+                                                department.Id === formValues.DepartmentId,
+                                        ).map((department) => (
                                             <Select.Option
                                                 key={department.Id}
                                                 value={department.Id}>
@@ -458,7 +467,11 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                             className="w-full"
                                             placeholder="Select labels"
                                             options={sortInventoryLabels(
-                                                selectedInventoryType.labels,
+                                                withoutArchived(
+                                                    selectedInventoryType.labels,
+                                                    (label) =>
+                                                        itemDraft.LabelIds.includes(label.Id),
+                                                ),
                                             ).map((label) => ({
                                                 value: label.Id,
                                                 label: inventoryLabelDisplayName(label),

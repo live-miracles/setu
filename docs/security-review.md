@@ -44,6 +44,8 @@ Authorization is enforced on the backend and in PostgreSQL. Frontend visibility 
 - The email sender name (`home_content.email_sender_name`) is changed only by Admins through the API, which strips control characters and address delimiters and caps it at 60 characters; the database enforces the length. The dispatcher also encodes it as a header value.
 - Request data is restricted by ownership, participation (including being the request's lead), and operational role.
 - Comments are limited to people who can read the request (owners, participants, the request's lead, Admins and Approvers) other than Viewers, and authorship must match the authenticated user.
+- Archiving a user (Users page, Admins only) bans their identity in Supabase Auth so they cannot sign in, and the edge function refuses every call from a profile with `archived_at` set, which also turns away a session that was open when they were archived. Users cannot set or clear `archived_at` on their own profile: the profile protection trigger rejects it, like role and email. An Admin cannot archive their own account.
+- The trash bin (`public.trash`) has Row Level Security on and no policies or grants for `anon` or `authenticated`; only the edge function's service role reads and writes it, and its list and restore operations require an Admin. The trash and restore SQL functions are executable by the service role only.
 - A repeated create of a request or comment carries the client's id as the row id. A replay returns the caller's own row; a request or comment id already used by someone else is refused, so one user cannot read or take over another user's row through a replay.
 
 ### Image upload controls
@@ -118,6 +120,18 @@ When a database or constraint error occurs, the API returns its message to the s
 ### Inventory catalogue readable by every signed-in user
 
 The Inventory pages (item types and labels) are shown to Admins, Approvers and Viewers only. The catalogue itself (names, brands, models, locations and stock levels of item types) stays readable by every signed-in user through the API and Row Level Security, because anyone requesting items must be able to choose from it. Hiding the pages is a presentation choice; the data is operational reference data, not personal or confidential. Creating, changing and deleting item types and labels remains Admin-only.
+
+### Archive first, delete only what was never used
+
+Inventory types, inventory labels, users, departments, program types, program languages and session types that are no longer in use are archived, not deleted: they leave the pickers but stay on every request, comment, user and roster shift that mentions them, and an Admin can unarchive them at any time. The API refuses to newly choose an archived department, type, language or label for a request or user, but keeps one a record already has. Only records nothing has used can be deleted: an inventory type or label on any request, a department that a user or request has, a program type, language or session type used by a program, or a user with requests, comments or shifts, is refused with a message to archive it instead. The database enforces this for everything but users, which the API checks. Deleting a department used to clear it from every user and request; its foreign keys now refuse that. The built-in "Other" program type can be neither archived nor deleted.
+
+An archived user keeps receiving the emails of requests they are a participant of, and their existing sessions can still read through the Data API (Row Level Security) until their access token expires (at most an hour); every API call is refused at once. Deleting the user removes the identity outright when that matters, but only for someone without history.
+
+### Deleted records are kept in the trash for 30 days
+
+Deleting an inventory type, an inventory label, a user, a department or a request copies the record and the rows that belong to it (a request's items, sessions, participants and activity; a type's labels; a user's profile and request participations) into `public.trash` as a JSON snapshot, then deletes it as before. Live screens, lists, emails and the SQL functions never read the trash. An Admin can restore an entry from the Trash page (in the menu, Admins only) within 30 days; a daily job (`purge_trash`) then removes it for good. This is a recovery aid, not an audit log: restoring removes the entry.
+
+Two consequences are intentional. First, deleted personal data (a user's name, phone and email, a request's text and comments) stays in the database, readable only by the service role, for up to 30 days after deletion. Second, deleting a user still removes their authentication identity at once, so it remains the way to revoke access immediately; restoring recreates the identity with the same id (banned again if the member was `sign_in_blocked`) and their profile and role, and their next Google sign-in links to it. A user who signs in again, or is added again, before being restored gets a new account, and the old entry can then no longer be restored. Restored activity is not emailed a second time.
 
 ### Hidden and reordered views are presentation only
 

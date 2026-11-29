@@ -1,7 +1,8 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useInvalidate, useList, useUpdate } from '../ui/resources';
 import { Select, Field } from '../ui/form-kit';
-import { ListHeading, SearchBox } from '../ui/list-heading';
+import { ArchiveViewSelect, ListHeading, SearchBox } from '../ui/list-heading';
+import { activeInventory, archivedInventory, inArchiveView, type ArchiveView } from '../ui/archive';
 import { Modal } from '../ui/overlay-kit';
 import { saveFile } from '../ui/save-file';
 import { Table, Button, Empty, Space, Tag, Typography } from '../ui/kit';
@@ -199,7 +200,14 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
     };
     const [search, setSearch] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
-    const filteredRows = rows.filter((row) => matchesSearch(appliedSearch, Object.values(row)));
+    // The lists show either what is in use or what is archived; the QR sheet
+    // only what is in use. An open type shows whatever its state.
+    const [archiveView, setArchiveView] = useState<ArchiveView>('active');
+    const activeTypes = activeInventory(rows as InventoryTypeDTO[]);
+    const filteredRows = rows.filter(
+        (row) =>
+            inArchiveView(row, archiveView) && matchesSearch(appliedSearch, Object.values(row)),
+    );
     const closeEditor = () => {
         setCreating(false);
         setEditing(null);
@@ -259,7 +267,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
         );
         return true;
     };
-    const labelLocations = inventoryLabelLocations(rows as InventoryTypeDTO[]);
+    const labelLocations = inventoryLabelLocations(activeTypes);
     function toggleQrPdfOpen(open: boolean) {
         // Every location starts ticked, so a plain click on Download still
         // exports everything.
@@ -271,7 +279,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
         try {
             const QRCode = (await import('qrcode')).default;
             const entries = inventoryLabelStickerEntries(
-                rows as InventoryTypeDTO[],
+                activeTypes,
                 (text) => QRCode.create(text, { errorCorrectionLevel: 'Q' }).modules,
                 qrPdfLocations,
             );
@@ -285,6 +293,28 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
             showErrorAlert(error);
         } finally {
             setQrPdfBusy(false);
+        }
+    }
+    async function setTypeArchived(row: Row, archived: boolean) {
+        showSavingBadge(true);
+        try {
+            await api.setInventoryTypeArchived(String(row.Id), archived);
+            await invalidate({ resource: 'inventory-types' });
+        } catch (error) {
+            showErrorAlert(error);
+        } finally {
+            showSavingBadge(false);
+        }
+    }
+    async function setLabelArchived(label: InventoryLabel, archived: boolean) {
+        setLabelBusy(true);
+        try {
+            await api.setInventoryLabelArchived(label.Id, archived);
+            await invalidate({ resource: 'inventory-types' });
+        } catch (error) {
+            showErrorAlert(error);
+        } finally {
+            setLabelBusy(false);
         }
     }
     async function removeInventoryLabel(label: InventoryLabel) {
@@ -347,7 +377,12 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
     }
     const inventoryTypeCards = isLabels ? (
         <InventoryLabelCards
-            types={rows as InventoryTypeDTO[]}
+            types={
+                archiveView === 'archived'
+                    ? archivedInventory(rows as InventoryTypeDTO[])
+                    : activeTypes
+            }
+            archived={archiveView === 'archived'}
             groupBy={labelGroupBy}
             search={appliedSearch}
             selectedLabelId={selectedLabelId}
@@ -387,6 +422,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                                         {inventoryGroupBy === 'serial' &&
                                             `#${String(row.DisplayId)} `}
                                         {inventoryTypeDisplayName(row) || 'Unnamed equipment'}
+                                        {row.Archived && <Tag className="ml-2">Archived</Tag>}
                                     </strong>
                                     {row.Location && inventoryGroupBy !== 'location' && (
                                         <span className="inventory-type-card-description">
@@ -417,7 +453,11 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
             ))}
         </div>
     ) : (
-        <Empty description={config.emptyMessage} />
+        <Empty
+            description={
+                archiveView === 'archived' ? 'No archived equipment.' : config.emptyMessage
+            }
+        />
     );
     const searchNoun = isLabels ? 'inventory labels' : config.title.toLowerCase();
     const allLocationsPicked = qrPdfLocations.length === labelLocations.length;
@@ -563,6 +603,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                     ]}
                 />
             )}
+            <ArchiveViewSelect value={archiveView} onChange={setArchiveView} />
         </ListHeading>
     );
     const inventoryTypeDetail = selectedInventoryType && (
@@ -586,11 +627,41 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                                     />
                                     <Button
                                         type="primary"
-                                        danger
-                                        icon={<Icon name="trash" />}
-                                        onClick={() => setDeleting(selectedInventoryType)}
-                                        aria-label="Delete"
+                                        icon={
+                                            <Icon
+                                                name={
+                                                    selectedInventoryType.Archived
+                                                        ? 'history'
+                                                        : 'inbox'
+                                                }
+                                            />
+                                        }
+                                        onClick={() =>
+                                            void setTypeArchived(
+                                                selectedInventoryType,
+                                                !selectedInventoryType.Archived,
+                                            )
+                                        }
+                                        aria-label={
+                                            selectedInventoryType.Archived ? 'Unarchive' : 'Archive'
+                                        }
+                                        title={
+                                            selectedInventoryType.Archived
+                                                ? 'Unarchive: offer it in requests again'
+                                                : 'Archive: no longer in use, kept on past requests'
+                                        }
                                     />
+                                    {/* Only a type no request has used can be deleted. */}
+                                    {!typeRequests.loading && typeRequests.total === 0 && (
+                                        <Button
+                                            type="primary"
+                                            danger
+                                            icon={<Icon name="trash" />}
+                                            onClick={() => setDeleting(selectedInventoryType)}
+                                            aria-label="Delete"
+                                            title="Delete"
+                                        />
+                                    )}
                                 </>
                             )}
                         </Space>
@@ -601,6 +672,14 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                 <DetailSection title="Details">
                     <SettingsDetailFields
                         fields={[
+                            ...(selectedInventoryType.Archived
+                                ? [
+                                      ['Status', 'Archived (hidden from requests)'] as [
+                                          string,
+                                          string,
+                                      ],
+                                  ]
+                                : []),
                             ['Setu number', String(selectedInventoryType.DisplayId ?? '—')],
                             ['Name', String(selectedInventoryType.Name || 'Unnamed equipment')],
                             ['Brand', String(selectedInventoryType.Brand || '—')],
@@ -717,8 +796,14 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                                         title: 'Label name',
                                         dataIndex: 'Name',
                                         key: 'Name',
-                                        render: (_: unknown, label: InventoryLabel) =>
-                                            label.Name || '—',
+                                        render: (_: unknown, label: InventoryLabel) => (
+                                            <>
+                                                {label.Name || '—'}
+                                                {label.Archived && (
+                                                    <Tag className="ml-2">Archived</Tag>
+                                                )}
+                                            </>
+                                        ),
                                     },
                                     {
                                         title: 'Location',
@@ -752,6 +837,31 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                                                     aria-label={`View requests for ${inventoryLabelDisplayName(label)}`}
                                                     title="View requests"
                                                 />
+                                                {canEdit && (
+                                                    <Button
+                                                        type="text"
+                                                        icon={
+                                                            <Icon
+                                                                name={
+                                                                    label.Archived
+                                                                        ? 'history'
+                                                                        : 'inbox'
+                                                                }
+                                                            />
+                                                        }
+                                                        disabled={labelBusy}
+                                                        onClick={() =>
+                                                            void setLabelArchived(
+                                                                label,
+                                                                !label.Archived,
+                                                            )
+                                                        }
+                                                        aria-label={`${label.Archived ? 'Unarchive' : 'Archive'} ${inventoryLabelDisplayName(label)}`}
+                                                        title={
+                                                            label.Archived ? 'Unarchive' : 'Archive'
+                                                        }
+                                                    />
+                                                )}
                                                 {canEdit && (
                                                     <Button
                                                         type="text"
@@ -852,7 +962,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
             {deleting && (
                 <ActionConfirmation
                     action="delete"
-                    description={`Delete “${deleting[config.fields[0].field]}”? This will also permanently delete its item rows from all existing inventory requests. The requests themselves and their other items will remain.`}
+                    description={`Delete “${deleting[config.fields[0].field]}”? Its labels go with it. An administrator can restore it from the Trash page for 30 days.`}
                     onCancel={() => setDeleting(null)}
                     onConfirm={async () => {
                         const row = deleting;

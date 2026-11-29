@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { withoutArchived } from '../ui/archive';
 import { useCreate, useList } from '../ui/resources';
 import { Field, MultiSelect, Select } from '../ui/form-kit';
 import { Pagination, CountBadge, Button, Empty, SegmentedControl, Typography } from '../ui/kit';
@@ -61,8 +62,12 @@ function writeRequestFilter(key: string, value: string): void {
     }
 }
 
+// Archived program types are left out; the request's own type (`current`) stays.
 export function programTypeOptions(programTypes: ProgramType[], current = ''): string[] {
-    const names = [...programTypes.map((programType) => programType.Name), OTHER_PROGRAM_TYPE];
+    const names = [
+        ...withoutArchived(programTypes).map((programType) => programType.Name),
+        OTHER_PROGRAM_TYPE,
+    ];
     if (current) names.unshift(current);
     return names.filter(
         (name, index) =>
@@ -526,11 +531,13 @@ export function CreateRecord({
                                 onChange={selectRequester}
                                 className="w-full"
                                 showSearch>
-                                {users.map((user) => (
-                                    <Select.Option key={user.Email} value={user.Email}>
-                                        {requesterOptionLabel(user)}
-                                    </Select.Option>
-                                ))}
+                                {withoutArchived(users, (user) => user.Email === requestedBy).map(
+                                    (user) => (
+                                        <Select.Option key={user.Email} value={user.Email}>
+                                            {requesterOptionLabel(user)}
+                                        </Select.Option>
+                                    ),
+                                )}
                             </Select>
                         </Field>
                     )}
@@ -544,7 +551,10 @@ export function CreateRecord({
                             onChange={selectDepartment}
                             className="w-full"
                             showSearch>
-                            {departments.map((department) => (
+                            {withoutArchived(
+                                departments,
+                                (department) => department.Id === departmentId,
+                            ).map((department) => (
                                 <Select.Option key={department.Id} value={department.Id}>
                                     {department.Name}
                                 </Select.Option>
@@ -573,7 +583,7 @@ export function CreateRecord({
                             }}
                             className="w-full"
                             placeholder="Select language">
-                            {programLanguages.map((language) => (
+                            {withoutArchived(programLanguages).map((language) => (
                                 <Select.Option key={language.Name} value={language.Name}>
                                     {language.Name}
                                 </Select.Option>
@@ -606,11 +616,13 @@ export function CreateRecord({
                                 onChange={selectRequester}
                                 className="w-full"
                                 showSearch>
-                                {users.map((user) => (
-                                    <Select.Option key={user.Email} value={user.Email}>
-                                        {requesterOptionLabel(user)}
-                                    </Select.Option>
-                                ))}
+                                {withoutArchived(users, (user) => user.Email === requestedBy).map(
+                                    (user) => (
+                                        <Select.Option key={user.Email} value={user.Email}>
+                                            {requesterOptionLabel(user)}
+                                        </Select.Option>
+                                    ),
+                                )}
                             </Select>
                         </Field>
                     )}
@@ -624,7 +636,10 @@ export function CreateRecord({
                             onChange={selectDepartment}
                             className="w-full"
                             showSearch>
-                            {departments.map((department) => (
+                            {withoutArchived(
+                                departments,
+                                (department) => department.Id === departmentId,
+                            ).map((department) => (
                                 <Select.Option key={department.Id} value={department.Id}>
                                     {department.Name}
                                 </Select.Option>

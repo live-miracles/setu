@@ -501,3 +501,29 @@ export const programRequests = [
 export const allowedEmailDomains = [{ domain: 'example.org', enabled: true }];
 
 export const emailCcAddresses = [{ email: 'ops@example.org' }];
+
+// Recently deleted items in the trash bin (restorable for 30 days).
+const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+const plus30 = (date) => new Date(date.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+export const trash = [
+    ['inventory_type', 'Wireless microphone', '', 2],
+    ['program_request', 'Weekend volunteer orientation', 'Asha Rao', 5],
+    ['user', 'Sam Patel', 'sam.patel@example.org', 12],
+].map(([Kind, Name, Detail, days], i) => ({
+    Id: `trash-${i + 1}`,
+    Kind,
+    RecordId: `trashed-${i + 1}`,
+    Name,
+    Detail,
+    DeletedAt: daysAgo(days).toISOString(),
+    DeletedByName: 'Demo Admin',
+    PurgeAt: plus30(daysAgo(days)),
+}));
+
+// One retired piece of equipment, a person who has left, an old department and
+// a language no longer offered, so the demo shows archiving (choose Archived on
+// the Inventory, Users and Departments pages and in Other settings).
+inventoryTypes[inventoryTypes.length - 1].Archived = true;
+users[users.length - 1].Archived = true;
+departments[departments.length - 1].Archived = true;
+programLanguages[programLanguages.length - 1].Archived = true;

@@ -19,6 +19,7 @@ import {
     parseParticipants,
     performRequestAction,
     resolveParticipants,
+    refuseNewlyArchived,
     requireDepartment,
     requireRequesterProfile,
     updateRequestParticipants,
@@ -170,6 +171,37 @@ function programTitleFields(input: Row): { type: string; name: string; language:
         MAX_NAME_LENGTH,
     );
     return { type, name, language };
+}
+
+// The program type, language and session types must not be archived, unless the
+// request already had them (`existing`, on an edit).
+async function refuseArchivedProgramOptions(
+    admin: SupabaseClient,
+    type: string,
+    language: string,
+    sessions: Row[],
+    existing?: { type: string; language: string; sessionTypes: Set<string> },
+): Promise<void> {
+    const sessionTypes = [...new Set(sessions.map((session) => String(session.session_type)))];
+    const archivedOnly = (table: string, column: string, values: string[]) =>
+        admin.from(table).select(column).in(column, values).not('archived_at', 'is', null);
+    const [types, languages, kinds] = await Promise.all([
+        archivedOnly('program_types', 'name', [type]),
+        archivedOnly('program_languages', 'name', [language]),
+        sessionTypes.length
+            ? archivedOnly('session_types', 'name', sessionTypes)
+            : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (((result(types) as Row[]) || []).length && type !== existing?.type) {
+        throw new Error('This program type is archived and cannot be chosen.');
+    }
+    if (((result(languages) as Row[]) || []).length && language !== existing?.language) {
+        throw new Error('This language is archived and cannot be chosen.');
+    }
+    const archivedKinds = ((result(kinds) as Row[]) || []).map((row) => String(row.name));
+    if (archivedKinds.some((name) => !existing?.sessionTypes.has(name))) {
+        throw new Error('This session type is archived and cannot be chosen.');
+    }
 }
 
 function boundedProgramSessions(value: unknown): Row[] {
@@ -347,6 +379,8 @@ export async function createProgramRequest(
         admin,
         requireNonEmpty(input.departmentId, 'Department is required.'),
     );
+    refuseNewlyArchived(department, 'department');
+    await refuseArchivedProgramOptions(admin, type, language, sessions);
     const leadEmail = emailArg(input.leadEmail, 'Lead email is required.');
     const participantEmails = parseParticipants(input.participants);
 
@@ -409,6 +443,17 @@ export async function updateProgramRequest(
     const access = await loadRequestAccess(admin, programRequestKind, id, actor);
     assertCanEdit(actor, access);
     const existing = access.request;
+    refuseNewlyArchived(department, 'department', existing.department_id);
+    const existingSessionTypes = (
+        result(
+            await admin.from('program_sessions').select('session_type').eq('request_id', id),
+        ) as Row[]
+    ).map((row) => String(row.session_type));
+    await refuseArchivedProgramOptions(admin, type, language, sessions, {
+        type: String(existing.program_type),
+        language: String(existing.language),
+        sessionTypes: new Set(existingSessionTypes),
+    });
     const newPlaceId = place ? place.id : null;
     if (existing.place_id !== newPlaceId && !approver) {
         throw new Error('Only an approver can change the assigned place.');

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { withoutArchived } from '../ui/archive';
 import { useApiQuery, useCreate } from '../ui/resources';
 import {
     useDepartments,
@@ -333,7 +334,10 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
                                         onChange={(value) => form.update('Language', value)}
                                         className="w-full"
                                         placeholder="Select language">
-                                        {programLanguages.map((language) => (
+                                        {withoutArchived(
+                                            programLanguages,
+                                            (language) => language.Name === formValues.Language,
+                                        ).map((language) => (
                                             <Select.Option
                                                 key={language.Name}
                                                 value={language.Name}>
@@ -392,7 +396,10 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
                                             onChange={(value) => form.update('UserId', value)}
                                             className="w-full"
                                             showSearch>
-                                            {users.map((u) => (
+                                            {withoutArchived(
+                                                users,
+                                                (u) => u.Email === formValues.UserId,
+                                            ).map((u) => (
                                                 <Select.Option key={u.Email} value={u.Email}>
                                                     {requesterOptionLabel(u)}
                                                 </Select.Option>
@@ -412,7 +419,10 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
                                         onChange={(value) => form.update('DepartmentId', value)}
                                         className="w-full"
                                         showSearch>
-                                        {departments.map((d) => (
+                                        {withoutArchived(
+                                            departments,
+                                            (d) => d.Id === formValues.DepartmentId,
+                                        ).map((d) => (
                                             <Select.Option key={d.Id} value={d.Id}>
                                                 {d.Name}
                                             </Select.Option>
@@ -576,7 +586,7 @@ function SessionForm({
                     <Select.Option value="" disabled>
                         Select type
                     </Select.Option>
-                    {types.map((t) => (
+                    {withoutArchived(types, (t) => t.Name === draft.Type).map((t) => (
                         <Select.Option key={t.Name} value={t.Name}>
                             {t.Name}
                         </Select.Option>
