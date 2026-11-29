@@ -9,7 +9,9 @@ import { Icon } from '../ui/icons';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useHomeContent, useMe } from '../ui/reference';
+import { QrScanner } from '../ui/qr-scanner';
 import {
+    inventoryLabelPath,
     inventoryLabelsPath,
     inventoryRequestPath,
     inventoryTypePath,
@@ -21,6 +23,7 @@ import { matchesSearch } from '../ui/search';
 import {
     compareGroupKeys,
     groupInventoryTypes,
+    parseInventoryQrValue,
     inventoryLabelDisplayName,
     inventoryTypeDisplayName,
     sortInventoryLabelsByLocation,
@@ -179,6 +182,8 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
     const [labelEditorLocation, setLabelEditorLocation] = useState('');
     const [labelBusy, setLabelBusy] = useState(false);
     const [historyLabel, setHistoryLabel] = useState<InventoryLabel | null>(null);
+    const [scanOpen, setScanOpen] = useState(false);
+    const [scanError, setScanError] = useState('');
     const [qrPdfBusy, setQrPdfBusy] = useState(false);
     const [qrPdfOpen, setQrPdfOpen] = useState(false);
     const [qrPdfLocations, setQrPdfLocations] = useState<string[]>([]);
@@ -237,6 +242,23 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
             showSavingBadge(false);
         }
     }
+    // A scanned label opens its type's details; returning false keeps the
+    // camera running when the code isn't one of this app's inventory codes.
+    const openScannedCode = (decodedValue: string): boolean => {
+        const scan = parseInventoryQrValue(rows as InventoryTypeDTO[], decodedValue);
+        if (!scan) {
+            setScanError('This QR code does not match any inventory type.');
+            return false;
+        }
+        setScanError('');
+        setScanOpen(false);
+        navigate(
+            isLabels && scan.labelId
+                ? inventoryLabelPath(scan.type.Id, scan.labelId)
+                : inventoryTypePath(scan.type.Id),
+        );
+        return true;
+    };
     const labelLocations = inventoryLabelLocations(rows as InventoryTypeDTO[]);
     function toggleQrPdfOpen(open: boolean) {
         // Every location starts ticked, so a plain click on Download still
@@ -486,6 +508,16 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
             title={<InventoryKindHeading kind={kind} homeContent={homeContent} />}
             actions={
                 <>
+                    <Button
+                        type="primary"
+                        icon={<Icon name="camera" />}
+                        aria-label="Scan inventory QR code"
+                        title="Scan inventory QR code"
+                        onClick={() => {
+                            setScanError('');
+                            setScanOpen(true);
+                        }}
+                    />
                     {qrPdfButton}
                     {canEdit && !isLabels && (
                         <Button
@@ -766,6 +798,14 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
             list={inventoryTypeCards}
             detail={inventoryTypeDetail}
             detailKey={String(selectedInventoryType?.Id ?? '')}>
+            {scanOpen && (
+                <Modal title="Scan inventory QR code" close={() => setScanOpen(false)}>
+                    <div className="grid gap-3">
+                        <QrScanner onScan={openScannedCode} stopOnScan manualEntry />
+                        {scanError && <Typography.Text type="danger">{scanError}</Typography.Text>}
+                    </div>
+                </Modal>
+            )}
             {canEdit && labelEditorOpen && selectedInventoryType && (
                 <Modal
                     title={labelEditor ? 'Edit label' : 'Add label'}
