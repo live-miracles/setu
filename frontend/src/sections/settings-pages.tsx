@@ -221,13 +221,15 @@ export function SettingsResourcePage({
             String(row.Name ?? row.Id ?? ''),
         ]),
     );
-    // Inventory places show how many labels sit there. A label with no place
-    // of its own counts under its type's place, as in the QR sticker groups.
+    // Inventory places show how many labels sit there, and inventory brands
+    // how many types carry them. A label with no place of its own counts under
+    // its type's place, as in the QR sticker groups.
     const countsLabels = resourceName === 'inventory-places';
+    const countsTypes = resourceName === 'inventory-brands';
     const { result: inventoryTypesResult } = useList({
         resource: 'inventory-types',
         pagination: { mode: 'off' },
-        queryOptions: { enabled: countsLabels },
+        queryOptions: { enabled: countsLabels || countsTypes },
     });
     const labelCountByPlace = new Map<string, number>();
     if (countsLabels) {
@@ -238,6 +240,14 @@ export function SettingsResourcePage({
                     labelCountByPlace.set(placeId, (labelCountByPlace.get(placeId) ?? 0) + 1);
             }),
         );
+    }
+    // A type keeps its brand's name, not its id.
+    const typeCountByBrand = new Map<string, number>();
+    if (countsTypes) {
+        (inventoryTypesResult.data as Row[]).forEach((type) => {
+            const brand = String(type.Brand || '');
+            if (brand) typeCountByBrand.set(brand, (typeCountByBrand.get(brand) ?? 0) + 1);
+        });
     }
     const [search, setSearch] = useState('');
     const hasSearch = true;
@@ -342,6 +352,16 @@ export function SettingsResourcePage({
                                                     title="Inventory labels at this place">
                                                     <Tag>
                                                         {labelCountByPlace.get(String(row.Id)) ?? 0}
+                                                    </Tag>
+                                                </span>
+                                            )}
+                                            {countsTypes && (
+                                                <span
+                                                    className="ml-auto"
+                                                    title="Inventory types with this brand">
+                                                    <Tag>
+                                                        {typeCountByBrand.get(String(row.Name)) ??
+                                                            0}
                                                     </Tag>
                                                 </span>
                                             )}
