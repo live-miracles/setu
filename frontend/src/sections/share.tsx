@@ -113,7 +113,7 @@ export function SharePage() {
                         alt={`QR code that opens Setu at ${url}`}
                         width={POSTER_WIDTH}
                         height={POSTER_HEIGHT}
-                        className="h-auto w-full max-w-[28rem] rounded-lg border border-line bg-white shadow-sm print:max-w-none print:rounded-none print:border-0 print:shadow-none"
+                        className="share-poster h-auto w-full max-w-[28rem] rounded-lg border border-line bg-white shadow-sm print:fixed print:inset-0 print:size-full print:max-w-none print:rounded-none print:border-0 print:object-contain print:shadow-none"
                     />
                 ) : (
                     <div
