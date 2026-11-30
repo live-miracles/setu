@@ -29,6 +29,7 @@ import { DetailFields, DetailLink } from './detail-shared';
 import { canManageConfig } from '../workflows';
 import { Modal } from '../ui/overlay-kit';
 import { ActionConfirmation } from './action-confirmation';
+import { ArchiveButton } from './archive-button';
 import { PhoneField, SaveFooter, TextField } from './form-fields';
 import { useRHFSave } from './save-hooks';
 import {
@@ -199,7 +200,6 @@ export function Users() {
     const [editing, setEditing] = useState<UserDTO | undefined>();
     const [creating, setCreating] = useState(false);
     const [deleting, setDeleting] = useState<UserDTO | null>(null);
-    const [archiving, setArchiving] = useState<UserDTO | null>(null);
     const [archiveView, setArchiveView] = useState<ArchiveView>('active');
     const invalidate = useInvalidate();
     const { mutateAsync: deleteUser } = useDelete();
@@ -268,14 +268,20 @@ export function Users() {
                             onClick={() => navigate(usersPath, { replace: true })}
                         />
                         {canManage && (
-                            <Button
+                            <ArchiveButton
                                 type="primary"
-                                icon={<Icon name={selectedUser.Archived ? 'history' : 'inbox'} />}
-                                onClick={() => setArchiving(selectedUser)}
-                                aria-label={
-                                    selectedUser.Archived ? 'Unarchive user' : 'Archive user'
-                                }
-                                title={selectedUser.Archived ? 'Unarchive user' : 'Archive user'}
+                                archived={Boolean(selectedUser.Archived)}
+                                subject="user"
+                                archiveDescription={`Archive ${selectedUser.Name}? They will no longer be able to sign in and are hidden from pickers. Their requests, comments and shifts stay as they are, and you can unarchive them at any time.`}
+                                unarchiveDescription={`Unarchive ${selectedUser.Name}? They can sign in again and are offered in pickers.`}
+                                onConfirm={async (archive) => {
+                                    try {
+                                        await api.setUserArchived(selectedUser.Email, archive);
+                                        await invalidate({ resource: 'users' });
+                                    } catch (error) {
+                                        showErrorAlert(error);
+                                    }
+                                }}
                             />
                         )}
                         {/* Someone with requests is archived instead; the API
@@ -399,26 +405,6 @@ export function Users() {
                             id: deleting.Email,
                         });
                         setDeleting(null);
-                    }}
-                />
-            )}
-            {archiving && (
-                <ActionConfirmation
-                    action={archiving.Archived ? 'unarchive' : 'archive'}
-                    description={
-                        archiving.Archived
-                            ? `Unarchive ${archiving.Name}? They can sign in again and are offered in pickers.`
-                            : `Archive ${archiving.Name}? They will no longer be able to sign in and are hidden from pickers. Their requests, comments and shifts stay as they are, and you can unarchive them at any time.`
-                    }
-                    onCancel={() => setArchiving(null)}
-                    onConfirm={async () => {
-                        try {
-                            await api.setUserArchived(archiving.Email, !archiving.Archived);
-                            await invalidate({ resource: 'users' });
-                            setArchiving(null);
-                        } catch (error) {
-                            showErrorAlert(error);
-                        }
                     }}
                 />
             )}

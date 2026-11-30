@@ -8,6 +8,7 @@ import { ListHeading, SearchBox } from '../ui/list-heading';
 import { showErrorAlert } from '../ui/feedback';
 import { formatDateTime } from '../ui/format';
 import { matchesSearch } from '../ui/search';
+import { ActionConfirmation } from './action-confirmation';
 
 const TRASH_KIND_LABELS: Record<TrashKind, string> = {
     inventory_request: 'Inventory request',
@@ -26,6 +27,7 @@ export function TrashPage() {
     const [rows, setRows] = useState<TrashItemDTO[]>([]);
     const [loading, setLoading] = useState(true);
     const [restoringId, setRestoringId] = useState('');
+    const [confirmRestore, setConfirmRestore] = useState<TrashItemDTO | null>(null);
     const [search, setSearch] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [kind, setKind] = useState<TrashKind | ''>('');
@@ -135,10 +137,11 @@ export function TrashPage() {
                             render: (_value, row) => (
                                 <Button
                                     size="small"
+                                    tone="green"
                                     icon={<Icon name="history" />}
                                     loading={restoringId === row.Id}
                                     disabled={Boolean(restoringId) && restoringId !== row.Id}
-                                    onClick={() => void restore(row)}>
+                                    onClick={() => setConfirmRestore(row)}>
                                     Restore
                                 </Button>
                             ),
@@ -146,6 +149,18 @@ export function TrashPage() {
                     ]}
                 />
             </Card>
+            {confirmRestore && (
+                <ActionConfirmation
+                    action="restore"
+                    description={`Restore “${confirmRestore.Name || 'Untitled'}” (${TRASH_KIND_LABELS[confirmRestore.Kind].toLowerCase()})? It comes back with the same details and leaves the trash.`}
+                    onCancel={() => setConfirmRestore(null)}
+                    onConfirm={async () => {
+                        const row = confirmRestore;
+                        setConfirmRestore(null);
+                        await restore(row);
+                    }}
+                />
+            )}
         </section>
     );
 }

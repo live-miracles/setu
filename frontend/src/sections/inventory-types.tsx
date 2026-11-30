@@ -49,6 +49,7 @@ import { BlockCard } from '../ui/block-card';
 import { DetailSection, DetailSections } from '../ui/detail-layout';
 import { DetailBackButton, DetailHeading, MasterDetail } from '../ui/master-detail';
 import { ActionConfirmation } from './action-confirmation';
+import { ArchiveButton } from './archive-button';
 import { SaveFooter, TextField } from './form-fields';
 import {
     Editor,
@@ -625,30 +626,14 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                                         onClick={() => setEditing(selectedInventoryType)}
                                         aria-label="Edit"
                                     />
-                                    <Button
+                                    <ArchiveButton
                                         type="primary"
-                                        icon={
-                                            <Icon
-                                                name={
-                                                    selectedInventoryType.Archived
-                                                        ? 'history'
-                                                        : 'inbox'
-                                                }
-                                            />
-                                        }
-                                        onClick={() =>
-                                            void setTypeArchived(
-                                                selectedInventoryType,
-                                                !selectedInventoryType.Archived,
-                                            )
-                                        }
-                                        aria-label={
-                                            selectedInventoryType.Archived ? 'Unarchive' : 'Archive'
-                                        }
-                                        title={
-                                            selectedInventoryType.Archived
-                                                ? 'Unarchive: offer it in requests again'
-                                                : 'Archive: no longer in use, kept on past requests'
+                                        archived={Boolean(selectedInventoryType.Archived)}
+                                        subject="equipment"
+                                        archiveDescription={`Archive “${String(selectedInventoryType.Name)}”? It is hidden from new requests but stays on past ones. You can unarchive it at any time.`}
+                                        unarchiveDescription={`Unarchive “${String(selectedInventoryType.Name)}”? It is offered in requests again.`}
+                                        onConfirm={(archive) =>
+                                            setTypeArchived(selectedInventoryType, archive)
                                         }
                                     />
                                     {/* Only a type no request has used can be deleted. */}
@@ -838,27 +823,15 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                                                     title="View requests"
                                                 />
                                                 {canEdit && (
-                                                    <Button
+                                                    <ArchiveButton
                                                         type="text"
-                                                        icon={
-                                                            <Icon
-                                                                name={
-                                                                    label.Archived
-                                                                        ? 'history'
-                                                                        : 'inbox'
-                                                                }
-                                                            />
-                                                        }
                                                         disabled={labelBusy}
-                                                        onClick={() =>
-                                                            void setLabelArchived(
-                                                                label,
-                                                                !label.Archived,
-                                                            )
-                                                        }
-                                                        aria-label={`${label.Archived ? 'Unarchive' : 'Archive'} ${inventoryLabelDisplayName(label)}`}
-                                                        title={
-                                                            label.Archived ? 'Unarchive' : 'Archive'
+                                                        archived={Boolean(label.Archived)}
+                                                        subject={inventoryLabelDisplayName(label)}
+                                                        archiveDescription={`Archive ${inventoryLabelDisplayName(label)}? It is hidden from new requests but stays on past ones. You can unarchive it at any time.`}
+                                                        unarchiveDescription={`Unarchive ${inventoryLabelDisplayName(label)}? It is offered in requests again.`}
+                                                        onConfirm={(archive) =>
+                                                            setLabelArchived(label, archive)
                                                         }
                                                     />
                                                 )}

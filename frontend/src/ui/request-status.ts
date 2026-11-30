@@ -14,6 +14,9 @@ const ACTION_TONES: Record<string, ButtonTone> = {
     submit: 'blue',
     unapprove: 'blue',
     close: 'blue',
+    archive: 'default',
+    unarchive: 'green',
+    restore: 'green',
 };
 
 export function requestActionTone(action: string): ButtonTone | undefined {

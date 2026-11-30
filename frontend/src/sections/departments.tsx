@@ -23,6 +23,7 @@ import { BlockCard } from '../ui/block-card';
 import { DetailSection, DetailSections } from '../ui/detail-layout';
 import { DetailBackButton, DetailHeading, MasterDetail } from '../ui/master-detail';
 import { ActionConfirmation } from './action-confirmation';
+import { ArchiveButton } from './archive-button';
 import {
     Editor,
     SettingsDetailFields,
@@ -176,29 +177,13 @@ export function DepartmentsPage() {
                             onClick={() => navigate(departmentsPath, { replace: true })}
                         />
                         {canEdit && (
-                            <Button
+                            <ArchiveButton
                                 type="primary"
-                                icon={
-                                    <Icon
-                                        name={selectedDepartment.Archived ? 'history' : 'inbox'}
-                                    />
-                                }
-                                onClick={() =>
-                                    void setArchived(
-                                        selectedDepartment,
-                                        !selectedDepartment.Archived,
-                                    )
-                                }
-                                aria-label={
-                                    selectedDepartment.Archived
-                                        ? 'Unarchive department'
-                                        : 'Archive department'
-                                }
-                                title={
-                                    selectedDepartment.Archived
-                                        ? 'Unarchive: offer it in pickers again'
-                                        : 'Archive: no longer in use, kept on its users and requests'
-                                }
+                                archived={Boolean(selectedDepartment.Archived)}
+                                subject="department"
+                                archiveDescription={`Archive “${String(selectedDepartment.Name)}”? It is hidden from pickers but stays on its users and requests. You can unarchive it at any time.`}
+                                unarchiveDescription={`Unarchive “${String(selectedDepartment.Name)}”? It is offered in pickers again.`}
+                                onConfirm={(archive) => setArchived(selectedDepartment, archive)}
                             />
                         )}
                         {canEdit && departmentUnused && (

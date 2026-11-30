@@ -35,6 +35,7 @@ import { matchesSearch } from '../ui/search';
 import { BlockCard } from '../ui/block-card';
 import { TableView } from '../ui/table-view';
 import { ActionConfirmation } from './action-confirmation';
+import { ArchiveButton } from './archive-button';
 import {
     Editor,
     rowKeyOf,
@@ -294,16 +295,13 @@ export function SettingsResourcePage({
                         aria-label="Edit"
                     />
                     {config.setArchived && !config.isBuiltIn?.(row) && (
-                        <Button
+                        <ArchiveButton
                             type="text"
-                            icon={<Icon name={row.Archived ? 'history' : 'inbox'} />}
-                            onClick={() => void setArchived(row, !row.Archived)}
-                            aria-label={row.Archived ? 'Unarchive' : 'Archive'}
-                            title={
-                                row.Archived
-                                    ? 'Unarchive: offer it in pickers again'
-                                    : 'Archive: no longer in use, kept on past programs'
-                            }
+                            archived={Boolean(row.Archived)}
+                            subject={config.kind}
+                            archiveDescription={`Archive “${String(row[config.fields[0].field])}”? It is hidden from pickers but stays on past programs. You can unarchive it at any time.`}
+                            unarchiveDescription={`Unarchive “${String(row[config.fields[0].field])}”? It is offered in pickers again.`}
+                            onConfirm={(archive) => setArchived(row, archive)}
                         />
                     )}
                     {!config.isBuiltIn?.(row) && (
