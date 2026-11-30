@@ -99,7 +99,7 @@ OAuth setup, applying the schema, and making yourself an admin.
 | -------------------------------------------- | --------------------------------------------------------------------- |
 | [Getting started](docs/getting-started.md)   | Developer setup, roles, commands, project layout                      |
 | [Deployment](docs/deployment.md)             | Free-tier limits, Vercel, automatic deploys, comment email, allowlist |
-| [Database backups](docs/database-backups.md) | Encrypted weekly backups on the free plan, and restore steps          |
+| [Database backups](docs/database-backups.md) | Encrypted nightly backups on the free plan, and restore steps         |
 | [Troubleshooting](docs/troubleshooting.md)   | Fixes for the setup errors people hit most                            |
 | [Security review](docs/security-review.md)   | Security controls and intentional design decisions                    |
 | [Architecture decisions](docs/adr/)          | Why the app uses its own UI kit instead of Ant Design                 |

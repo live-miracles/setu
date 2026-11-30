@@ -141,7 +141,7 @@ An Admin can hide the Program requests, Inventory requests, Calendar, Roster, In
 
 - The browser receives only the Supabase publishable key, which does not bypass authentication or Row Level Security.
 - Service-role credentials, database passwords, OAuth secrets, and deployment credentials are stored in provider or CI/CD secret storage.
-- Development and production share one Supabase project (the free plan allows two, and this is a small internal app), so local development reads and writes live data. The API's CORS policy accepts `SETU_APP_ORIGIN` plus the optional `SETU_EXTRA_ORIGINS` (for example `http://localhost:47193`); CORS is not an authorization boundary, so every request still needs a valid token and passes the same checks. Migrations are tested against an isolated PostgreSQL (PGlite) in `npm test` before merging, and a weekly encrypted backup is described in `docs/database-backups.md`.
+- Development and production share one Supabase project (the free plan allows two, and this is a small internal app), so local development reads and writes live data. The API's CORS policy accepts `SETU_APP_ORIGIN` plus the optional `SETU_EXTRA_ORIGINS` (for example `http://localhost:47193`); CORS is not an authorization boundary, so every request still needs a valid token and passes the same checks. Migrations are tested against an isolated PostgreSQL (PGlite) in `npm test` before merging, and a nightly encrypted backup is described in `docs/database-backups.md`.
 - Each production change has a recorded Git commit, CI run, migration run, and deployment result.
 - The Progressive Web App caches only same-origin static assets; API responses and operational images remain network-first.
 - Production is served through HTTPS with HSTS enabled.

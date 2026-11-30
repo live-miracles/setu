@@ -191,7 +191,7 @@ an existing session to pick up a changed allowlist.
 The free Supabase plan has no managed backups; a paid Supabase plan includes
 them. This repository deliberately contains no backup job, because workflow
 artifacts of a public repository can be downloaded by anyone. On the free plan,
-run an encrypted weekly backup from a small separate private repository
+run an encrypted nightly backup from a small separate private repository
 instead. [Database backups](database-backups.md) has the setup, a ready-to-use
 workflow template, and the restore steps.
 

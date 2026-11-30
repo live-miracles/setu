@@ -2,9 +2,10 @@ name: Back up Supabase
 
 on:
     schedule:
-        # Weekly, Sunday 03:00 UTC. With 21 days of artifact retention this
-        # keeps about 3 backups.
-        - cron: '0 3 * * 0'
+        # Nightly, 20:23 UTC (about 01:53 IST), when the app is quiet. GitHub
+        # can start scheduled runs hours late, so an off-peak odd minute is
+        # used. With 30 days of artifact retention this keeps about 30 backups.
+        - cron: '23 20 * * *'
     workflow_dispatch:
 
 permissions:
@@ -77,5 +78,5 @@ jobs:
               with:
                   name: setu-prod-backup-${{ github.run_number }}
                   path: setu-prod-*.sql.gz.age
-                  retention-days: 21
+                  retention-days: 30
                   if-no-files-found: error
