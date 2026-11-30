@@ -208,6 +208,8 @@ interface Toast {
     action?: { label: string; onClick: () => void };
     // Errors can always be dismissed; other kinds only when asked.
     dismissible?: boolean;
+    // Called when the person closes the toast with its dismiss button.
+    onDismiss?: () => void;
 }
 
 let toasts: Toast[] = [];
@@ -272,7 +274,10 @@ export function ToastViewport() {
                         <button
                             type="button"
                             aria-label="Dismiss"
-                            onClick={() => dismissToast(toast.id)}
+                            onClick={() => {
+                                dismissToast(toast.id);
+                                toast.onDismiss?.();
+                            }}
                             className="cursor-pointer text-steel hover:text-ink">
                             <Icon name="close" />
                         </button>

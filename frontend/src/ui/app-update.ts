@@ -30,7 +30,10 @@ export function watchForControllerChange(source: UpdateSource, onUpdate: () => v
     });
 }
 
-export function showUpdateToast(reload: () => void = () => window.location.reload()): void {
+export function showUpdateToast(
+    onDismiss?: () => void,
+    reload: () => void = () => window.location.reload(),
+): void {
     pushToast({
         id: UPDATE_TOAST_ID,
         kind: 'info',
@@ -38,7 +41,50 @@ export function showUpdateToast(reload: () => void = () => window.location.reloa
         description: 'Reload to get the latest changes. Save any work in progress first.',
         action: { label: 'Reload', onClick: reload },
         dismissible: true,
+        onDismiss,
     });
+}
+
+// Dismissing the prompt only snoozes it: a page that is still on the old version
+// is reminded again after this long.
+export const UPDATE_REMINDER_INTERVAL_MS = 60 * 60 * 1000;
+// How often an open page checks whether a snoozed reminder is due. A tab that stays
+// visible never fires `visibilitychange`, so it needs a timer as well.
+const REMINDER_POLL_MS = 60 * 1000;
+
+export interface UpdateReminder {
+    // The page is now known to be running old scripts: show the prompt (once).
+    markStale(): void;
+    // Show the prompt again if the page is stale, it is not already on screen
+    // and the snooze after the last dismissal has run out.
+    check(): void;
+}
+
+export function createUpdateReminder(
+    show: (onDismiss: () => void) => void,
+    now: () => number = Date.now,
+    intervalMs: number = UPDATE_REMINDER_INTERVAL_MS,
+): UpdateReminder {
+    let stale = false;
+    // Infinity while the toast is on screen, so it is not pushed again underneath
+    // the person; set to a real time when they dismiss it.
+    let dueAt = Infinity;
+    const present = () => {
+        dueAt = Infinity;
+        show(() => {
+            dueAt = now() + intervalMs;
+        });
+    };
+    return {
+        markStale() {
+            if (stale) return;
+            stale = true;
+            present();
+        },
+        check() {
+            if (stale && now() >= dueAt) present();
+        },
+    };
 }
 
 export function dismissUpdateToast(): void {
@@ -49,7 +95,12 @@ export function dismissUpdateToast(): void {
 export function registerServiceWorker(): void {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
     const container = navigator.serviceWorker;
-    watchForControllerChange(container, () => showUpdateToast());
+    const reminder = createUpdateReminder((onDismiss) => showUpdateToast(onDismiss));
+    watchForControllerChange(container, reminder.markStale);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reminder.check();
+    });
+    window.setInterval(reminder.check, REMINDER_POLL_MS);
     container
         .register('/sw.js')
         .then((registration) => {
