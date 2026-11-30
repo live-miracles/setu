@@ -17,6 +17,7 @@ import {
     programCreatePath,
     programsPath,
     rosterPath,
+    sharePath,
     trashPath,
     usersPath,
 } from './paths';
@@ -34,6 +35,7 @@ import { CreateRecord, RequestTable } from './sections/requests';
 import { DepartmentsPage } from './sections/departments';
 import { InventoryTypesPage } from './sections/inventory-types';
 import { HomeContentPage, SettingsResourcePage } from './sections/settings-pages';
+import { SharePage } from './sections/share';
 import { TrashPage } from './sections/trash';
 
 export function App() {
@@ -103,6 +105,7 @@ export function App() {
             <Route element={<Shell />}>
                 <Route path={homePath} element={<Home />} />
                 <Route path={profilePath} element={<Profile />} />
+                <Route path={sharePath} element={<SharePage />} />
                 <Route
                     path={rosterPath}
                     element={

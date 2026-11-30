@@ -29,6 +29,7 @@ test('frontend utility and table assertions', async () => {
                 import { runProgramActionAssertions } from './frontend/src/ui/program-actions.test.ts';
                 import { runRequestFieldsAssertions } from './frontend/src/ui/request-fields.test.ts';
                 import { runRequestKindAssertions } from './frontend/src/ui/request-kind.test.ts';
+                import { runSharePosterAssertions } from './frontend/src/ui/share-poster.test.ts';
                 import { runRosterTableAssertions } from './frontend/src/ui/roster-table.test.ts';
                 import { runSortableAssertions } from './frontend/src/ui/sortable.test.ts';
                 import { runToneAssertions } from './frontend/src/ui/tone.test.ts';
@@ -50,6 +51,7 @@ test('frontend utility and table assertions', async () => {
                 runProgramActionAssertions();
                 runRequestFieldsAssertions();
                 runRequestKindAssertions();
+                runSharePosterAssertions();
                 runRosterTableAssertions();
                 runSortableAssertions();
                 runToneAssertions();

@@ -4,6 +4,7 @@
 
 export const homePath = '/';
 export const profilePath = '/profile';
+export const sharePath = '/share';
 export const rosterPath = '/roster';
 export const usersPath = '/users';
 export const calendarPath = '/calendar';

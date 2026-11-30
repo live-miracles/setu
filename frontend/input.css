@@ -1773,3 +1773,25 @@ a.record-block:focus-visible {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* Printing (the Share page's QR poster): the app shell is a fixed-height,
+   scrolling layout, so let the page flow, and leave out the navigation. */
+@media print {
+    @page {
+        margin: 0;
+    }
+    .app-layout {
+        height: auto;
+        overflow: visible;
+        background: none;
+    }
+    .app-content {
+        overflow: visible;
+    }
+    .app-page {
+        padding: 0;
+    }
+    .app-mobile-menu {
+        display: none !important;
+    }
+}

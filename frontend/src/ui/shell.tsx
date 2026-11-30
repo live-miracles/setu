@@ -18,6 +18,7 @@ import {
     profilePath,
     programsPath,
     rosterPath,
+    sharePath,
     trashPath,
     usersPath,
 } from '../paths';
@@ -337,6 +338,9 @@ export function Shell({ children }: { children?: ReactNode }) {
         ...(isRegistered
             ? [{ key: profilePath, label: 'Profile', icon: <Icon name="user" /> }]
             : []),
+        ...(isRegistered
+            ? [{ key: sharePath, label: 'Share Setu', icon: <Icon name="external" /> }]
+            : []),
         { key: 'logout', label: 'Log out', icon: <Icon name="logout" /> },
     ];
 
@@ -356,7 +360,7 @@ export function Shell({ children }: { children?: ReactNode }) {
 
     return (
         <div className="app-layout flex flex-col">
-            <header className="app-header">
+            <header className="app-header print:hidden">
                 <Button
                     type="text"
                     className="app-brand"

@@ -38,6 +38,8 @@ Run it yourself with `npm run demo`; see [Try it without Supabase](docs/getting-
 - **Equipment inventory.** Track types, brands, places, and individually labelled
   items. Print QR labels as a PDF, scan them with the phone camera, and attach
   photos that are compressed in the browser before upload.
+- **Share Setu.** The account menu has a "Share Setu" page with a printable QR code
+  (with the Setu logo) that opens the app, to print or to show on a screen.
 - **Approval workflow.** Inventory and program requests share one lifecycle:
   submit, approve, reject, issue, close, cancel, revise, and reopen, enforced by a
   single policy module used by both the app and the API.
