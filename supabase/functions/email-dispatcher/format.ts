@@ -187,12 +187,17 @@ const MAIL = {
     font: "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
 };
 
+// Every status a request can reach (inventory requests also get issued and
+// closed). Issued is green like the app's badge; the app turns it red when the
+// return is overdue, which the email does not know.
 const STATUS_CHIPS: Record<string, { bg: string; fg: string }> = {
     draft: { bg: '#fef7d6', fg: '#7a5b00' },
     submitted: { bg: '#dcecfa', fg: '#005bab' },
     approved: { bg: '#d9f3e1', fg: '#14782b' },
+    issued: { bg: '#d9f3e1', fg: '#14782b' },
     rejected: { bg: '#fbeef0', fg: '#9b1c31' },
     cancelled: { bg: '#f0eeec', fg: '#37352f' },
+    closed: { bg: '#dcecfa', fg: '#005bab' },
 };
 
 export function formatEmailHtmlBody(

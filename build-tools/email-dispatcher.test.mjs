@@ -219,6 +219,29 @@ test('emails without a request id are sent unthreaded', async () => {
     assert.doesNotMatch(mime, /Message-ID|In-Reply-To|References/);
 });
 
+test('every status in a status change email gets its own badge colour', async () => {
+    const { buildRawEmail } = await loadFormat();
+    const expected = {
+        draft: '#fef7d6',
+        submitted: '#dcecfa',
+        approved: '#d9f3e1',
+        issued: '#d9f3e1',
+        rejected: '#fbeef0',
+        cancelled: '#f0eeec',
+        closed: '#dcecfa',
+    };
+    for (const [status, background] of Object.entries(expected)) {
+        const row = {
+            id: 'row-1',
+            recipient: 'a@example.test',
+            attempts: 1,
+            payload: { kind: 'status', statusFrom: null, statusTo: status, authorName: 'Test' },
+        };
+        const html = decodePart(decodeBase64Url(buildRawEmail(row, settings, 'b')), 'text/html');
+        assert.match(html, new RegExp(`background:${background};color:[^;]+;[^>]*>${status}`, 'i'));
+    }
+});
+
 test('a status change email names the old and new status instead of a comment', async () => {
     const { buildRawEmail } = await loadFormat();
     const row = {
