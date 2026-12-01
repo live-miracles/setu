@@ -22,7 +22,7 @@ Setu is a small internal operations application used across teams for inventory 
 
 ## 2 Authentication and Authorization
 
-All business operations require a valid Supabase access token. The backend validates the token with Supabase Auth before processing the requested operation and checks whether the authenticated email domain is currently permitted.
+All business operations require a valid Supabase access token. The backend validates the token with Supabase Auth before processing the requested operation and checks whether the email domain is currently permitted. That email is the one Google verified for the person (read from their Google identity), never the account's own `email` field, which a signed-in user can ask Supabase to change; a caller with no verified Google sign-in is refused.
 
 Authorization is enforced on the backend and in PostgreSQL. Frontend visibility is not used as a security boundary.
 
@@ -47,6 +47,7 @@ Authorization is enforced on the backend and in PostgreSQL. Frontend visibility 
 - Archiving a user (Users page, Admins only) bans their identity in Supabase Auth so they cannot sign in, and the edge function refuses every call from a profile with `archived_at` set, which also turns away a session that was open when they were archived. Users cannot set or clear `archived_at` on their own profile: the profile protection trigger rejects it, like role and email. An Admin cannot archive their own account.
 - The trash bin (`public.trash`) has Row Level Security on and no policies or grants for `anon` or `authenticated`; only the edge function's service role reads and writes it, and its list and restore operations require an Admin. The trash and restore SQL functions are executable by the service role only.
 - A repeated create of a request or comment carries the client's id as the row id. A replay returns the caller's own row; a request or comment id already used by someone else is refused, so one user cannot read or take over another user's row through a replay.
+- Sign-in is Google only. The Before User Created hook that applies the domain allowlist (`restrict_user_by_email_domain`) also refuses to create an account through any other provider (email and password, phone, and so on), so a provider left switched on in Supabase cannot be used to register under an address the person does not own, and the profile's email, which request parties are matched on, always comes from Google. Members an Admin adds and users restored from the trash are created through the admin API, which does not run the hook. Still switch the other providers off in the dashboard (see docs/getting-started.md); the hook and the identity check are the second layer.
 
 ### Image upload controls
 

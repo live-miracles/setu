@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import type { Context } from 'npm:hono@4';
+import { verifiedGoogleEmail } from '../_shared/identity.ts';
 import { ApiError, requireActiveAccount, requireAllowedEmailDomain } from './core.ts';
 import { operations } from './operations.ts';
 import { parseApiRequest } from './validation.ts';
@@ -29,6 +30,10 @@ export async function handleApiRequest(context: Context): Promise<Response> {
     });
     const { data: authData } = await client.auth.getUser();
     if (!authData.user) return respond({ error: 'Authentication is required.' }, 401);
+    // The allowlist is checked against the email Google verified (see identity.ts), not the
+    // account's own email, which the signed-in person can ask Supabase to change.
+    const email = verifiedGoogleEmail(authData.user);
+    if (!email) return respond({ error: 'Authentication is required.' }, 401);
 
     let body: ReturnType<typeof parseApiRequest>;
     try {
@@ -43,7 +48,7 @@ export async function handleApiRequest(context: Context): Promise<Response> {
     const name = body.operation || (pathOperation !== 'api' ? pathOperation : '');
     const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
     try {
-        await requireAllowedEmailDomain(admin, authData.user.email || '');
+        await requireAllowedEmailDomain(admin, email);
         await requireActiveAccount(admin, authData.user.id);
         const operation = Object.hasOwn(operations, name) ? operations[name] : undefined;
         if (!operation) return respond({ error: `Unknown operation: ${name}.` }, 404);

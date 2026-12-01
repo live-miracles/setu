@@ -92,6 +92,10 @@ scroll to **Auth Providers** and click **Google**:
    providers that omit email).
 3. Toggle **Enable Sign in with Google** on, then **Save**.
 
+Leave every other provider (**Email**, **Phone**, anonymous sign-ins) switched
+off: Setu signs people in with Google only, and refuses accounts made any other
+way.
+
 Without this provider setup, the browser will show
 `Unsupported provider: provider is not enabled`.
 

@@ -183,7 +183,7 @@ allowlist mode. The migration creates the Supabase `Before User Created` Auth
 Hook function. For hosted projects, enable it once in **Authentication →
 Hooks** using the Postgres function
 `public.restrict_user_by_email_domain` (the checked-in `supabase/config.toml`
-contains the equivalent local configuration). A refreshed page is enough for
+contains the equivalent local configuration). The same hook refuses sign-ups through any provider but Google, so keep the other providers (email, phone, anonymous sign-ins) switched off in **Authentication → Sign In / Providers** as well. A refreshed page is enough for
 an existing session to pick up a changed allowlist.
 
 ## Database backups
