@@ -66,6 +66,38 @@ export function failureUpdate(attempts: number, error: unknown): Record<string, 
     };
 }
 
+// Gmail answers 429, or 403 with a rate-limit or quota reason, when the sender has
+// used up its sending quota. Retrying the rest of the batch would only fail the
+// same way and spend each email's attempts, so the dispatcher stops instead.
+export const QUOTA_PAUSE_MS = 30 * 60 * 1000;
+
+export function isGmailQuotaError(error: unknown): boolean {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/HTTP 429\b/.test(message)) return true;
+    return (
+        /HTTP 403\b/.test(message) &&
+        /rateLimitExceeded|userRateLimitExceeded|dailyLimitExceeded|quotaExceeded|sending (limit|quota)/i.test(
+            message,
+        )
+    );
+}
+
+/**
+ * Puts a claimed email back in the queue after a quota error, without counting
+ * the attempt (`attempts` already counts the claim), to try again later.
+ */
+export function quotaPauseUpdate(
+    attempts: number,
+    error: unknown,
+): Record<string, string | number> {
+    return {
+        status: 'pending',
+        attempts: Math.max(0, attempts - 1),
+        last_error: error instanceof Error ? error.message : String(error),
+        next_attempt_at: new Date(Date.now() + QUOTA_PAUSE_MS).toISOString(),
+    };
+}
+
 export type EmailThreading = { messageId: string; inReplyTo?: string };
 
 /**

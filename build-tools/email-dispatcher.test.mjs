@@ -53,6 +53,35 @@ test('a failed email send is retried with a growing delay, then marked failed', 
     });
 });
 
+test('a Gmail quota error pauses the batch without using up the email attempts', async () => {
+    const { isGmailQuotaError, quotaPauseUpdate, QUOTA_PAUSE_MS } = await loadFormat();
+    for (const message of [
+        'Gmail send failed with HTTP 429: Too Many Requests',
+        'Gmail send failed with HTTP 403: {"error":{"errors":[{"reason":"dailyLimitExceeded"}]}}',
+        'Gmail send failed with HTTP 403: {"reason":"userRateLimitExceeded"}',
+    ]) {
+        assert.equal(isGmailQuotaError(new Error(message)), true, message);
+    }
+    // Other failures keep the normal retry and failure rules.
+    for (const message of [
+        'Gmail send failed with HTTP 400: Invalid To header',
+        'Gmail send failed with HTTP 403: Insufficient Permission',
+        'Gmail send failed with HTTP 500: Backend Error',
+        'fetch failed',
+    ]) {
+        assert.equal(isGmailQuotaError(new Error(message)), false, message);
+    }
+
+    const before = Date.now();
+    const update = quotaPauseUpdate(3, new Error('Gmail send failed with HTTP 429'));
+    assert.equal(update.status, 'pending');
+    assert.equal(update.attempts, 2, 'the claim that just happened is not counted');
+    assert.match(update.last_error, /HTTP 429/);
+    const delay = Date.parse(update.next_attempt_at) - before;
+    assert.ok(delay >= QUOTA_PAUSE_MS - 1000 && delay <= QUOTA_PAUSE_MS + 5000);
+    assert.equal(quotaPauseUpdate(0, 'x').attempts, 0);
+});
+
 test('cc list drops blanks, duplicates and the primary recipient', async () => {
     const { mergeCcEmails } = await loadFormat();
     assert.deepEqual(

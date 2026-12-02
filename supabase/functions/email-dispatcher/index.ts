@@ -4,6 +4,8 @@ import {
     type EmailOutboxRow,
     type EmailSettings,
     failureUpdate,
+    isGmailQuotaError,
+    quotaPauseUpdate,
     inventoryItemLabel,
     type RequestDetails,
     threadingFor,
@@ -189,7 +191,7 @@ async function loadSenderName(): Promise<string> {
     return String(data?.email_sender_name || '').trim();
 }
 
-async function updateRow(id: string, values: Record<string, string>): Promise<void> {
+async function updateRow(id: string, values: Record<string, string | number>): Promise<void> {
     const { error } = await supabase.from('email_outbox').update(values).eq('id', id);
     if (error) console.error(`Could not update email row ${id}: ${error.message}`);
 }
@@ -225,7 +227,8 @@ Deno.serve(async (request) => {
 
     let sent = 0;
     let failed = 0;
-    for (const row of rows) {
+    let paused = false;
+    for (const [index, row] of rows.entries()) {
         let sentMessage: { id: string; threadId: string };
         try {
             const threadId = await findThreadId(row);
@@ -244,6 +247,16 @@ Deno.serve(async (request) => {
                 threadId || undefined,
             );
         } catch (sendError) {
+            if (isGmailQuotaError(sendError)) {
+                // The sender is out of quota: this email and the rest of the batch
+                // wait, without using up their attempts.
+                console.error(String(sendError));
+                for (const waiting of rows.slice(index)) {
+                    await updateRow(waiting.id, quotaPauseUpdate(waiting.attempts, sendError));
+                }
+                paused = true;
+                break;
+            }
             failed++;
             await updateRow(row.id, failureUpdate(row.attempts, sendError));
             continue;
@@ -257,5 +270,5 @@ Deno.serve(async (request) => {
         });
         sent++;
     }
-    return Response.json({ processed: rows.length, sent, failed });
+    return Response.json({ processed: rows.length, sent, failed, paused });
 });
