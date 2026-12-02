@@ -158,6 +158,15 @@ try {
             'utf8',
         ),
     );
+    await db.exec(
+        await readFile(
+            new URL(
+                '../supabase/migrations/20261205060000_trash_deletion_limit.sql',
+                import.meta.url,
+            ),
+            'utf8',
+        ),
+    );
     assert.equal(
         await count(`select count(*) n from cron.job where jobname = 'setu-purge-trash'`),
         1,
@@ -388,6 +397,36 @@ try {
         ).ok,
         true,
     );
+    // --- a member who is not an Admin can delete 30 requests a day -------------
+    await db.query(
+        `insert into public.inventory_requests (id, name, requester_id)
+         select gen_random_uuid(), 'Draft ' || n, $1 from generate_series(1, 33) n`,
+        [ASHA],
+    );
+    const drafts = (
+        await db.query(
+            `select id from public.inventory_requests where name like 'Draft %' order by name`,
+        )
+    ).rows.map((row) => row.id);
+    const trashRequest = (id, actor) =>
+        db.query(`select public.trash_request('inventory', $1, $2)`, [id, actor]);
+    for (const id of drafts.slice(0, 30)) await trashRequest(id, ASHA);
+    await assert.rejects(trashRequest(drafts[30], ASHA), /too many requests/);
+    assert.equal(
+        await count('select count(*) n from public.inventory_requests where id = $1', [drafts[30]]),
+        1,
+        'the refused request is still there',
+    );
+    // Another member is not affected, an Admin is not limited, and a day later the
+    // allowance is back.
+    await trashRequest(drafts[30], RAVI);
+    await trashRequest(drafts[31], ADMIN);
+    await db.query(
+        `update public.trash set deleted_at = now() - interval '2 days' where deleted_by = $1`,
+        [ASHA],
+    );
+    await trashRequest(drafts[32], ASHA);
+
     console.log('trash bin SQL check passed');
 } finally {
     await db.close();
