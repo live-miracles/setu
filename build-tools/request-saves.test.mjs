@@ -18,7 +18,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // One in-memory database serves as both the user-scoped and the service-role
 // client; `rpc` records each SQL function call and, like the real create, adds
 // the row so the request can be read back.
-function fixture({ requestStatus = 'draft', rpcError = null } = {}) {
+function fixture({ requestStatus = 'draft', rpcError = null, items = [] } = {}) {
     const tables = {
         profiles: [
             { id: 'owner', email: 'owner@example.org', name: 'Owner', role: 'user' },
@@ -32,7 +32,7 @@ function fixture({ requestStatus = 'draft', rpcError = null } = {}) {
         inventory_requests: [
             { id: 'existing-inv', name: 'Kit', requester_id: 'owner', status: requestStatus },
         ],
-        inventory_request_items: [],
+        inventory_request_items: items,
         inventory_request_participants: [{ request_id: 'existing-inv', profile_id: 'guest' }],
         program_requests: [
             {
@@ -229,6 +229,33 @@ for (const { kind, rpc, existingId, input, create, update, participants } of kin
         assert.equal(draft.rpcCalls.length, 1);
     });
 
+    test(`${kind}: a member cannot learn which addresses have an account`, async () => {
+        const { client, admin, rpcCalls } = fixture();
+        // A create for somebody else is refused the same way for a real and a made-up address.
+        for (const userId of ['boss@example.org', 'nobody@example.org']) {
+            await assert.rejects(
+                create(client, admin, 'stranger', input({ userId }), CLIENT_ID),
+                /on behalf of another user/,
+            );
+        }
+        // So is an edit that would change the requester, by a party of the request...
+        for (const userId of ['boss@example.org', 'nobody@example.org']) {
+            await assert.rejects(
+                update(client, admin, 'guest', existingId, input({ userId })),
+                /cannot reassign the requester/,
+            );
+        }
+        // ...and a caller who may not edit the request at all learns nothing about it.
+        await assert.rejects(
+            update(client, admin, 'stranger', existingId, input({ userId: 'nobody@example.org' })),
+            /not allowed to edit/,
+        );
+        assert.equal(rpcCalls.length, 0);
+        // An approver may still choose the requester.
+        await update(client, admin, 'boss', existingId, input({ userId: 'guest@example.org' }));
+        assert.equal(rpcCalls[0].args.p_fields.requester_id, 'guest');
+    });
+
     test(`${kind}: participant edits go through save_request_participants_tx`, async () => {
         const { client, admin, rpcCalls } = fixture({ requestStatus: 'submitted' });
         await participants(client, admin, 'guest', existingId, {
@@ -257,3 +284,79 @@ for (const { kind, rpc, existingId, input, create, update, participants } of kin
         assert.equal(rpcCalls.length, 1);
     });
 }
+
+test('inventory: only an approver can record a return condition, and only once the request is issued', async () => {
+    const line = (condition) => ({ inventoryTypeId: 'type', quantity: 2, condition });
+    const held = (condition) => [
+        {
+            id: 'item-1',
+            request_id: 'existing-inv',
+            inventory_type_id: 'type',
+            return_condition: condition,
+        },
+    ];
+
+    // A new request has no condition, whatever the caller sends.
+    const created = fixture();
+    await api.createInventoryRequest(
+        created.client,
+        created.admin,
+        'owner',
+        inventoryInput({ items: [line('returned')] }),
+        CLIENT_ID,
+    );
+    assert.equal(created.rpcCalls[0].args.p_items[0].return_condition, null);
+
+    // The requester editing a draft cannot set one, and does not lose one that is there.
+    const draft = fixture({ items: held(null) });
+    await api.updateInventoryRequest(
+        draft.client,
+        draft.admin,
+        'owner',
+        'existing-inv',
+        inventoryInput({ items: [line('returned')] }),
+    );
+    assert.equal(draft.rpcCalls[0].args.p_items[0].return_condition, null);
+
+    const kept = fixture({ items: held('damaged') });
+    await api.updateInventoryRequest(
+        kept.client,
+        kept.admin,
+        'owner',
+        'existing-inv',
+        inventoryInput({ items: [line('returned')] }),
+    );
+    assert.equal(kept.rpcCalls[0].args.p_items[0].return_condition, 'damaged');
+
+    // An approver sets it on an issued request, but not on one still being filled in.
+    const issued = fixture({ requestStatus: 'issued', items: held(null) });
+    await api.updateInventoryRequest(
+        issued.client,
+        issued.admin,
+        'boss',
+        'existing-inv',
+        inventoryInput({ items: [line('missing')] }),
+    );
+    assert.equal(issued.rpcCalls[0].args.p_items[0].return_condition, 'missing');
+    const approverOnDraft = fixture({ items: held(null) });
+    await api.updateInventoryRequest(
+        approverOnDraft.client,
+        approverOnDraft.admin,
+        'boss',
+        'existing-inv',
+        inventoryInput({ items: [line('missing')] }),
+    );
+    assert.equal(approverOnDraft.rpcCalls[0].args.p_items[0].return_condition, null);
+
+    // A value that is not a condition is still refused.
+    await assert.rejects(
+        api.updateInventoryRequest(
+            issued.client,
+            issued.admin,
+            'boss',
+            'existing-inv',
+            inventoryInput({ items: [line('lost')] }),
+        ),
+        /Invalid return condition/,
+    );
+});

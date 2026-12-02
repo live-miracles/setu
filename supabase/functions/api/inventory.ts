@@ -24,6 +24,7 @@ import {
     refuseNewlyArchived,
     requireDepartment,
     requireRequesterProfile,
+    requireSameRequester,
     updateRequestParticipants,
     type RequestKindConfig,
 } from './requests.ts';
@@ -215,6 +216,12 @@ export async function validateInventoryItems(
         allowNonRequestable?: boolean;
         existingTypeIds?: Set<string>;
         existingLabelIds?: Set<string>;
+        // The return condition is recorded by an approver when the equipment comes
+        // back, so a caller may set it only when this is true; otherwise each line
+        // keeps the condition the request already holds for its type (none on a
+        // new request) and what the caller sent is ignored.
+        canSetCondition?: boolean;
+        existingConditions?: Map<string, string | null>;
     } = {},
 ): Promise<Row[]> {
     if (!Array.isArray(items)) throw new Error('Request items must be a list.');
@@ -244,10 +251,13 @@ export async function validateInventoryItems(
             if (type.archived_at && !options.existingTypeIds?.has(type.id)) {
                 throw new Error('This inventory type is archived and cannot be added.');
             }
-            const condition = String(line.condition || '');
-            if (condition && ['returned', 'damaged', 'missing'].indexOf(condition) === -1) {
+            const sent = String(line.condition || '');
+            if (sent && ['returned', 'damaged', 'missing'].indexOf(sent) === -1) {
                 throw new Error('Invalid return condition.');
             }
+            const condition = options.canSetCondition
+                ? sent
+                : (options.existingConditions?.get(type.id) ?? '');
             const rawLabelIds = (Array.isArray(line.labelIds) ? (line.labelIds as unknown[]) : [])
                 .map((labelId) => String(labelId).trim())
                 .filter(Boolean);
@@ -311,11 +321,13 @@ export async function createInventoryRequest(
         MAX_NAME_LENGTH,
     );
     const requesterEmail = String(input.userId || actor.email).toLowerCase();
-    const requestedBy = await requireRequesterProfile(admin, requesterEmail);
     const approver = isApprover(actor);
-    if (requestedBy.email !== actor.email && !approver) {
+    // Checked before any profile is looked up, so a member cannot learn whether an
+    // address has an account from the different answers.
+    if (requesterEmail !== String(actor.email).toLowerCase() && !approver) {
         throw new Error('You cannot create a request on behalf of another user.');
     }
+    const requestedBy = await requireRequesterProfile(admin, requesterEmail);
     if (!input.startDate || !input.endDate || input.endDate < input.startDate) {
         throw new Error('End date must be on or after start date.');
     }
@@ -361,23 +373,37 @@ export async function updateInventoryRequest(
 ): Promise<Row> {
     const actor = await currentWriter(client, userId);
     const approver = isApprover(actor);
+    // Authorization comes first: nothing about the request or the people and
+    // catalogue it names is read, or reflected in an error, for someone who may
+    // not edit it.
+    const access = await loadRequestAccess(admin, inventoryRequestKind, id, actor);
+    assertCanEdit(actor, access);
+    const existing = access.request;
     const name = boundedText(
         requireNonEmpty(input.name, 'Name is required.'),
         'Name',
         MAX_NAME_LENGTH,
     );
     const requesterEmail = requireNonEmpty(input.userId, 'Requester is required.').toLowerCase();
-    const requestedBy = await requireRequesterProfile(admin, requesterEmail);
+    const requestedBy = approver
+        ? await requireRequesterProfile(admin, requesterEmail)
+        : await requireSameRequester(admin, existing.requester_id, requesterEmail);
     if (!input.startDate || !input.endDate || input.endDate < input.startDate) {
         throw new Error('End date must be on or after start date.');
     }
     const existingItems = result(
         await admin
             .from('inventory_request_items')
-            .select('id, inventory_type_id')
+            .select('id, inventory_type_id, return_condition')
             .eq('request_id', id),
     ) as Row[];
     const existingTypeIds = new Set(existingItems.map((row) => row.inventory_type_id as string));
+    const existingConditions = new Map(
+        existingItems.map((row) => [
+            row.inventory_type_id as string,
+            (row.return_condition as string | null) ?? null,
+        ]),
+    );
     const existingLabelIds = new Set(
         existingItems.length
             ? (
@@ -397,6 +423,8 @@ export async function updateInventoryRequest(
         allowNonRequestable: approver,
         existingTypeIds,
         existingLabelIds,
+        canSetCondition: approver && ['issued', 'closed'].includes(String(existing.status)),
+        existingConditions,
     });
     const department = await requireDepartment(
         admin,
@@ -405,9 +433,6 @@ export async function updateInventoryRequest(
     const leadEmail = emailArg(input.leadEmail, 'Lead email is required.');
     const participantEmails = parseParticipants(input.participants);
 
-    const access = await loadRequestAccess(admin, inventoryRequestKind, id, actor);
-    assertCanEdit(actor, access);
-    const existing = access.request;
     refuseNewlyArchived(department, 'department', existing.department_id);
     if (existing.requester_id !== requestedBy.id && !approver) {
         throw new Error('You cannot reassign the requester.');

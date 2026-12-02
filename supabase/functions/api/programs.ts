@@ -22,6 +22,7 @@ import {
     refuseNewlyArchived,
     requireDepartment,
     requireRequesterProfile,
+    requireSameRequester,
     updateRequestParticipants,
     type RequestKindConfig,
 } from './requests.ts';
@@ -358,10 +359,12 @@ export async function createProgramRequest(
     const approver = isApprover(actor);
     const { type, name, language } = programTitleFields(input);
     const requesterEmail = String(input.userId || actor.email).toLowerCase();
-    const requestedBy = await requireRequesterProfile(admin, requesterEmail);
-    if (requestedBy.email !== actor.email && !approver) {
+    // Checked before any profile is looked up, so a member cannot learn whether an
+    // address has an account from the different answers.
+    if (requesterEmail !== String(actor.email).toLowerCase() && !approver) {
         throw new Error('You cannot create a request on behalf of another user.');
     }
+    const requestedBy = await requireRequesterProfile(admin, requesterEmail);
     if (input.placeId && !approver) throw new Error('Only an approver can assign a place.');
     let place: Row | null = null;
     if (input.placeId) {
@@ -417,9 +420,17 @@ export async function updateProgramRequest(
 ): Promise<Row> {
     const actor = await currentWriter(client, userId);
     const approver = isApprover(actor);
+    // Authorization comes first: nothing about the request or the people and
+    // catalogue it names is read, or reflected in an error, for someone who may
+    // not edit it.
+    const access = await loadRequestAccess(admin, programRequestKind, id, actor);
+    assertCanEdit(actor, access);
+    const existing = access.request;
     const { type, name, language } = programTitleFields(input);
     const requesterEmail = requireNonEmpty(input.userId, 'Requester is required.').toLowerCase();
-    const requestedBy = await requireRequesterProfile(admin, requesterEmail);
+    const requestedBy = approver
+        ? await requireRequesterProfile(admin, requesterEmail)
+        : await requireSameRequester(admin, existing.requester_id, requesterEmail);
     let place: Row | null = null;
     if (input.placeId) {
         const { data, error } = await admin
@@ -440,9 +451,6 @@ export async function updateProgramRequest(
     );
     const leadEmail = emailArg(input.leadEmail, 'Lead email is required.');
     const participantEmails = parseParticipants(input.participants);
-    const access = await loadRequestAccess(admin, programRequestKind, id, actor);
-    assertCanEdit(actor, access);
-    const existing = access.request;
     refuseNewlyArchived(department, 'department', existing.department_id);
     const existingSessionTypes = (
         result(

@@ -104,6 +104,27 @@ export async function requireRequesterProfile(admin: SupabaseClient, email: stri
     return data;
 }
 
+// For a caller who is not an approver, the requester of an edited request can only
+// stay the same person. Looking the request's own requester up, not the address the
+// caller sent, means an arbitrary address is never checked against the profiles,
+// and every wrong address gets the same answer.
+export async function requireSameRequester(
+    admin: SupabaseClient,
+    requesterId: unknown,
+    email: string,
+): Promise<Row> {
+    const { data, error } = await admin
+        .from('profiles')
+        .select('*')
+        .eq('id', requesterId)
+        .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data || String(data.email).toLowerCase() !== email) {
+        throw new Error('You cannot reassign the requester.');
+    }
+    return data;
+}
+
 // An archived department, program type, language or session type cannot be
 // newly chosen; one a record already has stays allowed, so editing an older
 // record is never blocked by a later archive.
