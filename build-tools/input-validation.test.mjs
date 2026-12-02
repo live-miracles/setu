@@ -347,6 +347,18 @@ test('setting a work email lifts the sign-in block only for an allowed domain', 
     );
     assert.equal('ban_duration' in notAllowed.calls.authUpdates[0][1], false);
     assert.equal(stillBlocked.SignInBlocked, true);
+
+    // An archived member stays banned, whatever address they are given; unarchiving
+    // them is what lifts the ban.
+    const archived = memberFixture({
+        target: { ...blocked, archived_at: '2026-01-01T00:00:00Z' },
+        domainAllowed: true,
+    });
+    await settings.updateUser(archived.admin, archived.admin, 'admin-1', blocked.email, {
+        email: 'sam@org.example',
+    });
+    assert.equal('ban_duration' in archived.calls.authUpdates[0][1], false);
+    assert.equal(archived.calls.profileUpdates[0].sign_in_blocked, false);
 });
 
 test('the email of a member who can sign in cannot be changed', async () => {

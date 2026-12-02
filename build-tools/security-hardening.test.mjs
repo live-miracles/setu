@@ -192,6 +192,49 @@ test('signed image uploads require access to their target resource', async () =>
     assert.equal(stillWorks.token, 'signed-token');
 });
 
+test('restoring a user from the trash keeps an archived or sign-in-blocked member banned', async () => {
+    const trash = await loadBundle(
+        `export { restoreFromTrash } from './supabase/functions/api/trash';`,
+    );
+    const client = fakeClient({
+        profiles: [{ id: 'admin-1', role: 'admin', email: 'admin@example.org' }],
+    });
+    const restoreWith = async (profile) => {
+        const created = [];
+        const admin = {
+            ...fakeClient({
+                trash: [
+                    { id: 'trash-1', kind: 'user', record_id: 'user-9', snapshot: { profile } },
+                ],
+            }),
+            auth: {
+                admin: {
+                    async createUser(attributes) {
+                        created.push(attributes);
+                        return { data: { user: { id: attributes.id } }, error: null };
+                    },
+                    deleteUser: async () => ({ error: null }),
+                },
+            },
+            rpc: async () => ({ data: null, error: null }),
+        };
+        await trash.restoreFromTrash(client, admin, 'admin-1', 'trash-1');
+        return created[0];
+    };
+    const base = {
+        email: 'pat@example.org',
+        name: 'Pat',
+        sign_in_blocked: false,
+        archived_at: null,
+    };
+    assert.match(
+        (await restoreWith({ ...base, archived_at: '2026-01-01' })).ban_duration,
+        /^\d+h$/,
+    );
+    assert.match((await restoreWith({ ...base, sign_in_blocked: true })).ban_duration, /^\d+h$/);
+    assert.equal('ban_duration' in (await restoreWith(base)), false);
+});
+
 test('viewer comments are rejected before request access checks', async () => {
     const comments = await loadBundle(
         `export { addComment } from './supabase/functions/api/comments';`,

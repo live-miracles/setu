@@ -77,7 +77,11 @@ async function restoreUser(
         id: entry.record_id,
         email: profile.email,
         email_confirm: true,
-        ...(profile.sign_in_blocked ? { ban_duration: SIGN_IN_BLOCKED_BAN } : {}),
+        // An archived member, like one who has no work email yet, must stay unable to
+        // sign in: the identity is recreated banned, as setUserArchived left it.
+        ...(profile.sign_in_blocked || profile.archived_at
+            ? { ban_duration: SIGN_IN_BLOCKED_BAN }
+            : {}),
         user_metadata: { full_name: profile.name },
     });
     if (created.error || !created.data.user) {

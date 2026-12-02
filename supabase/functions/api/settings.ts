@@ -557,7 +557,8 @@ async function requireEmailUnused(admin: SupabaseClient, email: string): Promise
 
 // Sets the work email of a member who cannot sign in yet. When the new address
 // is allowed to sign in, the ban is lifted so their first Google sign-in links
-// to this same identity and keeps their roster shifts, requests and role.
+// to this same identity and keeps their roster shifts, requests and role. An
+// archived member stays banned: unarchiving them is what lifts it.
 async function setWorkEmail(admin: SupabaseClient, target: Row, newEmail: string): Promise<Row> {
     if (!target.sign_in_blocked) {
         throw new Error('The email can only be changed for a member who has not signed in yet.');
@@ -567,7 +568,7 @@ async function setWorkEmail(admin: SupabaseClient, target: Row, newEmail: string
     const changed = await admin.auth.admin.updateUserById(target.id, {
         email: newEmail,
         email_confirm: true,
-        ...(mayNowSignIn ? { ban_duration: 'none' } : {}),
+        ...(mayNowSignIn && !target.archived_at ? { ban_duration: 'none' } : {}),
     });
     if (changed.error) throw new Error(changed.error.message);
     return { email: newEmail, sign_in_blocked: !mayNowSignIn };
