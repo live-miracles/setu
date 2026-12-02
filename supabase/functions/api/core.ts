@@ -263,11 +263,14 @@ export async function updateOwnProfile(
     return userDto(updated, new Map(departments.map((x) => [x.id, x])));
 }
 
-// A client-chosen id doubles as the idempotency key of a create: the SQL save
-// finds the row already there on a replay and returns it unchanged.
+// The browser's id for one submission is only an idempotency key. The database
+// always generates the row's own id, so a client can never choose or collide
+// with another row's id. The key is unique per requester (per author for a
+// comment): a replayed create finds the caller's own earlier row and returns it.
+// Anything that is not a UUID is ignored, and that create is simply not replayable.
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function newRequestId(clientId: unknown): string {
-    const candidate = String(clientId || '');
-    return UUID_PATTERN.test(candidate) ? candidate.toLowerCase() : crypto.randomUUID();
+export function idempotencyKey(clientKey: unknown): string | null {
+    const candidate = String(clientKey || '');
+    return UUID_PATTERN.test(candidate) ? candidate.toLowerCase() : null;
 }

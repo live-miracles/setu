@@ -140,7 +140,7 @@ test('viewer comments are rejected before request access checks', async () => {
 const CLIENT_COMMENT_ID = '3f1c2a9e-7b64-4d0a-9c1e-5a2b8d4e6f70';
 
 // The user-scoped client inserts the comment (RLS applies); `insertError`
-// makes that insert fail the way a primary-key replay does.
+// makes that insert fail the way a replayed idempotency key does.
 function commentFixture({ insertError = null, existing = [], leadEmail = '', external = [] } = {}) {
     const inserted = [];
     const tables = fakeClient({
@@ -162,7 +162,14 @@ function commentFixture({ insertError = null, existing = [], leadEmail = '', ext
                             single: async () =>
                                 insertError
                                     ? { data: null, error: insertError }
-                                    : { data: { ...row, created_at: 'now' }, error: null },
+                                    : {
+                                          data: {
+                                              id: crypto.randomUUID(),
+                                              ...row,
+                                              created_at: 'now',
+                                          },
+                                          error: null,
+                                      },
                         }),
                     };
                 },
@@ -187,7 +194,7 @@ async function loadComments() {
     return loadBundle(`export { addComment } from './supabase/functions/api/comments';`);
 }
 
-test('a comment is stored under the id the client chose, or a generated one', async () => {
+test('a comment keeps the client uuid as its idempotency key, never as its id', async () => {
     const comments = await loadComments();
     const chosen = commentFixture();
     const comment = await comments.addComment(
@@ -196,37 +203,37 @@ test('a comment is stored under the id the client chose, or a generated one', as
         'user-1',
         'request-1',
         ' hello ',
-        CLIENT_COMMENT_ID,
+        CLIENT_COMMENT_ID.toUpperCase(),
     );
-    assert.equal(chosen.inserted[0].id, CLIENT_COMMENT_ID);
+    assert.equal(chosen.inserted[0].idempotency_key, CLIENT_COMMENT_ID);
+    assert.ok(!('id' in chosen.inserted[0]), 'the database generates the comment id');
     assert.equal(chosen.inserted[0].author_id, 'user-1');
     assert.equal(chosen.inserted[0].message, 'hello');
-    assert.equal(comment.Id, CLIENT_COMMENT_ID);
+    assert.notEqual(comment.Id, CLIENT_COMMENT_ID);
 
-    const generated = commentFixture();
-    for (const clientId of ['not-a-uuid', '', undefined]) {
+    const unusable = commentFixture();
+    for (const clientKey of ['not-a-uuid', '', undefined]) {
         await comments.addComment(
-            generated.client,
-            generated.admin,
+            unusable.client,
+            unusable.admin,
             'user-1',
             'request-1',
             'hello',
-            clientId,
+            clientKey,
         );
     }
-    const ids = generated.inserted.map((row) => row.id);
-    assert.equal(new Set(ids).size, 3, 'each unusable client id gets its own fresh id');
-    for (const id of ids) assert.match(id, /^[0-9a-f-]{36}$/);
-    assert.ok(!ids.includes('not-a-uuid'));
+    assert.equal(unusable.inserted.length, 3);
+    for (const row of unusable.inserted) assert.ok(!('idempotency_key' in row));
 });
 
 test('replaying a comment submit returns the existing comment for its author only', async () => {
     const comments = await loadComments();
     const existing = [
         {
-            id: CLIENT_COMMENT_ID,
+            id: 'comment-1',
             inventory_request_id: 'request-1',
             author_id: 'user-1',
+            idempotency_key: CLIENT_COMMENT_ID,
             message: 'hello',
             created_at: 'earlier',
         },
@@ -243,10 +250,11 @@ test('replaying a comment submit returns the existing comment for its author onl
         'hello',
         CLIENT_COMMENT_ID,
     );
-    assert.equal(comment.Id, CLIENT_COMMENT_ID);
+    assert.equal(comment.Id, 'comment-1');
     assert.equal(comment.Timestamp, 'earlier', 'the first comment is returned, not a new one');
 
-    // Another user cannot claim or read a comment through an id they do not own.
+    // The key is looked up for the caller only, so another user's comment is
+    // never handed back through a key they happen to send.
     const foreign = commentFixture({
         insertError: { code: '23505', message: 'duplicate' },
         existing,
@@ -255,17 +263,10 @@ test('replaying a comment submit returns the existing comment for its author onl
         inventory_requests: [{ id: 'request-1', requester_id: 'user-2' }],
         inventory_request_participants: [],
     });
-    await assert.rejects(
-        comments.addComment(
-            foreign.client,
-            foreign.admin,
-            'user-2',
-            'request-1',
-            'hi',
-            CLIENT_COMMENT_ID,
-        ),
-        /already in use/,
-    );
+    const outcome = await comments
+        .addComment(foreign.client, foreign.admin, 'user-2', 'request-1', 'hi', CLIENT_COMMENT_ID)
+        .catch((error) => error);
+    assert.ok(outcome instanceof Error, "another user's comment is not returned");
 
     // Any other insert failure is reported, not mistaken for a replay.
     const failing = commentFixture({ insertError: { code: '42501', message: 'denied by policy' } });

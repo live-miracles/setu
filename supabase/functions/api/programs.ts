@@ -3,7 +3,7 @@ import {
     currentWriter,
     fetchAll,
     fetchAllIn,
-    newRequestId,
+    idempotencyKey,
     profilesFor,
     requireNonEmpty,
     result,
@@ -352,7 +352,7 @@ export async function createProgramRequest(
     admin: SupabaseClient,
     userId: string,
     input: Row,
-    clientId?: string,
+    clientKey?: string,
 ): Promise<Row> {
     const actor = await currentWriter(client, userId);
     const approver = isApprover(actor);
@@ -384,14 +384,14 @@ export async function createProgramRequest(
     const leadEmail = emailArg(input.leadEmail, 'Lead email is required.');
     const participantEmails = parseParticipants(input.participants);
 
-    const id = newRequestId(clientId);
     // The save checks place availability under the place lock, in the same
     // transaction as the writes.
-    result(
+    const id = result(
         await admin.rpc('save_program_request_tx', {
             p_mode: 'create',
-            p_request_id: id,
+            p_request_id: null,
             p_fields: {
+                idempotency_key: idempotencyKey(clientKey),
                 name,
                 language,
                 program_type: type,
@@ -404,7 +404,7 @@ export async function createProgramRequest(
             p_participants: await resolveParticipants(admin, participantEmails),
             p_expected_status: 'draft',
         }),
-    );
+    ) as string;
     return getProgramRequest(client, admin, id);
 }
 

@@ -3,7 +3,7 @@ import {
     currentWriter,
     fetchAll,
     fetchAllIn,
-    newRequestId,
+    idempotencyKey,
     inventoryLabelDto,
     profilesFor,
     requireNonEmpty,
@@ -302,7 +302,7 @@ export async function createInventoryRequest(
     admin: SupabaseClient,
     userId: string,
     input: Row,
-    clientId?: string,
+    clientKey?: string,
 ): Promise<Row> {
     const actor = await currentWriter(client, userId);
     const name = boundedText(
@@ -330,12 +330,12 @@ export async function createInventoryRequest(
     const leadEmail = emailArg(input.leadEmail, 'Lead email is required.');
     const participantEmails = parseParticipants(input.participants);
 
-    const id = newRequestId(clientId);
-    result(
+    const id = result(
         await admin.rpc('save_inventory_request_tx', {
             p_mode: 'create',
-            p_request_id: id,
+            p_request_id: null,
             p_fields: {
+                idempotency_key: idempotencyKey(clientKey),
                 name,
                 requester_id: requestedBy.id,
                 start_date: input.startDate,
@@ -348,7 +348,7 @@ export async function createInventoryRequest(
             p_participants: await resolveParticipants(admin, participantEmails),
             p_expected_status: 'draft',
         }),
-    );
+    ) as string;
     return getInventoryRequest(client, admin, id);
 }
 

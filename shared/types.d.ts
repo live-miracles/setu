@@ -671,7 +671,7 @@ interface Api {
     getInventoryRequest(id: string): InventoryRequestDTO;
     createInventoryRequest(
         input: CreateInventoryRequestInput,
-        clientId?: string,
+        idempotencyKey?: string,
     ): InventoryRequestDTO;
     updateInventoryRequest(id: string, input: UpdateInventoryRequestInput): InventoryRequestDTO;
     updateInventoryRequestParticipants(
@@ -689,7 +689,10 @@ interface Api {
     getProgramRequest(id: string): ProgramRequestDTO;
     getAvailablePlaces(requestId: string, sessions: ProgramSessionInput[]): Place[];
     getCalendarMonth(year: number, month: number): CalendarMonthPayload;
-    createProgramRequest(input: CreateProgramRequestInput, clientId?: string): ProgramRequestDTO;
+    createProgramRequest(
+        input: CreateProgramRequestInput,
+        idempotencyKey?: string,
+    ): ProgramRequestDTO;
     updateProgramRequest(id: string, input: UpdateProgramRequestInput): ProgramRequestDTO;
     updateProgramRequestParticipants(
         id: string,
@@ -702,7 +705,7 @@ interface Api {
         note: string,
     ): ProgramRequestStatus;
 
-    addComment(requestId: string, message: string, clientId?: string): CommentDTO;
+    addComment(requestId: string, message: string, idempotencyKey?: string): CommentDTO;
 
     createImageUploadUrl(
         fileName: string,

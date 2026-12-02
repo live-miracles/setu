@@ -28,8 +28,11 @@ to Supabase:
 - A request list page is produced by SQL (`list_*_requests_page`): filtering,
   searching, sorting, paging and status counts happen in the database, and the edge
   function loads only the requests on the page.
-- Idempotency is the client's id for a create: it becomes the new row's primary
-  key, so a replay finds the row. Other writes are repeatable or rejected by their
+- Idempotency is the client's id for a create, kept as an `idempotency_key` column
+  (unique per requester; per author for a comment) while the database generates
+  the row's own id, so a replay finds the caller's own row and a client can never
+  choose or collide with another row's id (20261205000000; before that the client's
+  id was the primary key). Other writes are repeatable or rejected by their
   own transition and uniqueness rules. The `idempotency_keys` table is
   dropped (20261124040000), one release after the edge function stopped writing to it.
 - `supabase/functions/api/operations.ts` is the single table of operations the

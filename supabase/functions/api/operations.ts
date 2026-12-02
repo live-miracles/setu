@@ -349,7 +349,7 @@ export const operations: Record<string, Operation> = {
         getInventoryRequest(client, admin, key),
     ),
     // The optional second argument is the browser's id for this submission; it
-    // becomes the request's id, so a replayed create returns the same request.
+    // is the create's idempotency key, so a replayed create returns the same request.
     createInventoryRequest: operation(
         [input, optionalText],
         ({ client, admin, userId }, value, clientId) =>

@@ -58,14 +58,26 @@ function fixture({ requestStatus = 'draft', rpcError = null } = {}) {
                 const table = name.includes('inventory')
                     ? 'inventory_requests'
                     : 'program_requests';
-                if (!tables[table].some((row) => row.id === args.p_request_id)) {
-                    tables[table].push({
-                        id: args.p_request_id,
-                        name: args.p_fields.name,
-                        requester_id: args.p_fields.requester_id,
-                        status: 'draft',
-                    });
-                }
+                // The database generates the id; a replay (same requester and
+                // key) finds the request it already saved.
+                const key = args.p_fields.idempotency_key;
+                const saved = key
+                    ? tables[table].find(
+                          (row) =>
+                              row.requester_id === args.p_fields.requester_id &&
+                              row.idempotency_key === key,
+                      )
+                    : undefined;
+                if (saved) return { data: saved.id, error: null };
+                const id = crypto.randomUUID();
+                tables[table].push({
+                    id,
+                    name: args.p_fields.name,
+                    requester_id: args.p_fields.requester_id,
+                    idempotency_key: key,
+                    status: 'draft',
+                });
+                return { data: id, error: null };
             }
             return { data: args.p_request_id ?? true, error: null };
         },
@@ -125,14 +137,16 @@ const kinds = [
 ];
 
 for (const { kind, rpc, existingId, input, create, update, participants } of kinds) {
-    test(`${kind}: a create passes the client's uuid through as the request id`, async () => {
+    test(`${kind}: a create passes the client's uuid as an idempotency key, never as the id`, async () => {
         const { client, admin, rpcCalls } = fixture();
         const first = await create(client, admin, 'owner', input(), CLIENT_ID.toUpperCase());
-        assert.equal(first.Id, CLIENT_ID);
+        assert.match(first.Id, UUID);
+        assert.notEqual(first.Id, CLIENT_ID, 'the database generates the request id');
         assert.equal(rpcCalls.length, 1);
         assert.equal(rpcCalls[0].name, rpc);
         assert.equal(rpcCalls[0].args.p_mode, 'create');
-        assert.equal(rpcCalls[0].args.p_request_id, CLIENT_ID);
+        assert.equal(rpcCalls[0].args.p_request_id, null);
+        assert.equal(rpcCalls[0].args.p_fields.idempotency_key, CLIENT_ID);
         assert.equal(rpcCalls[0].args.p_expected_status, 'draft');
         assert.equal(rpcCalls[0].args.p_fields.requester_id, 'owner');
         assert.equal(rpcCalls[0].args.p_fields.lead_email, 'lead@example.org');
@@ -140,22 +154,22 @@ for (const { kind, rpc, existingId, input, create, update, participants } of kin
             { profile_id: 'guest', external_email: null },
         ]);
 
-        // A replay is the SQL function's job: the same id goes to it again and
+        // A replay is the SQL function's job: the same key goes to it again and
         // the same request comes back, with nothing else written.
         const replay = await create(client, admin, 'owner', input(), CLIENT_ID);
-        assert.equal(replay.Id, CLIENT_ID);
+        assert.equal(replay.Id, first.Id);
         assert.equal(rpcCalls.length, 2);
-        assert.equal(rpcCalls[1].args.p_request_id, CLIENT_ID);
+        assert.equal(rpcCalls[1].args.p_fields.idempotency_key, CLIENT_ID);
     });
 
-    test(`${kind}: a create without a usable client id gets a generated uuid`, async () => {
+    test(`${kind}: a create without a usable client key is not replayable`, async () => {
         const { client, admin, rpcCalls } = fixture();
-        for (const clientId of ['request-123', '', undefined]) {
-            await create(client, admin, 'owner', input(), clientId);
+        const created = [];
+        for (const clientKey of ['request-123', '', undefined]) {
+            created.push(await create(client, admin, 'owner', input(), clientKey));
         }
-        const ids = rpcCalls.map((call) => call.args.p_request_id);
-        assert.equal(new Set(ids).size, 3);
-        for (const id of ids) assert.match(id, UUID);
+        for (const call of rpcCalls) assert.equal(call.args.p_fields.idempotency_key, null);
+        assert.equal(new Set(created.map((request) => request.Id)).size, 3);
     });
 
     test(`${kind}: a create is refused for another requester and surfaces SQL errors`, async () => {
@@ -169,10 +183,10 @@ for (const { kind, rpc, existingId, input, create, update, participants } of kin
         await create(client, admin, 'boss', input(), CLIENT_ID);
         assert.equal(rpcCalls[0].args.p_fields.requester_id, 'owner');
 
-        const failing = fixture({ rpcError: 'This request id is already in use.' });
+        const failing = fixture({ rpcError: 'This place is unavailable.' });
         await assert.rejects(
             create(failing.client, failing.admin, 'owner', input(), CLIENT_ID),
-            /already in use/,
+            /unavailable/,
         );
     });
 
