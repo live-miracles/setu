@@ -302,6 +302,25 @@ test('the request lead and participants listed by email count as parties, a stra
     assert.equal(stranger.inserted.length, 0);
 });
 
+test('a comment is refused when both kinds of request hold its request id', async () => {
+    const comments = await loadComments();
+    // user-1's own inventory request took the id of user-2's program request.
+    const fixture = commentFixture();
+    fixture.admin = fakeClient({
+        inventory_requests: [{ id: 'request-1', requester_id: 'user-1', lead_email: '' }],
+        inventory_request_participants: [],
+        program_requests: [{ id: 'request-1', requester_id: 'user-2', lead_email: '' }],
+        program_request_participants: [],
+    });
+    for (const userId of ['user-1', 'user-2']) {
+        await assert.rejects(
+            comments.addComment(fixture.client, fixture.admin, userId, 'request-1', 'hi'),
+            /used by two requests/,
+        );
+    }
+    assert.equal(fixture.inserted.length, 0);
+});
+
 test('security migration closes the direct database authorization gaps', async () => {
     const sql = await readFile(
         new URL('supabase/migrations/20261001000000_security_authorization_hardening.sql', rootUrl),

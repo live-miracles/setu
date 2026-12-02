@@ -15,6 +15,7 @@ export async function findRequestOwner(
     admin: SupabaseClient,
     requestId: string,
 ): Promise<RequestOwner | null> {
+    let owner: RequestOwner | null = null;
     for (const [kind, table, participantsTable] of [
         ['inventory_request', 'inventory_requests', 'inventory_request_participants'],
         ['program_request', 'program_requests', 'program_request_participants'],
@@ -26,15 +27,18 @@ export async function findRequestOwner(
             .maybeSingle();
         if (requestRes.error) throw new Error(requestRes.error.message);
         if (!requestRes.data) continue;
+        // Request ids are unique across both kinds (20261205000000); an id held by
+        // both was created before that, and could file a comment under the wrong one.
+        if (owner) throw new Error('This request id is used by two requests.');
         const participants = result(
             await admin
                 .from(participantsTable)
                 .select('profile_id, external_email')
                 .eq('request_id', requestId),
         ) as Row[];
-        return { kind, request: requestRes.data, participants };
+        owner = { kind, request: requestRes.data, participants };
     }
-    return null;
+    return owner;
 }
 
 // The database trigger creates one email_outbox row per comment after insert.
