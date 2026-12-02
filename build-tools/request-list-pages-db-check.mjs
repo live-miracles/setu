@@ -75,6 +75,7 @@ try {
     for (const migration of [
         '20261124020000_request_list_pages.sql',
         '20261202010000_cap_request_list_page_size.sql',
+        '20261205070000_cap_request_list_search_words.sql',
     ]) {
         await db.exec(
             await readFile(new URL(`../supabase/migrations/${migration}`, import.meta.url), 'utf8'),
@@ -301,6 +302,27 @@ try {
         `select has_function_privilege('anon', 'public.list_inventory_requests_page(jsonb, integer, integer)', 'execute') as ok`,
     );
     assert.equal(rows[0].ok, false);
+
+    // A search uses at most 10 distinct words of 100 characters each, from the first
+    // 1000 characters, so no query can make one call do unbounded work.
+    await asRole('approver');
+    const plain = await page('list_inventory_requests_page', { q: 'asha' });
+    assert.ok(plain.total > 0);
+    const repeated = await page('list_inventory_requests_page', { q: 'asha '.repeat(2000) });
+    assert.equal(repeated.total, plain.total, 'repeated words count once and the text is cut');
+    // Twelve words that all match, then a thirteenth that matches nothing: only the
+    // first ten (in alphabetical order) are used, so the last one is ignored.
+    const words = 'a as ash asha r ra rao req req- s sh sha'.split(' ');
+    const withStray = await page('list_inventory_requests_page', {
+        q: words.join(' ') + ' zzzzzz',
+    });
+    assert.equal(withStray.total, plain.total);
+    const strayEarly = await page('list_inventory_requests_page', { q: 'asha 0aaaaaa' });
+    assert.equal(
+        strayEarly.total,
+        0,
+        'a non-matching word inside the cap still narrows the search',
+    );
 
     // Last, since it adds rows: no page holds more than 100 requests.
     await db.exec(`
