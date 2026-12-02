@@ -1,6 +1,7 @@
 import { COUNTRY_BY_ISO } from './country-codes';
 import {
     cleanNationalNumber,
+    defaultNameFromEmail,
     isValidInternationalPhone,
     joinInternationalPhone,
     splitInternationalPhone,
@@ -47,5 +48,22 @@ export function runFormUtilsAssertions(): void {
     assert(
         isValidInternationalPhone(joinInternationalPhone(uk!, '7700900123')),
         'a joined number passes the international validation',
+    );
+
+    assert(defaultNameFromEmail('live.stream@example.org') === 'Live Stream', 'dots split words');
+    assert(defaultNameFromEmail('ravi_kumar-rao@example.org') === 'Ravi Kumar Rao', '_ and - too');
+    assert(
+        defaultNameFromEmail('PAT@Example.org') === 'Pat',
+        'letters are capitalised, not shouted',
+    );
+    assert(
+        defaultNameFromEmail('sam+setu@example.org') === 'Sam',
+        'a +tag is not part of the name',
+    );
+    assert(defaultNameFromEmail('..a..@x.org') === 'A', 'stray separators are dropped');
+    assert(defaultNameFromEmail('rav') === 'Rav', 'a half-typed address still gives a name');
+    assert(
+        defaultNameFromEmail('') === '' && defaultNameFromEmail('@x.org') === '',
+        'nothing, no name',
     );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { withoutArchived } from '../ui/archive';
 import { useCreate, useDelete, useInvalidate, useList, useUpdate } from '../ui/resources';
 import { Select, Field } from '../ui/form-kit';
@@ -33,6 +33,7 @@ import { ArchiveButton } from './archive-button';
 import { PhoneField, SaveFooter, TextField } from './form-fields';
 import { useRHFSave } from './save-hooks';
 import {
+    defaultNameFromEmail,
     internationalPhoneRules,
     isValidInternationalPhone,
     INTERNATIONAL_PHONE_TITLE,
@@ -72,6 +73,13 @@ export function UserForm({ user, close }: { user?: UserDTO; close: () => void })
     const { mutateAsync: createUser } = useCreate();
     const { mutateAsync: updateUser } = useUpdate();
     const editableEmail = !user || user.SignInBlocked;
+    // A new member's name starts as a guess from the email, until someone edits it.
+    const typedEmail = form.watch('email');
+    const nameEdited = Boolean(form.formState.dirtyFields.name);
+    useEffect(() => {
+        if (user || nameEdited) return;
+        form.setValue('name', defaultNameFromEmail(typedEmail));
+    }, [typedEmail]);
     const save = useRHFSave(form, async (values) => {
         if (
             !isValidInternationalPhone(values.phone) ||

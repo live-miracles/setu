@@ -1,5 +1,18 @@
 import { COUNTRIES, COUNTRY_BY_ISO, DEFAULT_COUNTRY_ISO, type Country } from './country-codes';
 
+// A display name suggested from the part of an email before the @, for the form
+// that adds a member ("live.stream@example.org" becomes "Live Stream"). It is only a
+// starting point that the person filling in the form can change.
+export function defaultNameFromEmail(email: string): string {
+    return String(email || '')
+        .split('@')[0]
+        .split('+')[0]
+        .split(/[._-]+/)
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+        .join(' ');
+}
+
 export const INTERNATIONAL_PHONE_PATTERN = '\\+[1-9][0-9]{7,14}';
 export const INTERNATIONAL_PHONE_TITLE =
     'Enter a valid phone number: choose the country code, then type the number using digits only.';
