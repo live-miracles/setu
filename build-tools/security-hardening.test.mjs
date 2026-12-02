@@ -64,13 +64,30 @@ test('signed image uploads require access to their target resource', async () =>
     };
     const asUser = (profile) => fakeClient({ profiles: [profile] });
     const signedPaths = [];
+    const reserved = [];
+    const removed = [];
+    let reserveError = null;
+    let orphans = [];
     const admin = {
         ...fakeClient(rows),
+        async rpc(name, args) {
+            if (name === 'reserve_image_upload') {
+                if (reserveError) return { data: null, error: { message: reserveError } };
+                reserved.push(args.p_user_id);
+                return { data: null, error: null };
+            }
+            if (name === 'list_orphan_images') return { data: orphans, error: null };
+            throw new Error(`unexpected rpc ${name}`);
+        },
         storage: {
             from: () => ({
                 async createSignedUploadUrl(path) {
                     signedPaths.push(path);
                     return { data: { token: 'signed-token' }, error: null };
+                },
+                async remove(names) {
+                    removed.push(...names);
+                    return { data: null, error: null };
                 },
             }),
         },
@@ -124,6 +141,55 @@ test('signed image uploads require access to their target resource', async () =>
         'type-1',
     );
     assert.match(adminUpload.path, /^admin-1\/inventory_type\/type-1\//);
+
+    // Only an upload that passed the access checks counts against the cap.
+    assert.deepEqual(reserved, ['participant-1', 'admin-1']);
+
+    // Over the cap: no URL is signed.
+    reserveError = 'You have uploaded too many photos. Please wait a while and try again.';
+    const signedBefore = signedPaths.length;
+    await assert.rejects(
+        images.createImageUploadUrl(
+            asUser({ id: 'admin-1', role: 'admin' }),
+            admin,
+            'admin-1',
+            'photo.webp',
+            'image/webp',
+            'inventory_type',
+            'type-1',
+        ),
+        /too many photos/,
+    );
+    assert.equal(signedPaths.length, signedBefore);
+    reserveError = null;
+
+    // An upload also removes photos nothing uses, and a failure there never
+    // blocks it.
+    orphans = ['old/one.png', 'old/two.png'];
+    await images.createImageUploadUrl(
+        asUser({ id: 'admin-1', role: 'admin' }),
+        admin,
+        'admin-1',
+        'photo.webp',
+        'image/webp',
+        'inventory_type',
+        'type-1',
+    );
+    assert.deepEqual(removed, ['old/one.png', 'old/two.png']);
+    admin.rpc = async (name) =>
+        name === 'reserve_image_upload'
+            ? { data: null, error: null }
+            : { data: null, error: { message: 'boom' } };
+    const stillWorks = await images.createImageUploadUrl(
+        asUser({ id: 'admin-1', role: 'admin' }),
+        admin,
+        'admin-1',
+        'photo.webp',
+        'image/webp',
+        'inventory_type',
+        'type-1',
+    );
+    assert.equal(stillWorks.token, 'signed-token');
 });
 
 test('viewer comments are rejected before request access checks', async () => {

@@ -57,6 +57,8 @@ Authorization is enforced on the backend and in PostgreSQL. Frontend visibility 
 - Inventory type images require Admin access.
 - Storage enforces a 50 KB limit and permits only AVIF, JPEG, PNG, and WebP.
 - Users cannot replace or delete images belonging to another user.
+- A member can start at most 30 uploads an hour and 200 a day (`reserve_image_upload`, 20261205020000), counted in `image_upload_log` (service role only), so one account cannot fill the shared storage quota.
+- Photos nothing uses are removed. A photo is in use while an inventory type or request holds its path, or while the trash holds a deleted one that a restore would bring back; any other photo older than 3 days is listed by `list_orphan_images`, and each upload removes up to 20 of them through the Storage API. There is no scheduled job: photos only become unused through uploads (a replaced photo, a form never saved), so cleaning up on upload keeps pace.
 
 ### Workflow integrity
 
