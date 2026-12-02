@@ -148,6 +148,7 @@ try {
     await db.exec(await migration('20261128000000_activity_events.sql'));
     // The latest comment email trigger: the same, without the reminder flag.
     await db.exec(await migration('20261202050000_drop_automated_reminder_flag.sql'));
+    await db.exec(await migration('20261205050000_comment_emails_need_an_author.sql'));
 
     const rows = async (sql, params = []) => (await db.query(sql, params)).rows;
     const one = async (sql, params = []) => (await rows(sql, params))[0];
@@ -477,6 +478,7 @@ try {
     assert.equal(statusMail.statusTo, 'rejected');
     assert.equal(statusMail.statusNote, 'Not enough stock');
     assert.equal(statusMail.authorName, 'Person 2');
+    assert.match(statusMail.authorEmail, /@/, 'the email names the author by a verified address');
     const commentMail = sent.find((payload) => payload.kind === 'comment');
     assert.equal(commentMail.message, 'Thanks');
     assert.ok(!commentMail.statusFrom, 'comments carry no status change');
@@ -484,6 +486,14 @@ try {
         sent.every((payload) => !('automatedReminder' in payload)),
         'comment emails carry no reminder flag',
     );
+
+    // An old comment with no author (a "Setu Bot" reminder) is not emailed.
+    await db.exec('delete from email_outbox');
+    await db.query(
+        `insert into comments (inventory_request_id, author_name, message) values ($1, 'Setu Bot', 'Old reminder')`,
+        [uuid(100)],
+    );
+    assert.equal((await outbox()).length, 0, 'a comment with no author sends no email');
 
     // --- grants --------------------------------------------------------------
     for (const signature of [

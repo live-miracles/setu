@@ -41,15 +41,14 @@ try {
         );
         create index email_outbox_comment_thread_idx on public.email_outbox ((payload ->> 'targetId'), sent_at);
     `);
-    await db.exec(
-        await readFile(
-            new URL(
-                '../supabase/migrations/20261202020000_overdue_reminders_as_emails.sql',
-                import.meta.url,
-            ),
-            'utf8',
-        ),
-    );
+    for (const migration of [
+        '20261202020000_overdue_reminders_as_emails.sql',
+        '20261205040000_reminder_emails_use_sender_name.sql',
+    ]) {
+        await db.exec(
+            await readFile(new URL(`../supabase/migrations/${migration}`, import.meta.url), 'utf8'),
+        );
+    }
 
     await db.exec(`
         insert into public.profiles values
@@ -104,7 +103,11 @@ try {
     assert.equal(email.recipient, 'borrower@example.org');
     assert.deepEqual(email.payload.cc, ['guest@example.org', 'helper@example.org']);
     assert.equal(email.payload.targetType, 'inventory_request');
-    assert.equal(email.payload.authorName, 'Setu Bot');
+    assert.equal(
+        email.payload.authorName,
+        undefined,
+        'the dispatcher signs it with the sender name',
+    );
     assert.equal(email.payload.kind, 'reminder');
     assert.equal(email.payload.requestPath, `/inventory/${uuid(13)}`);
     assert.match(email.payload.requestSerial, /^REQ-\d+$/);

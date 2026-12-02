@@ -17,6 +17,9 @@ export type EmailPayload = {
     startDate?: string;
     endDate?: string;
     authorName?: string;
+    // The author's verified sign-in email, shown beside their name. A profile name is
+    // free text, so it cannot be the only sign of who wrote a comment.
+    authorEmail?: string;
     // 'status' for a workflow action (statusFrom, statusTo and statusNote say
     // what changed), 'reminder' for an overdue-return reminder from the daily
     // job; anything else is a plain comment.
@@ -119,6 +122,15 @@ export function threadingFor(row: EmailOutboxRow, senderEmail: string): EmailThr
     return { messageId: `<setu-${rowId}@${domain}>`, inReplyTo: rootId };
 }
 
+/**
+ * Who an email says it is from. An automated reminder is signed with the sender
+ * name an admin set in Other settings, whatever name a reminder queued earlier
+ * carries; a comment or status change keeps its author.
+ */
+export function withAuthorName(payload: EmailPayload, senderName: string): EmailPayload {
+    return payload.kind === 'reminder' ? { ...payload, authorName: senderName } : payload;
+}
+
 /** Builds the base64url-encoded RFC 2822 message the Gmail API expects in `raw`. */
 export function buildRawEmail(
     row: EmailOutboxRow,
@@ -126,7 +138,7 @@ export function buildRawEmail(
     boundary = `setu-${crypto.randomUUID()}`,
     threading?: EmailThreading,
 ): string {
-    const payload = row.payload || {};
+    const payload = withAuthorName(row.payload || {}, settings.senderName);
     const message = payload.message || '';
     return toBase64Url(
         buildMimeMessage({
@@ -172,7 +184,9 @@ export function formatEmailBody(
     payload: EmailPayload,
     settings: Pick<EmailSettings, 'appUrl' | 'timeZone'>,
 ): string {
-    const author = payload.authorName || 'Setu Bot';
+    const author = payload.authorEmail
+        ? `${payload.authorName || 'Setu'} (${payload.authorEmail})`
+        : payload.authorName || 'Setu';
     const status = statusChange(payload);
     const sections: string[] = [
         status
@@ -237,7 +251,7 @@ export function formatEmailHtmlBody(
     payload: EmailPayload,
     settings: Pick<EmailSettings, 'appUrl' | 'timeZone' | 'imageBaseUrl'>,
 ): string {
-    const authorName = payload.authorName || 'Setu Bot';
+    const authorName = payload.authorName || 'Setu';
     const author = escapeHtml(authorName);
     const status = statusChange(payload);
     const title = payload.requestTitle || payload.targetName || 'Setu request';
@@ -252,7 +266,7 @@ export function formatEmailHtmlBody(
                 `<td width="40" height="40" align="center" valign="middle" bgcolor="${MAIL.accentTint}" style="width:40px;height:40px;border-radius:20px;background:${MAIL.accentTint};color:${MAIL.accentText};font-size:16px;font-weight:700;line-height:40px;">${escapeHtml(initialOf(authorName))}</td>` +
                 `<td style="padding-left:12px;font-size:15px;line-height:21px;color:${MAIL.charcoal};">` +
                 `<strong style="color:${MAIL.ink};">${author}</strong><br>` +
-                `<span style="color:${MAIL.steel};font-size:13px;">${status ? 'changed the status' : 'commented'}</span>` +
+                `<span style="color:${MAIL.steel};font-size:13px;">${payload.authorEmail ? `${escapeHtml(payload.authorEmail)} · ` : ''}${status ? 'changed the status' : 'commented'}</span>` +
                 `</td></tr></table>`,
             '24px 28px 0',
         ),

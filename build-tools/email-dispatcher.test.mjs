@@ -82,6 +82,20 @@ test('a Gmail quota error pauses the batch without using up the email attempts',
     assert.equal(quotaPauseUpdate(0, 'x').attempts, 0);
 });
 
+test('reminders are signed with the sender name, comments keep their author', async () => {
+    const { withAuthorName } = await loadFormat();
+    const name = 'Setu Team';
+    // A reminder never shows a name from its payload, queued before this change or not.
+    assert.equal(
+        withAuthorName({ kind: 'reminder', authorName: 'Setu Bot' }, name).authorName,
+        name,
+    );
+    assert.equal(withAuthorName({ kind: 'reminder' }, name).authorName, name);
+    // A comment or status change keeps its author.
+    assert.equal(withAuthorName({ kind: 'comment', authorName: 'Pat' }, name).authorName, 'Pat');
+    assert.equal(withAuthorName({ kind: 'status', authorName: 'Pat' }, name).authorName, 'Pat');
+});
+
 test('cc list drops blanks, duplicates and the primary recipient', async () => {
     const { mergeCcEmails } = await loadFormat();
     assert.deepEqual(
@@ -332,6 +346,37 @@ test('a status change email names the old and new status instead of a comment', 
         'text/plain',
     );
     assert.match(comment, /^Test Author commented:\n\nHello/);
+});
+
+test('a comment email names its author by their verified email as well as their name', async () => {
+    const { formatEmailBody, formatEmailHtmlBody } = await loadFormat();
+    const settings = { appUrl: 'https://setu.example', timeZone: 'UTC' };
+    const payload = {
+        message: 'Hello',
+        authorName: 'Pat Doe',
+        authorEmail: 'pat@org.example',
+        kind: 'comment',
+    };
+    assert.match(
+        formatEmailBody('Hello', payload, settings),
+        /^Pat Doe \(pat@org\.example\) commented:\n\nHello/,
+    );
+    assert.match(formatEmailHtmlBody('Hello', payload, settings), /pat@org\.example · commented/);
+    // A status change names its author the same way, and an email queued before
+    // the address was recorded still reads as it did.
+    const status = { ...payload, kind: 'status', statusFrom: 'submitted', statusTo: 'approved' };
+    assert.match(
+        formatEmailBody('', status, settings),
+        /^Pat Doe \(pat@org\.example\) changed the status/,
+    );
+    const { authorEmail, ...older } = payload;
+    assert.match(formatEmailBody('Hello', older, settings), /^Pat Doe commented:/);
+    // The address is escaped like any other text.
+    assert.ok(
+        formatEmailHtmlBody('Hello', { ...payload, authorEmail: 'a<b>@x.test' }, settings).includes(
+            'a&lt;b&gt;@x.test',
+        ),
+    );
 });
 
 test('HTML email lays out sessions and falls back without a request link', async () => {
