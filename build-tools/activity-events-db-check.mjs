@@ -149,6 +149,7 @@ try {
     // The latest comment email trigger: the same, without the reminder flag.
     await db.exec(await migration('20261202050000_drop_automated_reminder_flag.sql'));
     await db.exec(await migration('20261205050000_comment_emails_need_an_author.sql'));
+    await db.exec(await migration('20261205080000_participant_save_checks_actor_under_lock.sql'));
 
     const rows = async (sql, params = []) => (await db.query(sql, params)).rows;
     const one = async (sql, params = []) => (await rows(sql, params))[0];
@@ -485,6 +486,43 @@ try {
     assert.ok(
         sent.every((payload) => !('automatedReminder' in payload)),
         'comment emails carry no reminder flag',
+    );
+
+    // --- the caller is checked again under the lock ---------------------------
+    // Person 1 is the requester, 2 an approver, 3 a plain user who is no party and 4 a viewer.
+    await saveParticipants('inventory', uuid(100), [], uuid(2)); // an approver may
+    await assert.rejects(
+        saveParticipants('inventory', uuid(100), [], uuid(3)),
+        /not allowed to edit participants/,
+    );
+    await assert.rejects(
+        saveParticipants('inventory', uuid(100), [], uuid(4)),
+        /not allowed to edit participants/,
+    );
+    // A participant is a party, until someone removes them: then their save is refused.
+    await saveParticipants('inventory', uuid(100), [{ profile_id: uuid(3), external_email: null }]);
+    await saveParticipants(
+        'inventory',
+        uuid(100),
+        [
+            { profile_id: uuid(3), external_email: null },
+            { profile_id: null, external_email: 'guest@example.test' },
+        ],
+        uuid(3),
+    );
+    await saveParticipants('inventory', uuid(100), []); // the requester removes them
+    await assert.rejects(
+        saveParticipants(
+            'inventory',
+            uuid(100),
+            [{ profile_id: uuid(3), external_email: null }],
+            uuid(3),
+        ),
+        /not allowed to edit participants/,
+    );
+    await assert.rejects(
+        saveParticipants('program', uuid(300), [], uuid(3)),
+        /not allowed to edit participants/,
     );
 
     // An old comment with no author (a "Setu Bot" reminder) is not emailed.
