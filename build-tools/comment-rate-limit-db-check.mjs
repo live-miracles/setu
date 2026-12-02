@@ -33,6 +33,15 @@ try {
             'utf8',
         ),
     );
+    await db.exec(
+        await readFile(
+            new URL(
+                '../supabase/migrations/20261205090000_comment_ids_are_generated_for_members.sql',
+                import.meta.url,
+            ),
+            'utf8',
+        ),
+    );
     const post = (author, kind = 'comment') =>
         db.query('insert into comments (author_id, kind) values ($1, $2)', [author, kind]);
     const count = async (sql) =>
@@ -74,6 +83,33 @@ try {
     await db.exec(`select set_config('setu.restoring', 'on', false)`);
     for (let i = 0; i < 30; i++) await post(uuid(1));
     await db.exec(`select set_config('setu.restoring', 'off', false)`);
+
+    // A member posting straight through the Data API cannot choose the comment's id,
+    // while the database's own writes (a restore from the trash) keep theirs.
+    await db.exec(`
+        grant usage on schema public to authenticated;
+        grant select, insert on public.comments to authenticated;
+        grant select on public.profiles to authenticated;
+    `);
+    await db.exec('delete from comments');
+    await db.exec(`set role authenticated`);
+    try {
+        await db.query('insert into comments (id, author_id, message) values ($1, $2, $3)', [
+            uuid(900),
+            uuid(2),
+            'chosen id',
+        ]);
+    } finally {
+        await db.exec('reset role');
+    }
+    assert.equal(await count(`comments where id = '${uuid(900)}'`), 0, 'the chosen id is not used');
+    assert.equal(await count('comments'), 1);
+    await db.query('insert into comments (id, author_id, message) values ($1, $2, $3)', [
+        uuid(901),
+        uuid(2),
+        'restored',
+    ]);
+    assert.equal(await count(`comments where id = '${uuid(901)}'`), 1);
 
     // The trigger function is not callable by the app roles, and the log is not
     // readable by them.
