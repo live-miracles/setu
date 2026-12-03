@@ -1579,9 +1579,22 @@ a.record-block:focus-visible {
     white-space: nowrap;
 }
 
-.inventory-type-card-availability {
+.inventory-type-card-heading > .inventory-type-card-number {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1;
+    align-self: start;
+    white-space: nowrap;
+}
+
+/* Sits on the photo, so it needs its own backing to stay readable. */
+.inventory-type-card-availability {
+    position: absolute;
+    bottom: 0.5rem;
+    left: 0.5rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--setu-paper) 88%, transparent);
+    font-weight: 600;
     white-space: nowrap;
 }
 

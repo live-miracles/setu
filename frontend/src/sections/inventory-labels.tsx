@@ -4,6 +4,7 @@ import { Icon } from '../ui/icons';
 import { BlockCard } from '../ui/block-card';
 import { RequestImage } from '../ui/request-image';
 import { matchesSearch } from '../ui/search';
+import { SetuNumber } from '../ui/setu-number';
 import { inventoryLabelPath } from '../paths';
 import {
     groupInventoryLabels,
@@ -149,8 +150,10 @@ export function InventoryLabelCards({
                                                 </span>
                                             )}
                                         </div>
-                                        {/* The label's own Setu number on every card, named or not. */}
-                                        <Tag className="self-start">{label.DisplayId}</Tag>
+                                        {/* The unit's full Setu number (equipment-unit) on every card, named or not. */}
+                                        <Tag className="self-start">
+                                            <SetuNumber value={inventoryQrValue(type, label)} />
+                                        </Tag>
                                     </div>
                                 </BlockCard>
                             );

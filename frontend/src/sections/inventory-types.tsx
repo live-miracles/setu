@@ -21,11 +21,13 @@ import {
 import { showErrorAlert, showSavingBadge } from '../ui/feedback';
 import { stockLevelTextClass } from '../ui/styles';
 import { matchesSearch } from '../ui/search';
+import { SetuNumber } from '../ui/setu-number';
 import {
     compareGroupKeys,
     groupInventoryTypes,
     parseInventoryQrValue,
     inventoryLabelDisplayName,
+    inventoryQrValue,
     inventoryTypeDisplayName,
     inventoryUnitCountText,
     sortInventoryLabelsByLocation,
@@ -421,23 +423,16 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                                                 title="Not requestable"
                                             />
                                         )}
-                                        {inventoryGroupBy === 'serial' &&
-                                            `#${String(row.DisplayId)} `}
                                         {inventoryTypeDisplayName(row) || 'Unnamed equipment'}
                                         {row.Archived && <Tag className="ml-2">Archived</Tag>}
                                     </strong>
+                                    {/* The equipment's Setu number: one line, top right. */}
+                                    <Tag className="inventory-type-card-number">
+                                        <SetuNumber value={String(row.DisplayId)} />
+                                    </Tag>
                                     {row.Location && inventoryGroupBy !== 'location' && (
                                         <span className="inventory-type-card-description">
                                             {String(row.Location)}
-                                        </span>
-                                    )}
-                                    {row.TotalQuantity != null && (
-                                        <span
-                                            className={`inventory-type-card-availability ${stockLevelTextClass(Number(row.availableQuantity), Number(row.TotalQuantity))}`}>
-                                            {formatInventoryAvailability(
-                                                Number(row.availableQuantity),
-                                                Number(row.TotalQuantity),
-                                            )}
                                         </span>
                                     )}
                                 </div>
@@ -447,6 +442,15 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                                         alt={inventoryTypeDisplayName(row)}
                                         fallback={<span>No photo</span>}
                                     />
+                                    {row.TotalQuantity != null && (
+                                        <span
+                                            className={`inventory-type-card-availability ${stockLevelTextClass(Number(row.availableQuantity), Number(row.TotalQuantity))}`}>
+                                            {formatInventoryAvailability(
+                                                Number(row.availableQuantity),
+                                                Number(row.TotalQuantity),
+                                            )}
+                                        </span>
+                                    )}
                                 </div>
                             </BlockCard>
                         ))}
@@ -775,8 +779,18 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                                         title: 'Setu number',
                                         dataIndex: 'DisplayId',
                                         key: 'DisplayId',
+                                        // The unit's full number: equipment number, then its own.
                                         render: (_: unknown, label: InventoryLabel) =>
-                                            String(label.DisplayId ?? '—'),
+                                            label.DisplayId == null ? (
+                                                '—'
+                                            ) : (
+                                                <SetuNumber
+                                                    value={inventoryQrValue(
+                                                        selectedInventoryType as InventoryTypeDTO,
+                                                        label,
+                                                    )}
+                                                />
+                                            ),
                                     },
                                     {
                                         title: 'Unit name',
