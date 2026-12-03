@@ -18,6 +18,8 @@ Terms used in the code and in architecture discussions. Keep this short; add a t
 ## Scheduling
 
 - **Program place**: a room where program sessions are held (table `places`). Programs and blocks point at it.
+- **Inventory type** (shown as **Equipment**): a kind of equipment with a brand, model, photo and total quantity (table `inventory_types`).
+- **Inventory label** (shown as **Unit**): one physical item of an inventory type with its own Setu number, QR sticker and optional name and place (table `inventory_type_labels`). The code, database and URLs keep "label"; everything members read says "unit", because "label" read like a tag that groups equipment. A type's units are some or all of the pieces its total quantity counts.
 - **Inventory place**: where equipment is kept (table `inventory_places`), a separate list from program places. Inventory types and labels point at it as their `Location`; a label with no place sits where its type sits. Both place lists are edited on the Other settings page.
 - **Inventory brand**: the maker of an inventory type, chosen from a managed list (table `inventory_brands`) edited on the Other settings page. The type stores the brand's name, so renaming a brand renames it on every type, and a brand in use cannot be deleted.
 - **Place availability**: two approved programs may not use the same place within an hour of each other. SQL enforces it under a place lock, both when a request is approved and when a program request is saved; `supabase/functions/api/scheduling.ts` only answers it ahead of time for the place picker.

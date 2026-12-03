@@ -35,8 +35,8 @@ Run it yourself with `npm run demo`; see [Try it without Supabase](docs/getting-
 - **Program requests and calendar.** Request sessions at a place, see a month
   calendar of approved programs, and rely on the app to block clashes (two approved
   programs can't use the same place within an hour of each other).
-- **Equipment inventory.** Track types, brands, places, and individually labelled
-  items. Print QR labels as a PDF, scan them with the phone camera, and attach
+- **Equipment inventory.** Track equipment, brands, places, and individual units
+  of each. Print QR labels as a PDF, scan them with the phone camera, and attach
   photos that are compressed in the browser before upload.
 - **Share Setu.** The account menu has a "Share Setu" page with a printable QR code
   (with the Setu logo) that opens the app, to print or to show on a screen.

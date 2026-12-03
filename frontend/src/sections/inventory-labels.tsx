@@ -82,10 +82,10 @@ export function InventoryLabelCards({
             <Empty
                 description={
                     search
-                        ? 'No labels match your search.'
+                        ? 'No units match your search.'
                         : archived
-                          ? 'No archived labels.'
-                          : 'No inventory labels yet.'
+                          ? 'No archived units.'
+                          : 'No units yet. Add them on an equipment page.'
                 }
             />
         );

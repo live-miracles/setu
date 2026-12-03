@@ -15,8 +15,8 @@ export const VIEW_LABELS: Record<HideableView, string> = {
     inventory: 'Inventory requests',
     calendar: 'Calendar',
     roster: 'Roster',
-    'inventory-types': 'Inventory types',
-    'inventory-labels': 'Inventory labels',
+    'inventory-types': 'Inventory equipment',
+    'inventory-labels': 'Inventory units',
     blocks: 'Blocks',
 };
 
@@ -37,7 +37,7 @@ export const VIEW_GROUPS: ReadonlyArray<{
     {
         key: 'inventory',
         title: 'Inventory',
-        description: 'Inventory requests, types and labels.',
+        description: 'Inventory requests, equipment and units.',
         views: ['inventory', 'inventory-types', 'inventory-labels'],
     },
 ];

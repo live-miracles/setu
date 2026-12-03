@@ -258,7 +258,7 @@ export function deleteInventoryPlace(
 ): Promise<void> {
     return deletePlaceIn(
         'inventory_places',
-        'This place is used by inventory types or labels and cannot be deleted.',
+        'This place is used by equipment or units and cannot be deleted.',
         client,
         admin,
         userId,
@@ -325,7 +325,7 @@ export async function createInventoryLabel(
 ): Promise<Row> {
     await requireAdmin(client, userId);
     const inventoryTypeId = requireNonEmpty(input.inventoryTypeId, 'Inventory type is required.');
-    const name = boundedText(input.name, 'Label name', MAX_NAME_LENGTH);
+    const name = boundedText(input.name, 'Unit name', MAX_NAME_LENGTH);
     const type = result(
         await admin.from('inventory_types').select('id').eq('id', inventoryTypeId).maybeSingle(),
     ) as Row | null;
@@ -337,7 +337,7 @@ export async function createInventoryLabel(
             .insert({ inventory_type_id: inventoryTypeId, name, location_id: locationId })
             .select(WITH_LOCATION)
             .single(),
-        'A label with this name already exists for this inventory type.',
+        'A unit with this name already exists for this equipment.',
     ) as Row;
     return inventoryLabelDto(label);
 }
@@ -364,7 +364,7 @@ export async function updateInventoryLabel(
     input: Row,
 ): Promise<Row> {
     await requireAdmin(client, userId);
-    const name = boundedText(input.name, 'Label name', MAX_NAME_LENGTH);
+    const name = boundedText(input.name, 'Unit name', MAX_NAME_LENGTH);
     const locationId = await optionalInventoryPlaceId(admin, input.locationId);
     const label = result(
         await admin
@@ -373,7 +373,7 @@ export async function updateInventoryLabel(
             .eq('id', id)
             .select(WITH_LOCATION)
             .single(),
-        'A label with this name already exists for this inventory type.',
+        'A unit with this name already exists for this equipment.',
     ) as Row;
     return inventoryLabelDto(label);
 }

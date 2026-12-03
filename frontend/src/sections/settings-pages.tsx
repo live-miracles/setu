@@ -397,7 +397,7 @@ export function SettingsResourcePage({
                                             {countsLabels && (
                                                 <span
                                                     className="ml-auto"
-                                                    title="Inventory labels at this place">
+                                                    title="Equipment units at this place">
                                                     <Tag>
                                                         {labelCountByPlace.get(String(row.Id)) ?? 0}
                                                     </Tag>

@@ -10,6 +10,7 @@ import {
     inventoryLabelLocationKey,
     inventoryQrValue,
     inventoryTypeQrLabel,
+    inventoryUnitCountText,
     parseInventoryQrValue,
     sortInventoryLabels,
     sortInventoryLabelsByLocation,
@@ -296,5 +297,14 @@ export function runInventoryQrAssertions(): void {
         labelsByLocation[0].rows.map((row) => row.label.Id).join(',') === 'k1,c1' &&
             labelsByLocation[1].rows.map((row) => row.label.Id).join(',') === 'c2',
         'a label without its own location should count under its type location, types first by name',
+    );
+    const twoUnits = [label('u1', 'A'), label('u2', 'B')];
+    assert(
+        inventoryUnitCountText({ labels: twoUnits, TotalQuantity: 4 }) === '2 of 4',
+        'the unit count should say how many of the total quantity have units',
+    );
+    assert(
+        inventoryUnitCountText({ labels: twoUnits, TotalQuantity: null }) === '2',
+        'the unit count should be the plain count when the type has no total quantity',
     );
 }

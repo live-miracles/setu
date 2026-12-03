@@ -171,6 +171,6 @@ test('inventory places are admin-only and cannot be deleted while in use', async
     });
     await assert.rejects(
         api.deleteInventoryPlace(adminClient, inUse.admin, 'admin-1', 'p1'),
-        /used by inventory types or labels/,
+        /used by equipment or units/,
     );
 });

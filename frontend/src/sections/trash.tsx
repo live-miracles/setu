@@ -13,8 +13,8 @@ import { ActionConfirmation } from './action-confirmation';
 const TRASH_KIND_LABELS: Record<TrashKind, string> = {
     inventory_request: 'Inventory request',
     program_request: 'Program request',
-    inventory_type: 'Inventory type',
-    inventory_label: 'Inventory label',
+    inventory_type: 'Equipment',
+    inventory_label: 'Equipment unit',
     user: 'User',
     department: 'Department',
 };
@@ -95,9 +95,9 @@ export function TrashPage() {
             </ListHeading>
             <Card className="settings-form-card" loading={loading}>
                 <Typography.Paragraph type="secondary">
-                    Deleted inventory types, inventory labels, users, departments and requests stay
-                    here for 30 days, then they are removed for good. Things that are no longer in
-                    use but appear on past requests are archived instead of deleted.
+                    Deleted equipment, equipment units, users, departments and requests stay here
+                    for 30 days, then they are removed for good. Things that are no longer in use
+                    but appear on past requests are archived instead of deleted.
                 </Typography.Paragraph>
                 <Table<TrashItemDTO>
                     rowKey="Id"

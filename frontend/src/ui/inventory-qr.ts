@@ -121,6 +121,17 @@ export function inventoryLabelDisplayName(label: Pick<InventoryLabel, 'Name' | '
     return label.Name.trim() || `#${label.DisplayId}`;
 }
 
+// The count beside a type's Units table: how many units it has, and out of the
+// type's total quantity when one is set ("3 of 4"), so a unit reads as one of
+// the pieces that quantity counts.
+export function inventoryUnitCountText(
+    type: Pick<InventoryTypeDTO, 'labels' | 'TotalQuantity'>,
+): string {
+    const units = (type.labels || []).length;
+    const total = type.TotalQuantity == null ? null : Number(type.TotalQuantity);
+    return total == null || Number.isNaN(total) ? String(units) : `${units} of ${total}`;
+}
+
 export function sortInventoryLabels(labels: InventoryLabel[] = []): InventoryLabel[] {
     return [...labels].sort((a, b) =>
         compareLabelNames(inventoryLabelDisplayName(a), inventoryLabelDisplayName(b)),

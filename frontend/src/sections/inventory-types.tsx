@@ -27,6 +27,7 @@ import {
     parseInventoryQrValue,
     inventoryLabelDisplayName,
     inventoryTypeDisplayName,
+    inventoryUnitCountText,
     sortInventoryLabelsByLocation,
     type InventoryGroupBy,
     type InventoryLabelGroupBy,
@@ -63,7 +64,7 @@ import { canManageConfig } from '../workflows';
 
 const INVENTORY_TYPE_CONFIG: ResourceConfig = {
     kind: 'inventory-type',
-    title: 'Inventory types',
+    title: 'Equipment',
     addLabel: 'Add equipment',
     emptyMessage: 'No equipment catalogued yet.',
     fields: [
@@ -286,7 +287,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
             );
             await saveFile(
                 buildQrStickerPdf(entries),
-                'inventory-label-qr-codes.pdf',
+                'inventory-unit-qr-codes.pdf',
                 'application/pdf',
             );
             setQrPdfOpen(false);
@@ -460,7 +461,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
             }
         />
     );
-    const searchNoun = isLabels ? 'inventory labels' : config.title.toLowerCase();
+    const searchNoun = isLabels ? 'units' : 'equipment';
     const allLocationsPicked = qrPdfLocations.length === labelLocations.length;
     const pickedLabelCount = labelLocations
         .filter((location) => qrPdfLocations.includes(location.key))
@@ -472,14 +473,14 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                 type="primary"
                 icon={<Icon name="filePdf" />}
                 disabled={!labelLocations.length}
-                aria-label="Download label QR codes PDF"
-                title="Download label QR codes PDF"
+                aria-label="Download unit QR codes PDF"
+                title="Download unit QR codes PDF"
                 onClick={() => toggleQrPdfOpen(true)}
             />
             {qrPdfOpen && (
-                <Modal title="Label QR codes PDF" close={() => toggleQrPdfOpen(false)}>
+                <Modal title="Unit QR codes PDF" close={() => toggleQrPdfOpen(false)}>
                     <p className="mb-3 mt-0 text-sm text-steel">
-                        Choose the locations whose labels go on the printable sticker sheet.
+                        Choose the locations whose units go on the printable sticker sheet.
                     </p>
                     <div className="overflow-hidden rounded-lg border border-line">
                         <label className={`${qrPdfRow} border-b border-line font-semibold`}>
@@ -565,8 +566,8 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                             type="primary"
                             icon={<Icon name="plus" />}
                             onClick={() => setCreating(true)}
-                            aria-label={`Add ${config.kind}`}
-                            title={`Add ${config.kind}`}
+                            aria-label={config.addLabel}
+                            title={config.addLabel}
                         />
                     )}
                 </>
@@ -584,10 +585,10 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                 <Select
                     value={labelGroupBy}
                     onChange={(value) => changeLabelGroupBy(value as InventoryLabelGroupBy)}
-                    aria-label="Group inventory labels by"
+                    aria-label="Group units by"
                     options={[
                         { value: '', label: 'Group by', disabled: true },
-                        { value: 'type', label: 'Type' },
+                        { value: 'type', label: 'Equipment' },
                         { value: 'location', label: 'Location' },
                     ]}
                 />
@@ -595,7 +596,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                 <Select
                     value={inventoryGroupBy}
                     onChange={changeInventoryGroupBy}
-                    aria-label="Group inventory types by"
+                    aria-label="Group equipment by"
                     options={[
                         { value: '', label: 'Group by', disabled: true },
                         { value: 'brand', label: 'Brand' },
@@ -614,7 +615,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                 actions={
                     <Space wrap>
                         <DetailBackButton
-                            label={isLabels ? 'Inventory labels' : config.title}
+                            label={isLabels ? 'Units' : config.title}
                             onClick={() => navigate(listPath, { replace: true })}
                         />
                         <Space size="middle">
@@ -749,16 +750,16 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                 </DetailSection>
                 <DetailSection className="table-detail-section">
                     <TableView
-                        title="Individual labels"
-                        count={(selectedInventoryType.labels || []).length}
+                        title="Units"
+                        count={inventoryUnitCountText(selectedInventoryType as InventoryTypeDTO)}
                         action={
                             canEdit ? (
                                 <Button
                                     type="primary"
                                     icon={<Icon name="plus" />}
                                     onClick={openAddInventoryLabel}
-                                    aria-label="Add label"
-                                    title="Add label"
+                                    aria-label="Add unit"
+                                    title="Add unit"
                                 />
                             ) : null
                         }>
@@ -778,7 +779,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                                             String(label.DisplayId ?? '—'),
                                     },
                                     {
-                                        title: 'Label name',
+                                        title: 'Unit name',
                                         dataIndex: 'Name',
                                         key: 'Name',
                                         render: (_: unknown, label: InventoryLabel) => (
@@ -855,7 +856,8 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                             />
                         ) : (
                             <Typography.Text type="secondary">
-                                No individual labels configured.
+                                No units yet. Add one for each physical item that gets its own QR
+                                sticker.
                             </Typography.Text>
                         )}
                     </TableView>
@@ -891,12 +893,12 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
             )}
             {canEdit && labelEditorOpen && selectedInventoryType && (
                 <Modal
-                    title={labelEditor ? 'Edit label' : 'Add label'}
+                    title={labelEditor ? 'Edit unit' : 'Add unit'}
                     close={closeInventoryLabelEditor}>
                     <form className="grid gap-3" noValidate onSubmit={saveInventoryLabel}>
                         <TextField
                             name="labelName"
-                            label="Label name (optional)"
+                            label="Unit name (optional)"
                             value={labelEditorName}
                             onChange={(event) => setLabelEditorName(event.target.value)}
                         />
@@ -928,7 +930,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                             onOpen={(id) => navigate(inventoryRequestPath(id))}
                         />
                     ) : (
-                        <Empty description="This label has not been used in any request." />
+                        <Empty description="This unit has not been used in any request." />
                     )}
                 </Modal>
             )}

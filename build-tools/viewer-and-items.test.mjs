@@ -126,7 +126,7 @@ test('inventory lines need whole positive quantities and requestable types', asy
         api.validateInventoryItems(admin, [
             { inventoryTypeId: 'open', quantity: 1, labelIds: Array(101).fill('label') },
         ]),
-        /at most 100 labels/,
+        /at most 100 units/,
     );
 });
 
@@ -165,7 +165,7 @@ test('archived types and labels cannot be added, but stay on a request that has 
     await api.validateInventoryItems(admin, [line('cam', ['l-live'])]);
     await assert.rejects(
         api.validateInventoryItems(admin, [line('cam', ['l-gone'])]),
-        /archived label/,
+        /archived unit/,
     );
     await api.validateInventoryItems(admin, [line('cam', ['l-gone'])], {
         existingLabelIds: new Set(['l-gone']),

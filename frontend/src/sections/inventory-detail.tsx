@@ -152,10 +152,10 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
         if (!refused.reason) return saved;
         const message =
             refused.reason === 'duplicate-label'
-                ? 'This label was already added to the request.'
+                ? 'This unit was already added to the request.'
                 : mode === 'issue'
-                  ? 'Inventory type or label not found for this QR code.'
-                  : 'Inventory type not found for this QR code.';
+                  ? 'No equipment or unit found for this QR code.'
+                  : 'No equipment found for this QR code.';
         if (mode === 'issue') setIssueScanError(message);
         else setItemError(message);
         return false;
@@ -366,9 +366,9 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                         <Modal title="Scan issued items" close={() => setIssueScanOpen(false)}>
                             <div className="grid gap-3">
                                 <Typography.Text type="secondary">
-                                    Scan each item. A labeled QR code adds its label without
-                                    increasing the requested count; unlabeled codes only add a
-                                    missing inventory type.
+                                    Scan each item. A unit's QR code adds that unit without
+                                    increasing the requested count; an equipment QR code only adds
+                                    the equipment if it is missing.
                                 </Typography.Text>
                                 <QrScanner onScan={scanIssueItem} manualEntry />
                                 {issueScanError && (
@@ -410,7 +410,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                 className="inventory-item-form grid gap-3"
                                 noValidate
                                 onSubmit={saveItem}>
-                                <Field label="Inventory type" required>
+                                <Field label="Equipment" required>
                                     <Select
                                         value={itemDraft.InventoryTypeId || undefined}
                                         onChange={(value) =>
@@ -451,7 +451,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                     }
                                 />
                                 {approver && selectedInventoryType?.labels?.length ? (
-                                    <Field label="Individual labels">
+                                    <Field label="Specific units">
                                         <MultiSelect
                                             value={itemDraft.LabelIds}
                                             onChange={(value) =>
@@ -465,7 +465,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                                 }))
                                             }
                                             className="w-full"
-                                            placeholder="Select labels"
+                                            placeholder="Select units"
                                             options={sortInventoryLabels(
                                                 withoutArchived(
                                                     selectedInventoryType.labels,
@@ -613,7 +613,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                                             </Tag>
                                                         )}
                                                         <Typography.Text type="secondary">
-                                                            Labels:{' '}
+                                                            Units:{' '}
                                                             {labels.length
                                                                 ? labels.join(', ')
                                                                 : '—'}

@@ -5,7 +5,7 @@ import { Icon } from '../ui/icons';
 
 interface TableViewProps {
     title: string;
-    count: number;
+    count: ReactNode;
     action?: ReactNode;
     searchValue?: string;
     onSearch?: (value: string) => void;

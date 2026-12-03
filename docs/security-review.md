@@ -154,7 +154,7 @@ Two consequences are intentional. First, deleted personal data (a user's name, p
 
 ### Hidden and reordered views are presentation only
 
-An Admin can hide the Program requests, Inventory requests, Calendar, Roster, Inventory types, Inventory labels and Blocks views from the menu and home screen (Other settings, stored in `home_content.hidden_views`) and choose their order in the menu and board switches (`home_content.view_order`). This is a display preference, not access control: the API never reads it, a hidden view's pages still open from a link, and access stays governed by authentication, Row Level Security and the request policy. Only Admins can change it, and the other pages for Admins and Approvers (Users, Departments, Other settings) cannot be hidden, so the setting cannot lock an Admin out of Other settings.
+An Admin can hide the Program requests, Inventory requests, Calendar, Roster, Inventory equipment, Inventory units and Blocks views from the menu and home screen (Other settings, stored in `home_content.hidden_views`) and choose their order in the menu and board switches (`home_content.view_order`). This is a display preference, not access control: the API never reads it, a hidden view's pages still open from a link, and access stays governed by authentication, Row Level Security and the request policy. Only Admins can change it, and the other pages for Admins and Approvers (Users, Departments, Other settings) cannot be hidden, so the setting cannot lock an Admin out of Other settings.
 
 ## 5 Secrets and Deployment Controls
 

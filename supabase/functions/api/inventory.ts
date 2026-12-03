@@ -262,11 +262,11 @@ export async function validateInventoryItems(
                 .map((labelId) => String(labelId).trim())
                 .filter(Boolean);
             if (rawLabelIds.length > MAX_LABELS_PER_ITEM) {
-                throw new Error(`An item can have at most ${MAX_LABELS_PER_ITEM} labels.`);
+                throw new Error(`An item can have at most ${MAX_LABELS_PER_ITEM} units.`);
             }
             const labelIds = Array.from(new Set(rawLabelIds));
             if (labelIds.length !== rawLabelIds.length) {
-                throw new Error('A label was added more than once.');
+                throw new Error('A unit was added more than once.');
             }
             if (labelIds.length) {
                 const labels = result(
@@ -279,14 +279,14 @@ export async function validateInventoryItems(
                     labels.length !== labelIds.length ||
                     labels.some((label) => label.inventory_type_id !== line.inventoryTypeId)
                 ) {
-                    throw new Error('One or more labels do not belong to this inventory type.');
+                    throw new Error('One or more units do not belong to this equipment.');
                 }
                 if (
                     labels.some(
                         (label) => label.archived_at && !options.existingLabelIds?.has(label.id),
                     )
                 ) {
-                    throw new Error('An archived label cannot be added to a request.');
+                    throw new Error('An archived unit cannot be added to a request.');
                 }
             }
             return {
@@ -300,7 +300,7 @@ export async function validateInventoryItems(
     const seenLabelIds = new Set<string>();
     validated.forEach((item) => {
         item.label_ids.forEach((labelId: string) => {
-            if (seenLabelIds.has(labelId)) throw new Error('A label was added more than once.');
+            if (seenLabelIds.has(labelId)) throw new Error('A unit was added more than once.');
             seenLabelIds.add(labelId);
         });
     });
