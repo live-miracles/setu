@@ -263,8 +263,12 @@ export function formatEmailHtmlBody(
     rows.push(
         row(
             `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>` +
-                `<td width="40" height="40" align="center" valign="middle" bgcolor="${MAIL.accentTint}" style="width:40px;height:40px;border-radius:20px;background:${MAIL.accentTint};color:${MAIL.accentText};font-size:16px;font-weight:700;line-height:40px;">${escapeHtml(initialOf(authorName))}</td>` +
-                `<td style="padding-left:12px;font-size:15px;line-height:21px;color:${MAIL.charcoal};">` +
+                // The circle is a fixed-size div inside a cell that cannot shrink:
+                // as a bare table cell, mobile mail apps squeeze it into an oval
+                // when the author's email address is long enough to wrap.
+                `<td width="40" valign="middle" style="width:40px;min-width:40px;max-width:40px;">` +
+                `<div style="width:40px;min-width:40px;height:40px;border-radius:20px;background:${MAIL.accentTint};color:${MAIL.accentText};font-size:16px;font-weight:700;line-height:40px;text-align:center;overflow:hidden;">${escapeHtml(initialOf(authorName))}</div></td>` +
+                `<td valign="middle" style="padding-left:12px;font-size:15px;line-height:21px;color:${MAIL.charcoal};">` +
                 `<strong style="color:${MAIL.ink};">${author}</strong><br>` +
                 `<span style="color:${MAIL.steel};font-size:13px;">${payload.authorEmail ? `${escapeHtml(payload.authorEmail)} · ` : ''}${status ? 'changed the status' : 'commented'}</span>` +
                 `</td></tr></table>`,
