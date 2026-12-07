@@ -103,8 +103,31 @@ export function upsertItem(
         : items.map((item, at) => (at === index ? { ...item, ...next } : item));
 }
 
-export function removeItem(items: InventoryItemDTO[], index: number): InventoryItemDTO[] {
-    return items.filter((_, at) => at !== index);
+// Lines have no id of their own, so a line is recognised by everything it holds.
+function sameItem(a: InventoryItemDTO, b: InventoryItemDTO): boolean {
+    const labels = (item: InventoryItemDTO) => [...itemLabelIds(item)].sort().join(',');
+    return (
+        a.InventoryTypeId === b.InventoryTypeId &&
+        a.Quantity === b.Quantity &&
+        a.Condition === b.Condition &&
+        labels(a) === labels(b)
+    );
+}
+
+// Removes the line the person picked (seen at `index` when they picked it) from
+// the newest list, or returns null when it is no longer there. Matching the line
+// itself, not only its position, keeps a repeated delete from removing the line
+// that moved up into its place.
+export function removeItem(
+    items: InventoryItemDTO[],
+    picked: InventoryItemDTO,
+    index: number,
+): InventoryItemDTO[] | null {
+    const at =
+        items[index] && sameItem(items[index], picked)
+            ? index
+            : items.findIndex((item) => sameItem(item, picked));
+    return at < 0 ? null : items.filter((_, position) => position !== at);
 }
 
 export function markItemReturned(items: InventoryItemDTO[], index: number): InventoryItemDTO[] {

@@ -92,7 +92,11 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
     const [sessionOpen, setSessionOpen] = useState(false);
     const [rescheduling, setRescheduling] = useState(false);
     const [sessionTypeError, setSessionTypeError] = useState(false);
-    const [pendingDeleteSessionIndex, setPendingDeleteSessionIndex] = useState<number | null>(null);
+    // The session the person asked to delete, as it was when they picked it.
+    const [pendingDeleteSession, setPendingDeleteSession] = useState<{
+        session: ProgramSession;
+        index: number;
+    } | null>(null);
     const [duplicating, setDuplicating] = useState(false);
     const [duplicateOpen, setDuplicateOpen] = useState(false);
     const [duplicateDate, setDuplicateDate] = useState('');
@@ -114,13 +118,16 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
     const availablePlacesLoading = availablePlaces.isFetching;
     const availablePlaceIds = (availablePlaces.data ?? []).map((place) => place.Id);
     const placeOptions = places.filter((place) => availablePlaceIds.includes(place.Id));
+    // Saves the sessions `change` returns for the newest copy of the request (null
+    // saves nothing).
     const persistSessions = async (
-        change: (sessions: ProgramSession[]) => ProgramSession[],
+        change: (sessions: ProgramSession[]) => ProgramSession[] | null,
     ): Promise<void> => {
         try {
-            await detail.persist((latest) =>
-                buildProgramUpdate(latest, { sessions: change(latest.sessions) }),
-            );
+            await detail.persist((latest) => {
+                const next = change(latest.sessions);
+                return next && buildProgramUpdate(latest, { sessions: next });
+            });
         } catch (e) {
             error(e);
         }
@@ -234,7 +241,7 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
             title: 'Actions',
             key: 'actions',
             align: 'right' as const,
-            render: (_value: unknown, _session: ProgramSession, index: number) =>
+            render: (_value: unknown, session: ProgramSession, index: number) =>
                 editable ? (
                     <Space>
                         <Button
@@ -247,7 +254,7 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
                             type="text"
                             danger
                             icon={<Icon name="trash" />}
-                            onClick={() => setPendingDeleteSessionIndex(index)}
+                            onClick={() => setPendingDeleteSession({ session, index })}
                             aria-label="Delete session"
                         />
                     </Space>
@@ -306,16 +313,20 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
             }
             modals={
                 <>
-                    {pendingDeleteSessionIndex !== null && (
+                    {pendingDeleteSession !== null && (
                         <ActionConfirmation
                             action="delete"
                             description="Are you sure you want to delete this session?"
-                            onCancel={() => setPendingDeleteSessionIndex(null)}
+                            onCancel={() => setPendingDeleteSession(null)}
                             onConfirm={async () => {
                                 await persistSessions((current) =>
-                                    removeSession(current, pendingDeleteSessionIndex),
+                                    removeSession(
+                                        current,
+                                        pendingDeleteSession.session,
+                                        pendingDeleteSession.index,
+                                    ),
                                 );
-                                setPendingDeleteSessionIndex(null);
+                                setPendingDeleteSession(null);
                             }}
                         />
                     )}

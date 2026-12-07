@@ -254,8 +254,12 @@ export function runProgramActionAssertions(): void {
         replaced.length === 2 && replaced[0].Name === 'Extra' && replaced[1] === source.sessions[1],
         'a session is replaced in place',
     );
-    const remaining = removeSession(source.sessions, 0);
+    const remaining = removeSession(source.sessions, source.sessions[0], 0)!;
     assert(remaining.length === 1 && remaining[0].Name === 'Practice', 'a session is removed');
+    assert(
+        removeSession(remaining, source.sessions[0], 0) === null,
+        'a repeated delete does not remove the session that moved into its place',
+    );
     assert(source.sessions.length === 2, 'the original sessions are not changed');
 
     // Viewer is read-only: no actions even on a request they own.

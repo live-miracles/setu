@@ -78,6 +78,26 @@ export function upsertSession(
         : sessions.map((session, at) => (at === index ? next : session));
 }
 
-export function removeSession(sessions: ProgramSession[], index: number): ProgramSession[] {
-    return sessions.filter((_, at) => at !== index);
+function sameSession(a: ProgramSession, b: ProgramSession): boolean {
+    return (
+        a.Name === b.Name &&
+        a.Type === b.Type &&
+        a.StartDateTime === b.StartDateTime &&
+        a.EndDateTime === b.EndDateTime
+    );
+}
+
+// Removes the session the person picked (seen at `index` when they picked it)
+// from the newest list, or returns null when it is no longer there, so a
+// repeated delete cannot remove the session that moved up into its place.
+export function removeSession(
+    sessions: ProgramSession[],
+    picked: ProgramSession,
+    index: number,
+): ProgramSession[] | null {
+    const at =
+        sessions[index] && sameSession(sessions[index], picked)
+            ? index
+            : sessions.findIndex((session) => sameSession(session, picked));
+    return at < 0 ? null : sessions.filter((_, position) => position !== at);
 }

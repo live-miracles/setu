@@ -100,7 +100,26 @@ export function runInventoryItemsAssertions(): void {
     const edited = upsertItem(base, 1, item({ InventoryTypeId: 'type-3', Quantity: 4 }));
     assert(edited.length === 2 && edited[1].InventoryTypeId === 'type-3', 'a line is replaced');
     assert(edited[0] === base[0], 'other lines are untouched');
-    assert(removeItem(base, 0).length === 1, 'a line is removed');
+    assert(removeItem(base, base[0], 0)?.length === 1, 'a line is removed');
+
+    // Deleting the same picked line twice (a double-tapped confirm) removes only
+    // that line: the second delete finds it gone instead of removing the next one.
+    const three = [
+        item(),
+        item({ InventoryTypeId: 'type-2' }),
+        item({ InventoryTypeId: 'type-3' }),
+    ];
+    const once = removeItem(three, three[1], 1)!;
+    assert(
+        once.map((line) => line.InventoryTypeId).join(',') === 'type-1,type-3',
+        'the picked line is removed',
+    );
+    assert(removeItem(once, three[1], 1) === null, 'a repeated delete removes nothing more');
+    const shifted = removeItem([three[2], ...three], three[1], 1)!;
+    assert(
+        shifted.map((line) => line.InventoryTypeId).join(',') === 'type-3,type-1,type-3',
+        'the picked line is found when the list has moved',
+    );
     assert(markItemReturned(base, 0)[0].Condition === 'returned', 'a line is marked returned');
     assert(base[0].Condition === '', 'the original list is not changed');
 

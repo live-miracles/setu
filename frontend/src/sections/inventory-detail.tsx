@@ -113,7 +113,11 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
     const showItemCondition = ['issued', 'closed'].includes(request.Status);
     const canEditItemCondition = approver && showItemCondition;
     const editable = permissions.canEdit;
-    const [pendingDeleteItemIndex, setPendingDeleteItemIndex] = useState<number | null>(null);
+    // The line the person asked to delete, as it was when they picked it.
+    const [pendingDeleteItem, setPendingDeleteItem] = useState<{
+        item: InventoryItemDTO;
+        index: number;
+    } | null>(null);
     const [itemIndex, setItemIndex] = useState<number | null>(null);
     const [itemOpen, setItemOpen] = useState(false);
     const [scanOpen, setScanOpen] = useState(false);
@@ -503,16 +507,20 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                             </form>
                         </Modal>
                     )}
-                    {pendingDeleteItemIndex !== null && (
+                    {pendingDeleteItem !== null && (
                         <ActionConfirmation
                             action="delete"
                             description="Are you sure you want to delete this item?"
-                            onCancel={() => setPendingDeleteItemIndex(null)}
+                            onCancel={() => setPendingDeleteItem(null)}
                             onConfirm={async () => {
                                 await persistItems((current) =>
-                                    removeItem(current, pendingDeleteItemIndex),
+                                    removeItem(
+                                        current,
+                                        pendingDeleteItem.item,
+                                        pendingDeleteItem.index,
+                                    ),
                                 );
-                                setPendingDeleteItemIndex(null);
+                                setPendingDeleteItem(null);
                             }}
                         />
                     )}
@@ -654,9 +662,10 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                                                     danger
                                                                     icon={<Icon name="trash" />}
                                                                     onClick={() =>
-                                                                        setPendingDeleteItemIndex(
+                                                                        setPendingDeleteItem({
+                                                                            item,
                                                                             index,
-                                                                        )
+                                                                        })
                                                                     }
                                                                     aria-label="Delete item"
                                                                 />
