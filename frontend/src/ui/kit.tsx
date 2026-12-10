@@ -63,6 +63,10 @@ const BUTTON_TONES: Record<ButtonTone, string> = {
         'border-charcoal/20 bg-tag-neutral text-charcoal hover:border-charcoal hover:bg-tag-neutral-hover',
 };
 
+// A text button for a positive action (mark returned): green icon, green wash on
+// hover, like the delete button's red.
+const TEXT_SUCCESS = 'border-transparent bg-transparent text-tag-green-text hover:bg-tag-green';
+
 // Icon-only primary buttons (search, add, delete) are tinted instead of solid so
 // a row of them stays light; buttons with a text label keep the solid fill.
 const SOFT_PRIMARY = {
@@ -82,6 +86,8 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> 
     type?: ButtonType;
     htmlType?: 'button' | 'submit' | 'reset';
     danger?: boolean;
+    // Text buttons only: a green positive action, like danger is red.
+    success?: boolean;
     // Overrides the type's colours with a status-badge tint.
     tone?: ButtonTone;
     size?: keyof typeof BUTTON_SIZES;
@@ -96,6 +102,7 @@ export function Button({
     type = 'default',
     htmlType = 'button',
     danger = false,
+    success = false,
     tone,
     size = 'middle',
     loading = false,
@@ -115,10 +122,14 @@ export function Button({
         BUTTON_SIZES[size],
         tone
             ? BUTTON_TONES[tone]
-            : type === 'primary' && iconOnly
-              ? SOFT_PRIMARY[danger ? 'danger' : 'normal']
-              : BUTTON_TYPES[type][danger ? 'danger' : 'normal'],
-        iconOnly && 'aspect-square px-0',
+            : success && type === 'text'
+              ? TEXT_SUCCESS
+              : type === 'primary' && iconOnly
+                ? SOFT_PRIMARY[danger ? 'danger' : 'normal']
+                : BUTTON_TYPES[type][danger ? 'danger' : 'normal'],
+        // The buttons have wide padding, so the glyph is larger than the 1em default
+        // rather than the button growing.
+        iconOnly && 'aspect-square px-0 [&>svg]:size-5',
         block && 'w-full',
         className,
     );

@@ -673,12 +673,9 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                                             item.Condition !== 'returned' && (
                                                                 <Button
                                                                     type="text"
-                                                                    tone="green"
+                                                                    success
                                                                     icon={
-                                                                        <Icon
-                                                                            name="checkCircle"
-                                                                            className="size-5! max-md:size-6!"
-                                                                        />
+                                                                        <Icon name="checkCircle" />
                                                                     }
                                                                     onClick={() =>
                                                                         void persistItems(
@@ -697,24 +694,14 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                                             <>
                                                                 <Button
                                                                     type="text"
-                                                                    icon={
-                                                                        <Icon
-                                                                            name="edit"
-                                                                            className="size-5! max-md:size-6!"
-                                                                        />
-                                                                    }
+                                                                    icon={<Icon name="edit" />}
                                                                     onClick={() => editItem(index)}
                                                                     aria-label="Edit item"
                                                                 />
                                                                 <Button
                                                                     type="text"
                                                                     danger
-                                                                    icon={
-                                                                        <Icon
-                                                                            name="trash"
-                                                                            className="size-5! max-md:size-6!"
-                                                                        />
-                                                                    }
+                                                                    icon={<Icon name="trash" />}
                                                                     onClick={() =>
                                                                         setPendingDeleteItem({
                                                                             item,
