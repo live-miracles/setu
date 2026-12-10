@@ -15,6 +15,7 @@ import {
     compareLabelNames,
     inventoryLabelDisplayName,
     inventoryTypeDisplayName,
+    parseInventoryQrValue,
     sortInventoryLabels,
 } from '../ui/inventory-qr';
 import {
@@ -125,6 +126,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
     const [cameraOpen, setCameraOpen] = useState(false);
     const [itemError, setItemError] = useState('');
     const [issueScanError, setIssueScanError] = useState('');
+    const [issueScanNote, setIssueScanNote] = useState('');
     const [imageUploading, setImageUploading] = useState(false);
     const imageInputRef = useRef<HTMLInputElement>(null);
     const [itemDraft, setItemDraft] = useState<ItemDraft>(emptyItemDraft);
@@ -170,7 +172,17 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
         return saved;
     };
     const scanIssueItem = async (decodedValue: string) => {
-        if (await scan(decodedValue, 'issue')) setIssueScanError('');
+        setIssueScanError('');
+        setIssueScanNote('');
+        const scanned = parseInventoryQrValue(inventoryTypes, decodedValue);
+        if (!(await scan(decodedValue, 'issue'))) return;
+        if (!scanned) return;
+        const label = scanned.labelId
+            ? scanned.type.labels?.find((entry) => entry.Id === scanned.labelId)
+            : null;
+        setIssueScanNote(
+            `Added ${inventoryTypeDisplayName(scanned.type)}${label ? ` · ${inventoryLabelDisplayName(label)}` : ''}.`,
+        );
     };
     const editItem = (index: number | null) => {
         setItemIndex(index);
@@ -375,9 +387,14 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                     the equipment if it is missing.
                                 </Typography.Text>
                                 <QrScanner onScan={scanIssueItem} manualEntry />
-                                {issueScanError && (
+                                {(issueScanError || itemError) && (
                                     <Typography.Text type="danger">
-                                        {issueScanError}
+                                        {issueScanError || itemError}
+                                    </Typography.Text>
+                                )}
+                                {issueScanNote && !issueScanError && !itemError && (
+                                    <Typography.Text type="success">
+                                        {issueScanNote}
                                     </Typography.Text>
                                 )}
                                 <div className="flex justify-end">
