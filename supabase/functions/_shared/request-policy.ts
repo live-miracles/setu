@@ -21,17 +21,8 @@ export interface RequestPolicyInput {
 
 // Every action a request kind knows, in the order the UI offers them.
 const ACTIONS: Record<RequestKind, readonly string[]> = {
-    inventory: [
-        'submit',
-        'approve',
-        'reject',
-        'issue',
-        'close',
-        'cancel',
-        'revise',
-        'unapprove',
-        'reopen',
-    ],
+    // No approve step: a submitted request is rejected or issued.
+    inventory: ['submit', 'reject', 'issue', 'close', 'cancel', 'revise', 'reopen'],
     // No issue/close step: a program request only ever moves draft -> submitted
     // -> approved/rejected, with cancellation before a final decision.
     program: ['submit', 'approve', 'reject', 'cancel', 'revise', 'unapprove', 'reopen'],
@@ -40,8 +31,7 @@ const ACTIONS: Record<RequestKind, readonly string[]> = {
 const TRANSITIONS: Record<RequestKind, Record<string, readonly string[]>> = {
     inventory: {
         draft: ['submit'],
-        submitted: ['approve', 'reject', 'cancel'],
-        approved: ['issue', 'cancel', 'unapprove'],
+        submitted: ['issue', 'reject', 'cancel'],
         rejected: ['revise', 'close'],
         issued: ['close'],
         cancelled: ['reopen', 'close'],
@@ -65,12 +55,7 @@ const DELETABLE_STATUSES: Record<RequestKind, readonly string[]> = {
 
 // Inventory requests still in play: shown on the home dashboard, as opposed to
 // the closed, rejected or cancelled history.
-export const ONGOING_INVENTORY_STATUSES: readonly string[] = [
-    'draft',
-    'submitted',
-    'approved',
-    'issued',
-];
+export const ONGOING_INVENTORY_STATUSES: readonly string[] = ['draft', 'submitted', 'issued'];
 
 export function isAdminRole(role: string): boolean {
     return role === 'admin';

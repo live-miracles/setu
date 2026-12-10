@@ -3,12 +3,6 @@ import { Input, Select } from '../ui/form-kit';
 import { Button, Typography } from '../ui/kit';
 import QrScannerLib from 'qr-scanner';
 
-/**
- * A code in front of the camera decodes on every frame. A repeat of the same
- * value only counts as a new scan once the code has been away this long.
- */
-const SCAN_DEBOUNCE_MS = 2500;
-
 type Camera = { id: string; label: string };
 type CameraErrorKind = 'permission-denied' | 'not-available';
 
@@ -44,33 +38,26 @@ function streamCameraId(video: HTMLVideoElement): string {
     return stream.getVideoTracks()[0]?.getSettings().deviceId || '';
 }
 
+/**
+ * Scans one code: the camera stops on the first decode and `onScan` is awaited,
+ * so a slow save can never see the same code twice.
+ */
 export function QrScanner({
     onScan,
-    stopOnScan,
     manualEntry = false,
 }: {
     /**
      * Return `false` to keep scanning (e.g. the code didn't match anything) —
-     * anything else, including no return value, is treated as handled. Only
-     * consulted when `stopOnScan` is set.
+     * anything else, including no return value, is treated as handled.
      */
     onScan: (decodedValue: string) => void | boolean | Promise<void | boolean>;
-    /**
-     * Freeze and release the camera on the very first decode, awaiting
-     * `onScan` before deciding whether to resume. Without this the camera
-     * keeps decoding frames while `onScan` is still in flight (e.g. saving
-     * over the network), so a slow save lets the same code be scanned again
-     * and double up. Off by default so callers that scan a batch of codes in
-     * one session keep scanning continuously.
-     */
-    stopOnScan?: boolean;
     /** Show the inventory QR number fallback below the camera controls. */
     manualEntry?: boolean;
 }) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const scanner = useRef<QrScannerLib | null>(null);
     const latestOnScan = useRef(onScan);
-    const scanTimes = useRef(new Map<string, number>());
+    const handling = useRef(false);
     const [cameras, setCameras] = useState<Camera[]>([]);
     const [cameraId, setCameraId] = useState('');
     const [cameraError, setCameraError] = useState<CameraErrorKind | null>(null);
@@ -89,24 +76,18 @@ export function QrScanner({
         let active = true;
 
         const handleScan = async (decodedValue: string) => {
-            const value = decodedValue.trim();
-            const now = Date.now();
-            for (const [scanned, at] of scanTimes.current) {
-                if (now - at >= SCAN_DEBOUNCE_MS) scanTimes.current.delete(scanned);
+            // Frames already in flight can decode the same code again before
+            // the camera has stopped.
+            if (handling.current) return;
+            handling.current = true;
+            try {
+                // Stop the camera outright (not just pausing the scan loop).
+                await current.pause(true);
+                const keepScanning = (await latestOnScan.current(decodedValue.trim())) === false;
+                if (keepScanning && active) void current.start().catch(() => {});
+            } finally {
+                handling.current = false;
             }
-            const previous = scanTimes.current.get(value);
-            if (previous !== undefined && now - previous < SCAN_DEBOUNCE_MS) return;
-            scanTimes.current.set(value, now);
-
-            if (!stopOnScan) {
-                latestOnScan.current(value);
-                return;
-            }
-            // Stop the camera outright (not just pausing the scan loop) so
-            // the same code can't be re-decoded while onScan is awaited.
-            await current.pause(true);
-            const keepScanning = (await latestOnScan.current(value)) === false;
-            if (keepScanning && active) void current.start().catch(() => {});
         };
 
         // The browser's own BarcodeDetector where it exists, and a bundled

@@ -16,7 +16,7 @@ const migration = (name) =>
     readFile(new URL(`../supabase/migrations/${name}`, import.meta.url), 'utf8');
 
 const STATUSES = {
-    inventory: ['draft', 'submitted', 'approved', 'rejected', 'issued', 'cancelled', 'closed'],
+    inventory: ['draft', 'submitted', 'rejected', 'issued', 'cancelled', 'closed'],
     program: ['draft', 'submitted', 'approved', 'rejected', 'cancelled'],
 };
 const ACTIONS = [
@@ -122,6 +122,8 @@ try {
     await db.exec(await migration('20261201020000_lead_and_cc_are_parties.sql'));
     // ...which also refuse Viewers.
     await db.exec(await migration('20261202040000_viewers_refused_in_request_actions.sql'));
+    // ...and inventory requests skip approval: submitted goes straight to issue or reject.
+    await db.exec(await migration('20261206000000_inventory_issue_without_approval.sql'));
 
     await db.query(
         'insert into profiles values ($1, $2, $3), ($4, $5, $6), ($7, $8, $9), ($10, $11, $12), ($13, $14, $15), ($16, $17, $18), ($19, $20, $21)',

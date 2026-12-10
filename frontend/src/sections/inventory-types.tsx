@@ -929,7 +929,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
             {scanOpen && (
                 <Modal title="Scan inventory QR code" close={() => setScanOpen(false)}>
                     <div className="grid gap-3">
-                        <QrScanner onScan={openScannedCode} stopOnScan manualEntry />
+                        <QrScanner onScan={openScannedCode} manualEntry />
                         {scanError && <Typography.Text type="danger">{scanError}</Typography.Text>}
                     </div>
                 </Modal>

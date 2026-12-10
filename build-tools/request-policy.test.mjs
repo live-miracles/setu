@@ -5,7 +5,7 @@ import { loadBundle } from './test-support.mjs';
 const policy = await loadBundle(`export * from './supabase/functions/_shared/request-policy';`);
 
 const STATUSES = {
-    inventory: ['draft', 'submitted', 'approved', 'rejected', 'issued', 'cancelled', 'closed'],
+    inventory: ['draft', 'submitted', 'rejected', 'issued', 'cancelled', 'closed'],
     program: ['draft', 'submitted', 'approved', 'rejected', 'cancelled'],
 };
 const ROLES = ['user', 'viewer', 'approver', 'admin'];
@@ -127,7 +127,7 @@ test('delete: a rejected program can be deleted, a rejected inventory request is
     for (const kind of ['inventory', 'program']) {
         assert.equal(policy.canDeleteRequest(kind, party('draft')), true);
         assert.equal(policy.canDeleteRequest(kind, party('cancelled')), true);
-        for (const status of ['submitted', 'approved', 'issued', 'closed']) {
+        for (const status of ['submitted', 'issued', 'closed']) {
             assert.equal(policy.canDeleteRequest(kind, party(status)), false, status);
             assert.equal(
                 policy.canDeleteRequest(kind, { status, isParty: false, role: 'admin' }),

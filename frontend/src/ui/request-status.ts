@@ -12,7 +12,6 @@ const ACTION_TONES: Record<string, ButtonTone> = {
     revise: 'default',
     reopen: 'default',
     submit: 'blue',
-    unapprove: 'blue',
     close: 'blue',
     archive: 'default',
     unarchive: 'green',

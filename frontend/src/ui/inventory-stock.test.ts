@@ -25,7 +25,7 @@ export function runInventoryStockAssertions(): void {
         inventoryShortageMessage('draft', 2, 2) === '',
         'no warning when requested quantity equals availability',
     );
-    for (const status of ['approved', 'issued', 'closed', 'rejected', 'cancelled']) {
+    for (const status of ['issued', 'closed', 'rejected', 'cancelled']) {
         assert(
             inventoryShortageMessage(status, 2, 0) === '',
             `${status} request should not warn about availability`,

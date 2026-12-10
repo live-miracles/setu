@@ -40,9 +40,10 @@ Run it yourself with `npm run demo`; see [Try it without Supabase](docs/getting-
   photos that are compressed in the browser before upload.
 - **Share Setu.** The account menu has a "Share Setu" page with a printable QR code
   (with the Setu logo) that opens the app, to print or to show on a screen.
-- **Approval workflow.** Inventory and program requests share one lifecycle:
-  submit, approve, reject, issue, close, cancel, revise, and reopen, enforced by a
-  single policy module used by both the app and the API.
+- **Approval workflow.** Inventory and program requests share one policy module
+  used by both the app and the API. A program is submitted, then approved or
+  rejected; an inventory request is submitted, then issued or rejected, and
+  closed once returned.
 - **Comments and email.** Comments on every request, with email
   notifications to participants sent through the Gmail API.
 - **Roster scheduling.** Shift types and per-person rosters for the crew.

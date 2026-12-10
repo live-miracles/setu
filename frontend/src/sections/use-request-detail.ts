@@ -137,6 +137,8 @@ export function useRequestDetail<R extends RequestDTO, Values extends object>(
             pending: pendingAction,
             ask: setPendingAction,
             cancel: () => setPendingAction(null),
+            // Performs the action at once, for callers that asked the question themselves.
+            run: perform,
             confirm: () => {
                 const action = pendingAction;
                 setPendingAction(null);
@@ -173,6 +175,7 @@ export interface RequestDetailView {
         pending: string | null;
         ask: (action: string) => void;
         cancel: () => void;
+        run: (action: string) => Promise<void>;
         confirm: () => void;
     };
     remove: {

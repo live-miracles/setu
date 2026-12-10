@@ -122,6 +122,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
     const [itemIndex, setItemIndex] = useState<number | null>(null);
     const [itemOpen, setItemOpen] = useState(false);
     const [scanOpen, setScanOpen] = useState(false);
+    const [issuePromptOpen, setIssuePromptOpen] = useState(false);
     const [issueScanOpen, setIssueScanOpen] = useState(false);
     const [cameraOpen, setCameraOpen] = useState(false);
     const [itemError, setItemError] = useState('');
@@ -171,18 +172,23 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
         if (saved) setScanOpen(false);
         return saved;
     };
-    const scanIssueItem = async (decodedValue: string) => {
+    // One scan per camera session: a saved scan closes the camera and goes back to
+    // the question, so the next unit is a deliberate "No".
+    const scanIssueItem = async (decodedValue: string): Promise<boolean> => {
         setIssueScanError('');
         setIssueScanNote('');
         const scanned = parseInventoryQrValue(inventoryTypes, decodedValue);
-        if (!(await scan(decodedValue, 'issue'))) return;
-        if (!scanned) return;
+        if (!(await scan(decodedValue, 'issue'))) return false;
+        setIssueScanOpen(false);
+        setIssuePromptOpen(true);
+        if (!scanned) return true;
         const label = scanned.labelId
             ? scanned.type.labels?.find((entry) => entry.Id === scanned.labelId)
             : null;
         setIssueScanNote(
             `Added ${inventoryTypeDisplayName(scanned.type)}${label ? ` · ${inventoryLabelDisplayName(label)}` : ''}.`,
         );
+        return true;
     };
     const editItem = (index: number | null) => {
         setItemIndex(index);
@@ -246,8 +252,8 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
             overdue={isRequestOverdue(request)}
             interceptAction={(action) => {
                 if (action === 'issue') {
-                    setIssueScanError('');
-                    setIssueScanOpen(true);
+                    setIssueScanNote('');
+                    setIssuePromptOpen(true);
                     return true;
                 }
                 if (submitBlockedByNoItems(action, items)) {
@@ -371,20 +377,52 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                 setItemError('');
                             }}>
                             <div className="grid gap-3">
-                                <QrScanner onScan={scanInventoryType} stopOnScan manualEntry />
+                                <QrScanner onScan={scanInventoryType} manualEntry />
                                 {itemError && (
                                     <Typography.Text type="danger">{itemError}</Typography.Text>
                                 )}
                             </div>
                         </Modal>
                     )}
+                    {issuePromptOpen && (
+                        <Modal title="Issue equipment" close={() => setIssuePromptOpen(false)}>
+                            <div className="grid gap-3">
+                                {issueScanNote && (
+                                    <Typography.Text type="success">
+                                        {issueScanNote}
+                                    </Typography.Text>
+                                )}
+                                <p>Did you scan all the individual unit QR codes?</p>
+                                <div className="flex justify-end gap-2">
+                                    <Button
+                                        onClick={() => {
+                                            setIssuePromptOpen(false);
+                                            setIssueScanError('');
+                                            setItemError('');
+                                            setIssueScanOpen(true);
+                                        }}>
+                                        No
+                                    </Button>
+                                    <Button
+                                        type="primary"
+                                        tone="green"
+                                        onClick={() => {
+                                            setIssuePromptOpen(false);
+                                            void detail.workflow.run('issue');
+                                        }}>
+                                        Yes
+                                    </Button>
+                                </div>
+                            </div>
+                        </Modal>
+                    )}
                     {issueScanOpen && (
-                        <Modal title="Scan issued items" close={() => setIssueScanOpen(false)}>
+                        <Modal title="Scan unit QR code" close={() => setIssueScanOpen(false)}>
                             <div className="grid gap-3">
                                 <Typography.Text type="secondary">
-                                    Scan each item. A unit's QR code adds that unit without
-                                    increasing the requested count; an equipment QR code only adds
-                                    the equipment if it is missing.
+                                    A unit's QR code adds that unit without increasing the requested
+                                    count; an equipment QR code only adds the equipment if it is
+                                    missing.
                                 </Typography.Text>
                                 <QrScanner onScan={scanIssueItem} manualEntry />
                                 {(issueScanError || itemError) && (
@@ -392,21 +430,6 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                         {issueScanError || itemError}
                                     </Typography.Text>
                                 )}
-                                {issueScanNote && !issueScanError && !itemError && (
-                                    <Typography.Text type="success">
-                                        {issueScanNote}
-                                    </Typography.Text>
-                                )}
-                                <div className="flex justify-end">
-                                    <Button
-                                        type="primary"
-                                        onClick={() => {
-                                            setIssueScanOpen(false);
-                                            detail.workflow.ask('issue');
-                                        }}>
-                                        Finish scanning
-                                    </Button>
-                                </div>
                             </div>
                         </Modal>
                     )}

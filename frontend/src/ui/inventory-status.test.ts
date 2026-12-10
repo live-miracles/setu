@@ -5,7 +5,7 @@ function assert(condition: boolean, message: string): void {
 }
 
 export function runInventoryStatusAssertions(): void {
-    for (const Status of ['draft', 'submitted', 'approved', 'issued'] as const) {
+    for (const Status of ['draft', 'submitted', 'issued'] as const) {
         assert(isOngoingInventoryRequest({ Status }), `${Status} should be ongoing`);
     }
     for (const Status of ['rejected', 'cancelled', 'closed'] as const) {

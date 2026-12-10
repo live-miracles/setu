@@ -261,7 +261,7 @@ export const inventoryRequests = [
         'Garden Hall livestream',
         'omar.haddad',
         'dep-events',
-        'approved',
+        'submitted',
         3,
         5,
         [
@@ -285,20 +285,6 @@ export const inventoryRequests = [
                                 removed: [{ label: 'Lav mic × 2' }],
                             },
                         ],
-                    },
-                },
-            ],
-            [
-                'diego.alvarez',
-                4,
-                'Approved this request. Collect from the equipment room on the 3rd.',
-                {
-                    Kind: 'status',
-                    Data: {
-                        from: 'submitted',
-                        to: 'approved',
-                        action: 'approve',
-                        note: 'Collect from the equipment room on the 3rd.',
                     },
                 },
             ],

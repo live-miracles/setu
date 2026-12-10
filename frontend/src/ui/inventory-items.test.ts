@@ -44,7 +44,7 @@ export function runInventoryItemsAssertions(): void {
         'every line has a condition',
     );
     assert(
-        !closeBlockedByMissingCondition('approved', [item()]),
+        !closeBlockedByMissingCondition('submitted', [item()]),
         'only issued requests are checked',
     );
 

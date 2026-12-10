@@ -58,7 +58,9 @@ export function runRequestDetailAssertions(): void {
             user('approver', 'boss@example.com'),
         );
         assert(
-            approver.actions.includes('approve') && approver.actions.includes('reject'),
+            approver.actions.includes(kind === 'inventory' ? 'issue' : 'approve') &&
+                approver.actions.includes('reject') &&
+                !approver.actions.includes('unapprove'),
             `${kind}: an approver decides a submitted request`,
         );
         assert(approver.canEdit, `${kind}: an approver edits in any status`);

@@ -13,19 +13,11 @@
 // roles.
 type UserRole = 'admin' | 'approver' | 'viewer' | 'user';
 type InventoryRequestStatus =
-    'draft' | 'submitted' | 'approved' | 'rejected' | 'issued' | 'cancelled' | 'closed';
+    'draft' | 'submitted' | 'rejected' | 'issued' | 'cancelled' | 'closed';
 type ProgramRequestStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'cancelled';
 type ReturnCondition = 'returned' | 'damaged' | 'missing';
 type InventoryRequestAction =
-    | 'submit'
-    | 'approve'
-    | 'reject'
-    | 'issue'
-    | 'cancel'
-    | 'close'
-    | 'revise'
-    | 'unapprove'
-    | 'reopen';
+    'submit' | 'reject' | 'issue' | 'cancel' | 'close' | 'revise' | 'reopen';
 type ProgramRequestAction =
     'submit' | 'approve' | 'reject' | 'cancel' | 'revise' | 'unapprove' | 'reopen';
 

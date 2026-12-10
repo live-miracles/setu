@@ -139,7 +139,7 @@ export function RequestBoard({
             'active',
     );
     const statuses = isInventory
-        ? ['draft', 'submitted', 'approved', 'issued', 'closed', 'rejected', 'cancelled']
+        ? ['draft', 'submitted', 'issued', 'closed', 'rejected', 'cancelled']
         : ['draft', 'submitted', 'approved', 'rejected', 'cancelled'];
     // Finished requests stay hidden until the user opts in via the status filter.
     const hiddenByDefault = ['closed', 'rejected', 'cancelled'];

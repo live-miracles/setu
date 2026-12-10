@@ -66,7 +66,11 @@ for (const kind of ['Inventory', 'Program']) {
             UserId: 'owner@example.com',
             participants: ['guest@example.com'],
         };
-        const allowed = { unapprove: 'approved', reopen: 'cancelled' };
+        // Inventory has no approval to withdraw.
+        const allowed = {
+            unapprove: kind === 'Inventory' ? null : 'approved',
+            reopen: 'cancelled',
+        };
         const statuses = [
             'draft',
             'submitted',
