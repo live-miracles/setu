@@ -326,3 +326,17 @@ export function inventoryLabelStickerEntries(
             }),
     );
 }
+
+// The stickers for the chosen units of one inventory type, laid out as on the
+// full sheet. Archived units print too when chosen.
+export function inventoryUnitStickerEntries(
+    type: InventoryTypeDTO,
+    labelIds: string[],
+    createModules: (text: string) => QrModules,
+): QrStickerEntry[] {
+    const wanted = new Set(labelIds);
+    return inventoryLabelStickerEntries(
+        [{ ...type, labels: (type.labels || []).filter((label) => wanted.has(label.Id)) }],
+        createModules,
+    );
+}

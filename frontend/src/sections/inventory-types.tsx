@@ -4,6 +4,7 @@ import { Select, Field } from '../ui/form-kit';
 import { ArchiveViewSelect, ListHeading, SearchBox } from '../ui/list-heading';
 import { activeInventory, archivedInventory, inArchiveView, type ArchiveView } from '../ui/archive';
 import { Modal } from '../ui/overlay-kit';
+import { QrPdfPicker } from '../ui/qr-pdf-picker';
 import { saveFile } from '../ui/save-file';
 import { Table, Button, Empty, Space, Tag, Typography } from '../ui/kit';
 import { Icon } from '../ui/icons';
@@ -27,6 +28,7 @@ import {
     groupInventoryTypes,
     parseInventoryQrValue,
     inventoryLabelDisplayName,
+    inventoryLabelLocationKey,
     inventoryQrValue,
     inventoryTypeDisplayName,
     inventoryUnitCountText,
@@ -38,6 +40,7 @@ import {
     buildQrStickerPdf,
     inventoryLabelLocations,
     inventoryLabelStickerEntries,
+    inventoryUnitStickerEntries,
 } from '../ui/inventory-qr-pdf';
 import { TableView } from '../ui/table-view';
 import { InventoryKindHeading } from '../ui/inventory-kind-heading';
@@ -192,6 +195,8 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
     const [qrPdfBusy, setQrPdfBusy] = useState(false);
     const [qrPdfOpen, setQrPdfOpen] = useState(false);
     const [qrPdfLocations, setQrPdfLocations] = useState<string[]>([]);
+    const [unitQrOpen, setUnitQrOpen] = useState(false);
+    const [unitQrIds, setUnitQrIds] = useState<string[]>([]);
     const [inventoryGroupBy, setInventoryGroupBy] = useState<InventoryGroupBy>(readStoredGroupBy);
     const changeInventoryGroupBy = (value: InventoryGroupBy) => {
         setInventoryGroupBy(value);
@@ -293,6 +298,38 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                 'application/pdf',
             );
             setQrPdfOpen(false);
+        } catch (error) {
+            showErrorAlert(error);
+        } finally {
+            setQrPdfBusy(false);
+        }
+    }
+    // The open equipment's units, in the order of its Units table.
+    const selectedUnits = selectedInventoryType
+        ? sortInventoryLabelsByLocation(selectedInventoryType as InventoryTypeDTO)
+        : [];
+    function openUnitQrPdf() {
+        // Units in use start ticked; archived ones only print when picked.
+        setUnitQrIds(selectedUnits.filter((label) => !label.Archived).map((label) => label.Id));
+        setUnitQrOpen(true);
+    }
+    async function downloadUnitQrPdf() {
+        if (!selectedInventoryType) return;
+        const type = selectedInventoryType as InventoryTypeDTO;
+        setQrPdfBusy(true);
+        try {
+            const QRCode = (await import('qrcode')).default;
+            const entries = inventoryUnitStickerEntries(
+                type,
+                unitQrIds,
+                (text) => QRCode.create(text, { errorCorrectionLevel: 'Q' }).modules,
+            );
+            await saveFile(
+                buildQrStickerPdf(entries),
+                `equipment-${type.DisplayId}-unit-qr-codes.pdf`,
+                'application/pdf',
+            );
+            setUnitQrOpen(false);
         } catch (error) {
             showErrorAlert(error);
         } finally {
@@ -466,11 +503,9 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
         />
     );
     const searchNoun = isLabels ? 'units' : 'equipment';
-    const allLocationsPicked = qrPdfLocations.length === labelLocations.length;
     const pickedLabelCount = labelLocations
         .filter((location) => qrPdfLocations.includes(location.key))
         .reduce((sum, location) => sum + location.labelCount, 0);
-    const qrPdfRow = 'flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-paper';
     const qrPdfButton = (
         <>
             <Button
@@ -482,70 +517,22 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                 onClick={() => toggleQrPdfOpen(true)}
             />
             {qrPdfOpen && (
-                <Modal title="Unit QR codes PDF" close={() => toggleQrPdfOpen(false)}>
-                    <p className="mb-3 mt-0 text-sm text-steel">
-                        Choose the locations whose units go on the printable sticker sheet.
-                    </p>
-                    <div className="overflow-hidden rounded-lg border border-line">
-                        <label className={`${qrPdfRow} border-b border-line font-semibold`}>
-                            <input
-                                type="checkbox"
-                                className="size-4 cursor-pointer accent-accent"
-                                checked={allLocationsPicked}
-                                ref={(element) => {
-                                    if (element)
-                                        element.indeterminate =
-                                            qrPdfLocations.length > 0 && !allLocationsPicked;
-                                }}
-                                onChange={(event) =>
-                                    setQrPdfLocations(
-                                        event.target.checked
-                                            ? labelLocations.map((location) => location.key)
-                                            : [],
-                                    )
-                                }
-                            />
-                            <span className="flex-1">All locations</span>
-                        </label>
-                        <div className="max-h-[45dvh] divide-y divide-line overflow-y-auto">
-                            {labelLocations.map((location) => (
-                                <label key={location.key} className={qrPdfRow}>
-                                    <input
-                                        type="checkbox"
-                                        className="size-4 cursor-pointer accent-accent"
-                                        checked={qrPdfLocations.includes(location.key)}
-                                        onChange={(event) =>
-                                            setQrPdfLocations(
-                                                event.target.checked
-                                                    ? [...qrPdfLocations, location.key]
-                                                    : qrPdfLocations.filter(
-                                                          (key) => key !== location.key,
-                                                      ),
-                                            )
-                                        }
-                                    />
-                                    <span className="flex-1 text-sm">{location.title}</span>
-                                    <span className="text-sm text-steel">
-                                        {location.labelCount}
-                                    </span>
-                                </label>
-                            ))}
-                        </div>
-                    </div>
-                    <div className="mt-4 flex items-center justify-between gap-3">
-                        <span className="whitespace-nowrap text-sm text-steel">
-                            {pickedLabelCount} label{pickedLabelCount === 1 ? '' : 's'}
-                        </span>
-                        <Button
-                            type="primary"
-                            icon={<Icon name="filePdf" />}
-                            loading={qrPdfBusy}
-                            disabled={!qrPdfLocations.length}
-                            onClick={() => void downloadLabelQrPdf()}>
-                            Download PDF
-                        </Button>
-                    </div>
-                </Modal>
+                <QrPdfPicker
+                    title="Unit QR codes PDF"
+                    description="Choose the locations whose units go on the printable sticker sheet."
+                    allLabel="All locations"
+                    options={labelLocations.map((location) => ({
+                        key: location.key,
+                        title: location.title,
+                        count: location.labelCount,
+                    }))}
+                    picked={qrPdfLocations}
+                    onPickedChange={setQrPdfLocations}
+                    stickerCount={pickedLabelCount}
+                    busy={qrPdfBusy}
+                    onDownload={() => void downloadLabelQrPdf()}
+                    close={() => toggleQrPdfOpen(false)}
+                />
             )}
         </>
     );
@@ -757,23 +744,31 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                         title="Units"
                         count={inventoryUnitCountText(selectedInventoryType as InventoryTypeDTO)}
                         action={
-                            canEdit ? (
+                            <Space>
                                 <Button
                                     type="primary"
-                                    icon={<Icon name="plus" />}
-                                    onClick={openAddInventoryLabel}
-                                    aria-label="Add unit"
-                                    title="Add unit"
+                                    icon={<Icon name="filePdf" />}
+                                    disabled={!selectedUnits.length}
+                                    onClick={openUnitQrPdf}
+                                    aria-label="Download unit QR codes PDF"
+                                    title="Download unit QR codes PDF"
                                 />
-                            ) : null
+                                {canEdit && (
+                                    <Button
+                                        type="primary"
+                                        icon={<Icon name="plus" />}
+                                        onClick={openAddInventoryLabel}
+                                        aria-label="Add unit"
+                                        title="Add unit"
+                                    />
+                                )}
+                            </Space>
                         }>
                         {(selectedInventoryType.labels || []).length ? (
                             <Table
                                 rowKey="Id"
                                 pagination={false}
-                                dataSource={sortInventoryLabelsByLocation(
-                                    selectedInventoryType as InventoryTypeDTO,
-                                )}
+                                dataSource={selectedUnits}
                                 columns={[
                                     {
                                         title: 'Setu number',
@@ -889,6 +884,40 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                     </DetailSection>
                 )}
             </DetailSections>
+            {unitQrOpen && (
+                <QrPdfPicker
+                    title="Unit QR codes PDF"
+                    description="Choose the units of this equipment that go on the printable sticker sheet."
+                    allLabel="All units"
+                    options={selectedUnits.map((label) => ({
+                        key: label.Id,
+                        title: (
+                            <>
+                                <SetuNumber
+                                    value={inventoryQrValue(
+                                        selectedInventoryType as InventoryTypeDTO,
+                                        label,
+                                    )}
+                                />{' '}
+                                {label.Name}
+                                {inventoryLabelLocationKey(selectedInventoryType, label) && (
+                                    <span className="text-steel">
+                                        {' · '}
+                                        {inventoryLabelLocationKey(selectedInventoryType, label)}
+                                    </span>
+                                )}
+                                {label.Archived && <Tag className="ml-2">Archived</Tag>}
+                            </>
+                        ),
+                    }))}
+                    picked={unitQrIds}
+                    onPickedChange={setUnitQrIds}
+                    stickerCount={unitQrIds.length}
+                    busy={qrPdfBusy}
+                    onDownload={() => void downloadUnitQrPdf()}
+                    close={() => setUnitQrOpen(false)}
+                />
+            )}
         </>
     );
     return (

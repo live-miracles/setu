@@ -4,6 +4,7 @@ import {
     buildQrStickerPdf,
     inventoryLabelLocations,
     inventoryLabelStickerEntries,
+    inventoryUnitStickerEntries,
     type QrModules,
     type QrStickerEntry,
 } from './inventory-qr-pdf';
@@ -107,6 +108,30 @@ export function runInventoryQrPdfAssertions(): void {
     );
     assert(codesFor(['']) === '4-1', 'an empty key should select types without a location');
     assert(codesFor([]) === '', 'an empty selection should include nothing');
+    const unitType = {
+        Id: 'type-9',
+        DisplayId: 9,
+        Name: 'Tripod',
+        Location: 'Studio',
+        labels: [
+            { Id: 'u-3', DisplayId: 3, InventoryTypeId: 'type-9', Name: 'C', Archived: true },
+            { Id: 'u-1', DisplayId: 1, InventoryTypeId: 'type-9', Name: 'A' },
+            { Id: 'u-2', DisplayId: 2, InventoryTypeId: 'type-9', Name: 'B', Location: 'Hall' },
+        ],
+    } as unknown as InventoryTypeDTO;
+    const unitCodes = (labelIds: string[]) =>
+        inventoryUnitStickerEntries(unitType, labelIds, () => checkerboard)
+            .map((entry) => `${entry.code}@${entry.location ?? ''}`)
+            .join(',');
+    assert(
+        unitCodes(['u-3', 'u-1']) === '9-1@Studio,9-3@Studio',
+        'only the chosen units should print, archived ones included when chosen',
+    );
+    assert(
+        unitCodes(['u-1', 'u-2']) === '9-2@Hall,9-1@Studio',
+        'chosen units should keep their own location and the usual location order',
+    );
+    assert(unitCodes([]) === '', 'no chosen unit should print nothing');
     assert(
         locatedEntries()
             .map((entry) => entry.location ?? '')
