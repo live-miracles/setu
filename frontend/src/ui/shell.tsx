@@ -28,6 +28,7 @@ import { isViewVisible, sortByViewOrder, visibleRequestKinds, type HideableView 
 import { inventoryKindPath, readLastInventoryKind, visibleInventoryKinds } from './inventory-kind';
 import { currentUserEmail, signOutAndReload } from '../supabase';
 import { showErrorAlert } from './feedback';
+import { isUpdatePending } from './app-update';
 import { toggleTheme, useTheme } from './theme';
 import { APP_LOADING_EVENT, AppLoading } from './app-loading';
 
@@ -346,6 +347,11 @@ export function Shell({ children }: { children?: ReactNode }) {
 
     const refresh = async () => {
         if (refreshing) return;
+        // A new version is waiting: refetching data would still run the old scripts.
+        if (isUpdatePending()) {
+            window.location.reload();
+            return;
+        }
         setRefreshing(true);
         try {
             // The query cache is the only copy of the data: refetch whatever is

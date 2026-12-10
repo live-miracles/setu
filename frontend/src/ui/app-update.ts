@@ -87,6 +87,14 @@ export function createUpdateReminder(
     };
 }
 
+// True once this page is known to be running scripts older than the deployed
+// version, so the refresh button can do a full reload instead of only refetching.
+let updatePending = false;
+
+export function isUpdatePending(): boolean {
+    return updatePending;
+}
+
 export function dismissUpdateToast(): void {
     dismissToast(UPDATE_TOAST_ID);
 }
@@ -96,7 +104,10 @@ export function registerServiceWorker(): void {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
     const container = navigator.serviceWorker;
     const reminder = createUpdateReminder((onDismiss) => showUpdateToast(onDismiss));
-    watchForControllerChange(container, reminder.markStale);
+    watchForControllerChange(container, () => {
+        updatePending = true;
+        reminder.markStale();
+    });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') reminder.check();
     });
