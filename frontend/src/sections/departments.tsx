@@ -284,9 +284,9 @@ export function DepartmentsPage() {
                     description={`Delete “${deleting[config.fields[0].field]}”? An administrator can restore it from the Trash page for 30 days.`}
                     onCancel={() => setDeleting(null)}
                     onConfirm={async () => {
-                        const row = deleting;
+                        // Stays open, its Yes button spinning, until the delete is done.
+                        const removed = await remove(deleting);
                         setDeleting(null);
-                        const removed = await remove(row);
                         if (!removed) return;
                         navigate(departmentsPath, { replace: true });
                     }}

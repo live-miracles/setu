@@ -97,6 +97,7 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
         session: ProgramSession;
         index: number;
     } | null>(null);
+    const [sessionSaving, setSessionSaving] = useState(false);
     const [duplicating, setDuplicating] = useState(false);
     const [duplicateOpen, setDuplicateOpen] = useState(false);
     const [duplicateDate, setDuplicateDate] = useState('');
@@ -122,14 +123,16 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
     // saves nothing).
     const persistSessions = async (
         change: (sessions: ProgramSession[]) => ProgramSession[] | null,
-    ): Promise<void> => {
+    ): Promise<boolean> => {
         try {
             await detail.persist((latest) => {
                 const next = change(latest.sessions);
                 return next && buildProgramUpdate(latest, { sessions: next });
             });
+            return true;
         } catch (e) {
             error(e);
+            return false;
         }
     };
     const openDuplicate = () => {
@@ -219,10 +222,16 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
             StartDateTime: localInputToInstant(sessionDraft.StartDateTime),
             EndDateTime: localInputToInstant(sessionDraft.EndDateTime),
         };
-        const index = sessionIndex;
+        // The form stays open, with its Save button busy, until the server has the
+        // session; a failed save leaves it open so nothing typed is lost.
+        setSessionSaving(true);
+        const saved = await persistSessions((current) =>
+            upsertSession(current, sessionIndex, savedDraft),
+        );
+        setSessionSaving(false);
+        if (!saved) return;
         setSessionIndex(null);
         setSessionOpen(false);
-        await persistSessions((current) => upsertSession(current, index, savedDraft));
     };
     const sessionRows = sessions.map((session, index) => ({
         ...session,
@@ -528,6 +537,7 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
                                 typeError={sessionTypeError}
                                 clearTypeError={() => setSessionTypeError(false)}
                                 onSubmit={saveSession}
+                                busy={sessionSaving}
                             />
                         </Modal>
                     )}
@@ -573,6 +583,7 @@ function SessionForm({
     typeError,
     clearTypeError,
     onSubmit,
+    busy,
 }: {
     draft: ProgramSession;
     setDraft: (value: ProgramSession) => void;
@@ -580,6 +591,7 @@ function SessionForm({
     typeError: boolean;
     clearTypeError: () => void;
     onSubmit: (event: FormEvent) => void;
+    busy: boolean;
 }) {
     const update = (key: keyof ProgramSession, value: string) =>
         setDraft({ ...draft, [key]: value });
@@ -627,7 +639,7 @@ function SessionForm({
                 required
             />
             <div>
-                <Submit label="Save" />
+                <Submit label="Save" busy={busy} />
             </div>
         </form>
     );

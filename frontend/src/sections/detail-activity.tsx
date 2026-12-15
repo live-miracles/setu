@@ -26,6 +26,7 @@ export function Activity({
     const invalidate = useInvalidate();
     const canComment = canWrite(useMe());
     const [comment, setComment] = useState('');
+    const [posting, setPosting] = useState(false);
     const [comments, setComments] = useState<CommentDTO[]>(initialComments);
     const commentsRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -38,8 +39,9 @@ export function Activity({
     const submit = async (event: FormEvent) => {
         event.preventDefault();
         const trimmed = comment.trim();
-        if (!trimmed) return;
+        if (!trimmed || posting) return;
         setComment('');
+        setPosting(true);
         try {
             showSavingBadge(true);
             const added = await api.addComment(requestId, trimmed, generateRequestId());
@@ -52,6 +54,7 @@ export function Activity({
             error(e);
         } finally {
             showSavingBadge(false);
+            setPosting(false);
         }
     };
     return (
@@ -98,7 +101,7 @@ export function Activity({
                             }}
                             placeholder="Add a comment"
                         />
-                        <Button size="small" htmlType="submit">
+                        <Button size="small" htmlType="submit" loading={posting}>
                             Send
                         </Button>
                     </form>

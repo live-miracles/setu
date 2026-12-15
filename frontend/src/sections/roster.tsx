@@ -1,3 +1,4 @@
+import { showErrorAlert } from '../ui/feedback';
 import { useState } from 'react';
 import { withoutArchived } from '../ui/archive';
 import { useCreate, useDelete, useUpdate } from '../ui/resources';
@@ -330,10 +331,14 @@ function RosterGrid({ rosters }: { rosters: RosterDTO[] }) {
                     description="Are you sure you want to delete this shift?"
                     onCancel={() => setDeleting(null)}
                     onConfirm={async () => {
-                        await deleteRoster({
-                            resource: 'rosters',
-                            id: deleting.Id,
-                        });
+                        try {
+                            await deleteRoster({
+                                resource: 'rosters',
+                                id: deleting.Id,
+                            });
+                        } catch (error) {
+                            showErrorAlert(error);
+                        }
                         setDeleting(null);
                     }}
                 />

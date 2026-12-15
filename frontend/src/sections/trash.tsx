@@ -155,9 +155,8 @@ export function TrashPage() {
                     description={`Restore “${confirmRestore.Name || 'Untitled'}” (${TRASH_KIND_LABELS[confirmRestore.Kind].toLowerCase()})? It comes back with the same details and leaves the trash.`}
                     onCancel={() => setConfirmRestore(null)}
                     onConfirm={async () => {
-                        const row = confirmRestore;
+                        await restore(confirmRestore);
                         setConfirmRestore(null);
-                        await restore(row);
                     }}
                 />
             )}

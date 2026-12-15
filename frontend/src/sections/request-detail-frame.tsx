@@ -143,7 +143,7 @@ export function RequestDetailFrame({
                 <ActionConfirmation
                     action={detail.workflow.pending}
                     onCancel={detail.workflow.cancel}
-                    onConfirm={async () => detail.workflow.confirm()}
+                    onConfirm={detail.workflow.confirm}
                 />
             )}
             {detail.remove.pending && (

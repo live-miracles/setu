@@ -408,10 +408,14 @@ export function Users() {
                     description={`Are you sure you want to delete ${deleting.Name}? An administrator can restore them from the Trash page for 30 days.`}
                     onCancel={() => setDeleting(null)}
                     onConfirm={async () => {
-                        await deleteUser({
-                            resource: 'users',
-                            id: deleting.Email,
-                        });
+                        try {
+                            await deleteUser({
+                                resource: 'users',
+                                id: deleting.Email,
+                            });
+                        } catch (error) {
+                            showErrorAlert(error);
+                        }
                         setDeleting(null);
                     }}
                 />

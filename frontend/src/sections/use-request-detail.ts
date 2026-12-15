@@ -139,10 +139,11 @@ export function useRequestDetail<R extends RequestDTO, Values extends object>(
             cancel: () => setPendingAction(null),
             // Performs the action at once, for callers that asked the question themselves.
             run: perform,
-            confirm: () => {
+            // Keeps the confirmation open (its button spinning) until the server answers.
+            confirm: async () => {
                 const action = pendingAction;
+                if (action) await perform(action);
                 setPendingAction(null);
-                if (action) void perform(action);
             },
         },
         remove: {
@@ -176,7 +177,7 @@ export interface RequestDetailView {
         ask: (action: string) => void;
         cancel: () => void;
         run: (action: string) => Promise<void>;
-        confirm: () => void;
+        confirm: () => Promise<void>;
     };
     remove: {
         pending: boolean;

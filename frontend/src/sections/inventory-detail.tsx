@@ -121,6 +121,8 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
     } | null>(null);
     const [itemIndex, setItemIndex] = useState<number | null>(null);
     const [itemOpen, setItemOpen] = useState(false);
+    const [itemSaving, setItemSaving] = useState(false);
+    const [issuing, setIssuing] = useState(false);
     const [scanOpen, setScanOpen] = useState(false);
     const [issuePromptOpen, setIssuePromptOpen] = useState(false);
     const [issueScanOpen, setIssueScanOpen] = useState(false);
@@ -129,12 +131,16 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
     const [issueScanError, setIssueScanError] = useState('');
     const [issueScanNote, setIssueScanNote] = useState('');
     const [imageUploading, setImageUploading] = useState(false);
+    // The line whose "mark returned" save is still running, so its button can show it.
+    const [returningIndex, setReturningIndex] = useState<number | null>(null);
     const imageInputRef = useRef<HTMLInputElement>(null);
     const [itemDraft, setItemDraft] = useState<ItemDraft>(emptyItemDraft);
     // Saves the item lines `change` returns for the newest copy of the request (null
     // saves nothing); returns false, with the reason shown, when the save failed.
     const persistItems = async (
         change: (items: InventoryItemDTO[]) => InventoryItemDTO[] | null,
+        // For callers whose own modal is already closed: report a failure as an alert.
+        alertOnError = false,
     ): Promise<boolean> => {
         try {
             setItemError('');
@@ -144,10 +150,13 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
             });
             return true;
         } catch (e) {
-            setItemError(messageOf(e));
+            if (alertOnError) showErrorAlert(e);
+            else setItemError(messageOf(e));
             return false;
         }
     };
+    // A scan's modal is already closed when this runs, so a refusal or a failed
+    // save is reported as an alert rather than inside the modal.
     const scan = async (decodedValue: string, mode: 'request' | 'issue'): Promise<boolean> => {
         const refused: { reason?: 'not-found' | 'duplicate-label' } = {};
         const saved = await persistItems((current) => {
@@ -155,32 +164,34 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
             if (result.ok) return result.items;
             refused.reason = result.reason;
             return null;
-        });
-        if (!refused.reason) return saved;
-        const message =
-            refused.reason === 'duplicate-label'
-                ? 'This unit was already added to the request.'
-                : mode === 'issue'
-                  ? 'No equipment or unit found for this QR code.'
-                  : 'No equipment found for this QR code.';
-        if (mode === 'issue') setIssueScanError(message);
-        else setItemError(message);
+        }, true);
+        if (!saved && !refused.reason) return false;
+        if (!refused.reason) return true;
+        showErrorAlert(
+            new Error(
+                refused.reason === 'duplicate-label'
+                    ? 'This unit was already added to the request.'
+                    : mode === 'issue'
+                      ? 'No equipment or unit found for this QR code.'
+                      : 'No equipment found for this QR code.',
+            ),
+            'Scan failed',
+        );
         return false;
     };
+    // The camera closes the moment a code is read; the save carries on behind it.
     const scanInventoryType = async (decodedValue: string): Promise<boolean> => {
-        const saved = await scan(decodedValue, 'request');
-        if (saved) setScanOpen(false);
-        return saved;
+        setScanOpen(false);
+        return scan(decodedValue, 'request');
     };
-    // One scan per camera session: a saved scan closes the camera and goes back to
-    // the question, so the next unit is a deliberate "No".
+    // One scan per camera session: the camera closes at once and goes back to the
+    // question, so the next unit is a deliberate "No".
     const scanIssueItem = async (decodedValue: string): Promise<boolean> => {
-        setIssueScanError('');
         setIssueScanNote('');
-        const scanned = parseInventoryQrValue(inventoryTypes, decodedValue);
-        if (!(await scan(decodedValue, 'issue'))) return false;
         setIssueScanOpen(false);
         setIssuePromptOpen(true);
+        const scanned = parseInventoryQrValue(inventoryTypes, decodedValue);
+        if (!(await scan(decodedValue, 'issue'))) return true;
         if (!scanned) return true;
         const label = scanned.labelId
             ? scanned.type.labels?.find((entry) => entry.Id === scanned.labelId)
@@ -205,10 +216,16 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
             return;
         }
         setItemError('');
-        const index = itemIndex;
+        // The form stays open, with its Save button busy, until the server has the
+        // line; a failure is shown in the form so nothing typed is lost.
+        setItemSaving(true);
+        const saved = await persistItems((current) =>
+            upsertItem(current, itemIndex, itemFromDraft(itemDraft, type)),
+        );
+        setItemSaving(false);
+        if (!saved) return;
         setItemIndex(null);
         setItemOpen(false);
-        await persistItems((current) => upsertItem(current, index, itemFromDraft(itemDraft, type)));
     };
     const selectedInventoryType = inventoryTypes.find(
         (type) => type.Id === itemDraft.InventoryTypeId,
@@ -406,9 +423,13 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                     <Button
                                         type="primary"
                                         tone="green"
-                                        onClick={() => {
+                                        loading={issuing}
+                                        onClick={async () => {
+                                            // Stays open, the button spinning, until issued.
+                                            setIssuing(true);
+                                            await detail.workflow.run('issue');
+                                            setIssuing(false);
                                             setIssuePromptOpen(false);
-                                            void detail.workflow.run('issue');
                                         }}>
                                         Yes
                                     </Button>
@@ -542,7 +563,11 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                     </Field>
                                 )}
                                 <div>
-                                    <SaveFooter label="Save" errorMessage={itemError} />
+                                    <SaveFooter
+                                        label="Save"
+                                        busy={itemSaving}
+                                        errorMessage={itemError}
+                                    />
                                 </div>
                             </form>
                         </Modal>
@@ -677,18 +702,33 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                                                     icon={
                                                                         <Icon name="checkCircle" />
                                                                     }
-                                                                    onClick={() =>
-                                                                        void persistItems(
-                                                                            (current) =>
-                                                                                markItemReturned(
-                                                                                    current,
-                                                                                    index,
-                                                                                ),
-                                                                        )
+                                                                    loading={
+                                                                        returningIndex === index
                                                                     }
+                                                                    disabled={
+                                                                        returningIndex !== null
+                                                                    }
+                                                                    onClick={async () => {
+                                                                        setReturningIndex(index);
+                                                                        try {
+                                                                            await persistItems(
+                                                                                (current) =>
+                                                                                    markItemReturned(
+                                                                                        current,
+                                                                                        index,
+                                                                                    ),
+                                                                                true,
+                                                                            );
+                                                                        } finally {
+                                                                            setReturningIndex(null);
+                                                                        }
+                                                                    }}
                                                                     aria-label="Mark item returned"
-                                                                    title="Mark item returned"
-                                                                />
+                                                                    title="Mark item returned">
+                                                                    {returningIndex === index
+                                                                        ? 'Returning…'
+                                                                        : undefined}
+                                                                </Button>
                                                             )}
                                                         {editable && (
                                                             <>
