@@ -17,8 +17,11 @@ npm install
 npm run demo   # http://localhost:47195
 ```
 
-The data lives in `build-tools/demo-data.mjs`, with dates relative to today. The
-README screenshots come from the same demo: `npm run screenshots` regenerates the
+The data lives in `build-tools/demo-data.mjs`, with dates relative to today, and
+`build-tools/demo-api.mjs` answers the app from it (`npm test` checks that the answers
+match the real API).
+
+The README screenshots come from the same demo: `npm run screenshots` regenerates the
 stills in `docs/images/`, and `npm run demo:gif` re-records the walkthrough GIF. Both
 need Chrome (set `CHROME_PATH` if it isn't in a standard location); the GIF also
 needs ffmpeg.

@@ -45,6 +45,7 @@ export const users = people.map(([local, Name, Role, DepartmentId], i) => ({
     Phone: `+1 555 01${pad(10 + i)}`,
     Whatsapp: `+1 555 01${pad(10 + i)}`,
     departmentName: deptName(DepartmentId),
+    SignInBlocked: false,
 }));
 
 const userName = (e) => users.find((u) => u.Email === e)?.Name ?? e;
