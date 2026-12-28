@@ -2,7 +2,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { withoutArchived } from '../ui/archive';
 import { useCreate, useList } from '../ui/resources';
 import { Field, MultiSelect, Select } from '../ui/form-kit';
-import { Pagination, CountBadge, Button, Empty, SegmentedControl, Typography } from '../ui/kit';
+import {
+    Pagination,
+    Card,
+    CountBadge,
+    Button,
+    Empty,
+    SegmentedControl,
+    Typography,
+} from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -381,6 +389,20 @@ export function RequestTable(props: {
     renderDetail: (id: string) => ReactNode;
 }) {
     return <RequestBoard {...props} />;
+}
+
+// The create form as its own page (/programs/new, /inventory/new); the boards open
+// the same form in a modal.
+export function CreateRecordPage({ kind, onClose }: { kind: RequestKind; onClose: () => void }) {
+    return (
+        <Page
+            title={kind === 'programs' ? 'New program request' : 'New inventory request'}
+            className="mx-auto max-w-[42rem]">
+            <Card>
+                <CreateRecord kind={kind} onClose={onClose} />
+            </Card>
+        </Page>
+    );
 }
 
 export function CreateRecord({

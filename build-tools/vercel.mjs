@@ -32,6 +32,7 @@ await esbuild.build({
 });
 compileCss(path.join(webDir, 'app.css'));
 cpSync(path.join(root, 'frontend/icons'), path.join(webDir, 'icons'), { recursive: true });
+cpSync(path.join(root, 'frontend/fonts'), path.join(webDir, 'fonts'), { recursive: true });
 cpSync(path.join(root, 'frontend/manifest.webmanifest'), path.join(webDir, 'manifest.webmanifest'));
 writeFileSync(
     path.join(webDir, 'index.html'),

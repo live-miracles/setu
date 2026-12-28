@@ -12,7 +12,7 @@ import { readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import * as esbuild from 'esbuild';
-import { compileCss, esbuildOptions, renderShell, devFaviconTag } from './shell.mjs';
+import { compileCss, esbuildOptions, FONT_FILES, renderShell, devFaviconTag } from './shell.mjs';
 import * as data from './demo-data.mjs';
 
 const PORT = Number(process.env.PORT) || 47195;
@@ -296,6 +296,11 @@ const server = createServer((req, res) => {
             res.writeHead(status, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify(body));
         });
+        return;
+    }
+    if (FONT_FILES.has(pathname)) {
+        res.writeHead(200, { 'Content-Type': 'font/woff2' });
+        res.end(readFileSync(FONT_FILES.get(pathname)));
         return;
     }
     // Anything that is not an API call gets the app, so client routes work and

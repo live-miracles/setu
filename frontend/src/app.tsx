@@ -31,7 +31,7 @@ import { RequestDetail } from './sections/request-detail';
 import { Roster } from './sections/roster';
 import { Users } from './sections/users';
 import { Calendar } from './sections/calendar';
-import { CreateRecord, RequestTable } from './sections/requests';
+import { CreateRecordPage, RequestTable } from './sections/requests';
 import { DepartmentsPage } from './sections/departments';
 import { InventoryTypesPage } from './sections/inventory-types';
 import { HomeContentPage, SettingsResourcePage } from './sections/settings-pages';
@@ -135,7 +135,7 @@ export function App() {
                 <Route
                     path={inventoryCreatePath}
                     element={
-                        <CreateRecord
+                        <CreateRecordPage
                             kind="inventory"
 
                             onClose={() => navigate(inventoryPath)}
@@ -147,7 +147,7 @@ export function App() {
                 <Route
                     path={programCreatePath}
                     element={
-                        <CreateRecord
+                        <CreateRecordPage
                             kind="programs"
 
                             onClose={() => navigate(programsPath)}

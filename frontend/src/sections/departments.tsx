@@ -1,3 +1,4 @@
+import { DetailFields } from './detail-shared';
 import { useState } from 'react';
 import { useInvalidate, useList } from '../ui/resources';
 import { useMe, useUsers } from '../ui/reference';
@@ -24,13 +25,7 @@ import { DetailSection, DetailSections } from '../ui/detail-layout';
 import { DetailBackButton, DetailHeading, MasterDetail } from '../ui/master-detail';
 import { ActionConfirmation } from './action-confirmation';
 import { ArchiveButton } from './archive-button';
-import {
-    Editor,
-    SettingsDetailFields,
-    useResourceMutations,
-    type ResourceConfig,
-    type Row,
-} from './settings-editor';
+import { Editor, useResourceMutations, type ResourceConfig, type Row } from './settings-editor';
 import { canManageConfig } from '../workflows';
 
 const DEPARTMENT_CONFIG: ResourceConfig = {
@@ -213,7 +208,7 @@ export function DepartmentsPage() {
                             />
                         ) : null
                     }>
-                    <SettingsDetailFields
+                    <DetailFields
                         fields={[
                             ...(selectedDepartment.Archived
                                 ? [['Status', 'Archived (hidden from pickers)'] as [string, string]]

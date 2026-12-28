@@ -14,6 +14,7 @@ import * as esbuild from 'esbuild';
 import {
     root,
     distDir,
+    FONT_FILES,
     esbuildOptions,
     renderInlineDevShell,
     TAILWIND_ARGS,
@@ -45,6 +46,7 @@ const CONTENT_TYPES = {
     '.css': 'text/css; charset=utf-8',
     '.map': 'application/json; charset=utf-8',
     '.png': 'image/png',
+    '.woff2': 'font/woff2',
     '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
@@ -57,6 +59,7 @@ const STATIC_ASSETS = new Map([
     ['/sw.js', path.join(root, 'frontend/sw.js')],
     ['/icons/icon-192.png', path.join(root, 'frontend/icons/icon-192.png')],
     ['/icons/icon-512.png', path.join(root, 'frontend/icons/icon-512.png')],
+    ...FONT_FILES,
 ]);
 
 // The only paths the watchers actually produce. Browsers speculatively ask

@@ -14,6 +14,7 @@ const SHELL = [
     '/icons/icon-192.png',
     '/icons/icon-512.png',
     '/icons/icon-ios.png',
+    '/fonts/inter-6.0.1-latin.woff2',
 ];
 
 self.addEventListener('install', (event) => {
@@ -41,7 +42,8 @@ self.addEventListener('fetch', (event) => {
             .then((response) => {
                 if (
                     response.ok &&
-                    (url.pathname === '/' || /\.(?:js|css|png|webmanifest)$/.test(url.pathname))
+                    (url.pathname === '/' ||
+                        /\.(?:js|css|png|woff2|webmanifest)$/.test(url.pathname))
                 ) {
                     const copy = response.clone();
                     void caches.open(CACHE).then((cache) => cache.put(request, copy));

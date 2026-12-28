@@ -7,10 +7,12 @@ import { requestActionTone } from '../ui/request-status';
 
 export function DetailFields({ fields }: { fields: Array<[label: string, value: ReactNode]> }) {
     return (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {fields.map(([label, value]) => (
-                <div key={label} className="flex min-w-0 items-baseline gap-2">
-                    <dt className="shrink-0 text-xs font-semibold text-steel">{label}</dt>
+                <div
+                    key={label}
+                    className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-2">
+                    <dt className="text-[13px] text-steel">{label}</dt>
                     <dd className="min-w-0 break-words text-sm">{value}</dd>
                 </div>
             ))}
@@ -69,6 +71,7 @@ export function WorkflowActions({
                 <Button
                     type="primary"
                     key={action}
+                    className="capitalize"
                     tone={requestActionTone(action)}
                     onClick={() => onAction(action)}>
                     {action}

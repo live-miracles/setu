@@ -45,7 +45,7 @@ export function Field({
     const id = useId();
     return (
         <FieldContext.Provider value={{ id, invalid: Boolean(error) }}>
-            <div className={cx('mb-3 grid gap-1', className)}>
+            <div className={cx('mb-4 grid gap-1.5', className)}>
                 {label && (
                     <label htmlFor={id} className="text-sm font-medium text-charcoal">
                         {required && (
@@ -80,12 +80,12 @@ const CONTROL_SIZES: Record<ControlSize, string> = {
 };
 
 const CONTROL_BASE =
-    'w-full rounded-lg border bg-surface px-3 text-ink transition-colors outline-none placeholder:text-placeholder disabled:cursor-not-allowed disabled:bg-paper disabled:opacity-70';
+    'w-full rounded-lg border bg-surface px-3 text-ink transition-[color,border-color,box-shadow] outline-none placeholder:text-placeholder disabled:cursor-not-allowed disabled:bg-paper disabled:opacity-70';
 
 function controlBorder(invalid: boolean) {
     return invalid
-        ? 'border-error focus-within:ring-1 focus-within:ring-error'
-        : 'border-line-strong focus-within:border-accent focus-within:ring-1 focus-within:ring-accent';
+        ? 'border-error focus-within:ring-3 focus-within:ring-error/20'
+        : 'border-line-strong focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20';
 }
 
 function mergeRefs<T>(...refs: Array<Ref<T> | undefined>) {
@@ -196,7 +196,7 @@ export function TextArea({
                 CONTROL_SIZES[size],
                 'block resize-y py-1.5',
                 controlBorder(Boolean(field?.invalid)),
-                'focus:border-accent focus:ring-1 focus:ring-accent',
+                'focus:border-accent focus:ring-3 focus:ring-accent/20',
                 className,
             )}
         />
@@ -319,8 +319,8 @@ function NativeSelect({
                     CONTROL_SIZES[size],
                     'cursor-pointer appearance-none truncate pr-9',
                     invalid
-                        ? 'border-error focus:ring-1 focus:ring-error'
-                        : 'border-line-strong focus:border-accent focus:ring-1 focus:ring-accent',
+                        ? 'border-error focus:ring-3 focus:ring-error/20'
+                        : 'border-line-strong focus:border-accent focus:ring-3 focus:ring-accent/20',
                     current === '' && placeholder && 'text-placeholder',
                 )}>
                 {needsPlaceholder && (
@@ -435,7 +435,7 @@ export function useFloatingStyle(
 const UNMEASURED: CSSProperties = { position: 'fixed', top: 0, left: 0, visibility: 'hidden' };
 
 const POPUP =
-    'z-50 max-w-[calc(100vw-1rem)] overflow-auto rounded-lg border border-line bg-surface py-1 shadow-overlay';
+    'z-50 max-w-[calc(100vw-1rem)] animate-pop overflow-auto rounded-xl border border-line bg-surface p-1 shadow-overlay';
 
 // Searchable single select (WAI-ARIA combobox with a listbox popup).
 function Combobox({
@@ -521,8 +521,8 @@ function Combobox({
                     'pr-9',
                     selected && !open && 'placeholder:text-ink',
                     invalid
-                        ? 'border-error focus:ring-1 focus:ring-error'
-                        : 'border-line-strong focus:border-accent focus:ring-1 focus:ring-accent',
+                        ? 'border-error focus:ring-3 focus:ring-error/20'
+                        : 'border-line-strong focus:border-accent focus:ring-3 focus:ring-accent/20',
                 )}
             />
             <Icon
@@ -547,7 +547,7 @@ function Combobox({
                             }}
                             onMouseEnter={() => setActive(index)}
                             className={cx(
-                                'cursor-pointer px-3 py-2 text-sm',
+                                'cursor-pointer rounded-lg px-2.5 py-2 text-sm',
                                 index === active && 'bg-ink/5',
                                 option.value === value && 'font-semibold',
                                 option.disabled && 'cursor-not-allowed opacity-50',
@@ -598,7 +598,7 @@ export function MultiSelect({
                 className={cx(
                     CONTROL_BASE,
                     CONTROL_SIZES.middle,
-                    'flex cursor-pointer items-center gap-2 border-line-strong pr-9 text-left focus:border-accent focus:ring-1 focus:ring-accent',
+                    'flex cursor-pointer items-center gap-2 border-line-strong pr-9 text-left focus:border-accent focus:ring-3 focus:ring-accent/20',
                 )}>
                 <span className={cx('truncate', selected.length === 0 && 'text-placeholder')}>
                     {selected.length === 0
@@ -621,7 +621,7 @@ export function MultiSelect({
                     {options.map((option) => (
                         <label
                             key={option.value}
-                            className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-ink/5">
+                            className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-ink/5">
                             <input
                                 type="checkbox"
                                 checked={value.includes(option.value)}

@@ -21,7 +21,9 @@ export function UserBlock({
         <BlockCard className="user-card" href={href} onClick={onClick} selected={selected}>
             <div className="user-card-heading">
                 <div className="user-card-identity">
-                    <Typography.Text strong>{user.Name}</Typography.Text>
+                    <Typography.Text strong className="text-[15px]">
+                        {user.Name}
+                    </Typography.Text>
                     <Typography.Text type="secondary">
                         {user.Email}
                         {departmentName && <> · {departmentName}</>}

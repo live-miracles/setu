@@ -5,6 +5,7 @@ import { Icon } from '../ui/icons';
 import { DetailSection } from '../ui/detail-layout';
 import { DetailBackButton } from '../ui/master-detail';
 import { requestStatusTagColor } from '../ui/request-status';
+import { statusLabel } from '../ui/request-block';
 import { departmentPath, userPath } from '../paths';
 import { Activity, ParticipantsEditor } from './detail-activity';
 import { DetailFields, DetailLayout, DetailLink, WorkflowActions } from './detail-shared';
@@ -97,7 +98,7 @@ export function RequestDetailFrame({
                             <Tag
                                 color={requestStatusTagColor(request.Status, overdue)}
                                 key="status">
-                                {request.Status}
+                                {statusLabel(request.Status)}
                             </Tag>,
                         ],
                         ...fields,

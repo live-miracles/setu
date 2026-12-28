@@ -47,10 +47,10 @@ export function Modal({
                 if (closeIt) close();
             }}
             className={cx(
-                'm-auto max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-2rem),34rem)] rounded-xl border-0 bg-surface p-0 text-ink shadow-overlay backdrop:bg-black/40',
+                'm-auto max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-2rem),34rem)] animate-fade rounded-2xl border border-line bg-surface p-0 text-ink shadow-overlay backdrop:animate-fade backdrop:bg-black/50',
                 className,
             )}>
-            <div className="p-5">
+            <div className="p-6 max-md:p-5">
                 <div className="mb-4 flex items-center justify-between gap-3">
                     <h2 className="m-0 text-lg font-semibold">{title}</h2>
                     <Button
@@ -92,7 +92,7 @@ export function Popover({
             {open && (
                 <div
                     style={style}
-                    className="z-50 w-72 max-w-[calc(100vw-2rem)] overflow-auto rounded-xl border border-line bg-surface p-4 shadow-overlay">
+                    className="z-50 w-72 animate-pop max-w-[calc(100vw-2rem)] overflow-auto rounded-xl border border-line bg-surface p-4 shadow-overlay">
                     {title && <div className="mb-2 font-semibold">{title}</div>}
                     {content}
                 </div>
@@ -141,7 +141,7 @@ export function DropdownMenu({
                 <div
                     role="menu"
                     style={style}
-                    className="z-50 min-w-48 overflow-auto rounded-lg border border-line bg-surface py-1 shadow-overlay max-md:min-w-56">
+                    className="z-50 min-w-52 animate-pop overflow-auto rounded-xl border border-line bg-surface p-1 shadow-overlay max-md:min-w-56">
                     {items.map((item, index) => {
                         if ('type' in item) {
                             if (item.type === 'divider') {
@@ -153,12 +153,12 @@ export function DropdownMenu({
                                 );
                             }
                             return (
-                                <div key={`label-${index}`} className="px-3 py-2">
+                                <div key={`label-${index}`} className="px-2.5 py-2">
                                     <div
                                         className={
                                             item.description
                                                 ? 'truncate text-sm font-semibold text-ink'
-                                                : 'text-xs font-semibold tracking-wide text-steel uppercase'
+                                                : 'text-xs font-medium text-steel'
                                         }>
                                         {item.label}
                                     </div>
@@ -181,7 +181,7 @@ export function DropdownMenu({
                                     onSelect(item.key);
                                 }}
                                 className={cx(
-                                    'flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm hover:bg-ink/5 max-md:py-3',
+                                    'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-ink/5 max-md:py-3',
                                     item.selected && 'bg-accent/10 font-medium text-accent',
                                 )}>
                                 {item.icon}
@@ -245,7 +245,7 @@ export function ToastViewport() {
                 <div
                     key={toast.id}
                     role={toast.kind === 'error' ? 'alert' : 'status'}
-                    className="flex items-start gap-3 rounded-lg border border-line bg-surface p-3 shadow-overlay">
+                    className="flex animate-pop items-start gap-3 rounded-xl border border-line bg-surface p-3 shadow-overlay">
                     {toast.kind === 'loading' ? (
                         <Spinner className="mt-0.5 text-accent" />
                     ) : toast.kind === 'info' ? (

@@ -1,3 +1,4 @@
+import { DetailFields } from './detail-shared';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useInvalidate, useList, useUpdate } from '../ui/resources';
 import { Select, Field } from '../ui/form-kit';
@@ -59,7 +60,6 @@ import { ArchiveButton } from './archive-button';
 import { SaveFooter, TextField } from './form-fields';
 import {
     Editor,
-    SettingsDetailFields,
     rowKeyOf,
     useResourceMutations,
     type ResourceConfig,
@@ -647,7 +647,7 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
             />
             <DetailSections>
                 <DetailSection title="Details">
-                    <SettingsDetailFields
+                    <DetailFields
                         fields={[
                             ...(selectedInventoryType.Archived
                                 ? [

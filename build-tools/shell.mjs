@@ -4,7 +4,7 @@
 // identical by hand.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -12,6 +12,13 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const distDir = path.join(root, 'frontend/dist');
 
 const TITLE = 'Setu';
+
+/** The app's web fonts by URL path, for the local servers (vercel.mjs copies the folder). */
+export const FONT_FILES = new Map(
+    readdirSync(path.join(root, 'frontend/fonts'))
+        .filter((name) => name.endsWith('.woff2'))
+        .map((name) => [`/fonts/${name}`, path.join(root, 'frontend/fonts', name)]),
+);
 
 /**
  * The dev tab icon, inlined as a data URI. Dev serves a top-level document,

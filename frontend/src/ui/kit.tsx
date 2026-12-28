@@ -31,7 +31,7 @@ export function Spinner({ className }: { className?: string }) {
 type ButtonType = 'primary' | 'default' | 'text' | 'link';
 
 const BUTTON_BASE =
-    'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border font-medium transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
+    'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border font-medium transition-[color,background-color,border-color,scale] select-none not-aria-disabled:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 
 const BUTTON_TYPES: Record<ButtonType, { normal: string; danger: string }> = {
     primary: {
@@ -39,16 +39,16 @@ const BUTTON_TYPES: Record<ButtonType, { normal: string; danger: string }> = {
         danger: 'border-error bg-error text-white hover:border-error-hover hover:bg-error-hover',
     },
     default: {
-        normal: 'border-line-strong bg-surface text-ink hover:border-accent hover:text-accent',
+        normal: 'border-line-strong bg-surface text-ink shadow-card hover:bg-tag-neutral',
         danger: 'border-error-border bg-surface text-error-text hover:border-error hover:bg-error-bg',
     },
     text: {
-        normal: 'border-transparent bg-transparent text-ink hover:bg-ink/5',
+        normal: 'border-transparent bg-transparent text-ink hover:bg-ink/8',
         danger: 'border-transparent bg-transparent text-error-text hover:bg-error-bg',
     },
     link: {
-        normal: 'border-transparent bg-transparent px-0 text-link hover:underline',
-        danger: 'border-transparent bg-transparent px-0 text-error-text hover:underline',
+        normal: 'border-transparent bg-transparent text-link hover:underline',
+        danger: 'border-transparent bg-transparent text-error-text hover:underline',
     },
 };
 
@@ -56,11 +56,10 @@ const BUTTON_TYPES: Record<ButtonType, { normal: string; danger: string }> = {
 // cancel...) reads like the status it leads to.
 export type ButtonTone = 'green' | 'red' | 'blue' | 'default';
 const BUTTON_TONES: Record<ButtonTone, string> = {
-    green: 'border-tag-green-text/30 bg-tag-green text-tag-green-text hover:border-tag-green-text hover:bg-tag-green-hover',
-    red: 'border-error/30 bg-error-bg text-error-text hover:border-error hover:bg-error-bg-hover',
-    blue: 'border-tag-blue-text/30 bg-tag-blue text-tag-blue-text hover:border-tag-blue-text hover:bg-tag-blue-hover',
-    default:
-        'border-charcoal/20 bg-tag-neutral text-charcoal hover:border-charcoal hover:bg-tag-neutral-hover',
+    green: 'border-transparent bg-tag-green text-tag-green-text hover:bg-tag-green-hover',
+    red: 'border-transparent bg-error-bg text-error-text hover:bg-error-bg-hover',
+    blue: 'border-transparent bg-tag-blue text-tag-blue-text hover:bg-tag-blue-hover',
+    default: 'border-transparent bg-tag-neutral text-charcoal hover:bg-tag-neutral-hover',
 };
 
 // A text button for a positive action (mark returned): green icon, green wash on
@@ -70,17 +69,21 @@ const TEXT_SUCCESS = 'border-transparent bg-transparent text-tag-green-text hove
 // Icon-only primary buttons (search, add, delete) are tinted instead of solid so
 // a row of them stays light; buttons with a text label keep the solid fill.
 const SOFT_PRIMARY = {
-    normal: 'border-accent/30 bg-accent/10 text-accent hover:border-accent hover:bg-accent/20',
-    danger: 'border-error/30 bg-error/10 text-error hover:border-error hover:bg-error/20',
+    normal: 'border-transparent bg-accent/10 text-accent hover:bg-accent/20',
+    danger: 'border-transparent bg-error-bg text-error-text hover:bg-error-bg-hover',
 };
 
-// Desktop controls are 32px; touch controls are 44px (see the Notion tokens).
+// Desktop controls are 36px, like the inputs beside them; touch controls are 44px.
 // `small` stays compact on every viewport.
 const BUTTON_SIZES = {
-    middle: 'h-8 px-3.5 text-sm max-md:h-11 max-md:px-4 max-md:text-base',
+    middle: 'h-9 text-sm max-md:h-11 max-md:text-base',
     // Small stays compact but never below a comfortable touch target on mobile.
-    small: 'h-7 px-2.5 text-[13px] max-md:min-h-10 max-md:min-w-10',
+    small: 'h-7 text-[13px] max-md:min-h-10 max-md:min-w-10',
 } as const;
+
+// Kept apart from the sizes: icon-only and link buttons have no side padding, and
+// two padding utilities on one element do not override each other by order.
+const BUTTON_PADDING = { middle: 'px-3.5 max-md:px-4', small: 'px-2.5' } as const;
 
 export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & {
     type?: ButtonType;
@@ -120,6 +123,7 @@ export function Button({
     const classes = cx(
         BUTTON_BASE,
         BUTTON_SIZES[size],
+        iconOnly || type === 'link' ? 'px-0' : BUTTON_PADDING[size],
         tone
             ? BUTTON_TONES[tone]
             : success && type === 'text'
@@ -127,9 +131,11 @@ export function Button({
               : type === 'primary' && iconOnly
                 ? SOFT_PRIMARY[danger ? 'danger' : 'normal']
                 : BUTTON_TYPES[type][danger ? 'danger' : 'normal'],
-        // The buttons have wide padding, so the glyph is larger than the 1em default
-        // rather than the button growing.
-        iconOnly && 'aspect-square px-0 [&>svg]:size-5',
+        // A square button with a glyph a little larger than the 1em default.
+        iconOnly &&
+            (size === 'small'
+                ? 'aspect-square [&>svg]:size-4'
+                : 'aspect-square [&>svg]:size-[1.125rem]'),
         block && 'w-full',
         className,
     );
@@ -189,7 +195,7 @@ export function SegmentedControl<T extends string>({
             role="group"
             aria-label={rest['aria-label']}
             className={cx(
-                'inline-flex shrink-0 gap-0.5 rounded-lg border border-line-strong bg-tag-neutral p-0.5',
+                'inline-flex shrink-0 gap-0.5 rounded-lg bg-tag-neutral p-0.5',
                 className,
             )}>
             {options.map((option) => {
@@ -201,10 +207,10 @@ export function SegmentedControl<T extends string>({
                         aria-pressed={selected}
                         onClick={() => !selected && onChange(option.value)}
                         className={cx(
-                            'inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent max-md:h-10 max-md:px-4',
+                            'inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent max-md:h-10 max-md:px-4',
                             selected
-                                ? 'bg-surface text-accent shadow-sm'
-                                : 'text-ink hover:text-accent',
+                                ? 'bg-surface text-ink shadow-sm'
+                                : 'text-steel hover:text-ink',
                         )}>
                         {option.icon}
                         {option.label}
@@ -250,7 +256,7 @@ export function Tag({
     return (
         <span
             className={cx(
-                'inline-flex shrink-0 items-center rounded-md px-2 text-[13px] leading-5 font-semibold whitespace-nowrap',
+                'inline-flex shrink-0 items-center rounded-full px-2.5 text-xs leading-5 font-medium whitespace-nowrap',
                 TAG_COLORS[color as TagColor] ?? TAG_COLORS.default,
                 className,
             )}
@@ -323,17 +329,17 @@ function Paragraph({
     className?: string;
     children?: ReactNode;
 }) {
-    return <p className={cx('mb-3', type && TEXT_TYPES[type], className)}>{children}</p>;
+    return <p className={cx('mb-3 text-sm', type && TEXT_TYPES[type], className)}>{children}</p>;
 }
 
 // Notion's heading scale, trimmed for an app UI. Margins are left to the
 // caller's layout (flex gaps) rather than baked in.
 const TITLE_LEVELS = {
     1: 'text-4xl leading-tight font-semibold tracking-tight',
-    2: 'text-3xl leading-tight font-semibold tracking-tight max-md:text-2xl',
-    3: 'text-xl leading-snug font-semibold',
-    4: 'text-lg leading-snug font-semibold',
-    5: 'text-base leading-snug font-semibold',
+    2: 'text-2xl leading-tight font-semibold tracking-tight max-md:text-xl',
+    3: 'text-lg leading-snug font-semibold tracking-tight',
+    4: 'text-base leading-snug font-semibold',
+    5: 'text-[15px] leading-snug font-semibold',
 } as const;
 
 function Title({
@@ -404,14 +410,18 @@ export function Card({
     children?: ReactNode;
 }) {
     return (
-        <div className={cx('card rounded-xl border border-line bg-surface', className)}>
+        <div className={cx('card rounded-xl border border-line bg-surface shadow-card', className)}>
             {(title || extra) && (
-                <div className="card-head flex min-h-14 items-center justify-between gap-3 border-b border-line px-6 text-base font-semibold">
+                <div className="card-head flex min-h-14 items-center justify-between gap-3 px-5 text-[15px] font-semibold max-md:px-4">
                     <div className="min-w-0 flex-1 truncate">{title}</div>
                     {extra && <div className="shrink-0 text-sm font-normal">{extra}</div>}
                 </div>
             )}
-            <div className="card-body p-6">
+            <div
+                className={cx(
+                    'card-body px-5 pb-5 max-md:px-4 max-md:pb-4',
+                    title || extra ? 'pt-1' : 'pt-5 max-md:pt-4',
+                )}>
                 {loading ? (
                     <div className="grid animate-pulse gap-3" aria-label="Loading">
                         <div className="h-3 w-3/4 rounded bg-line" />
@@ -687,7 +697,7 @@ export function Table<T extends object>({
                             <th
                                 key={column.key ?? column.dataIndex ?? index}
                                 className={cx(
-                                    'sticky top-0 z-1 border-b border-line bg-paper px-4 py-3 font-semibold whitespace-nowrap max-md:px-2',
+                                    'sticky top-0 z-1 border-b border-line bg-surface px-3 py-2 text-[13px] font-medium whitespace-nowrap text-steel max-md:px-2',
                                     align[column.align ?? 'left'],
                                     column.className,
                                 )}>
@@ -703,7 +713,9 @@ export function Table<T extends object>({
                         </tr>
                     )}
                     {dataSource.map((row, rowIndex) => (
-                        <tr key={keyOf(row)} className="hover:bg-ink/5">
+                        <tr
+                            key={keyOf(row)}
+                            className="transition-colors last:*:border-b-0 hover:bg-ink/3">
                             {columns.map((column, index) => {
                                 const value = column.dataIndex
                                     ? (row as Record<string, unknown>)[column.dataIndex]
@@ -712,7 +724,7 @@ export function Table<T extends object>({
                                     <td
                                         key={column.key ?? column.dataIndex ?? index}
                                         className={cx(
-                                            'border-b border-line px-4 py-3 align-middle max-md:px-2',
+                                            'border-b border-line px-3 py-2.5 align-middle max-md:px-2',
                                             align[column.align ?? 'left'],
                                             column.className,
                                         )}>

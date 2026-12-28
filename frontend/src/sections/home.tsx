@@ -41,9 +41,9 @@ function sectionTitle(title: string, count: number) {
 function sectionAction(title: string, onClick: () => void) {
     return (
         <Button
-            type="primary"
+            type="text"
             size="small"
-            icon={<Icon name="plus" />}
+            icon={<Icon name="chevronRight" />}
             onClick={onClick}
             aria-label={`Open ${title}`}
             title={`Open ${title}`}
@@ -105,11 +105,11 @@ function HomeLinkList<T>({
 }) {
     if (!items.length) return <EmptyState />;
     return items.map((item) => (
-        <div key={getKey(item)} className="border-b border-line last:border-b-0">
+        <div key={getKey(item)} className="-mx-2">
             <Button
                 type="text"
                 block
-                className="home-list-button h-auto! px-0! py-[0.65rem]! text-left"
+                className="home-list-button h-auto! px-2! py-2! text-left"
                 href={getHref(item)}
                 onClick={(event) => {
                     if (!isPlainLeftClick(event)) return;
@@ -150,7 +150,7 @@ function ShiftList({
 }) {
     if (!shifts.length) return <EmptyState>No shifts.</EmptyState>;
     return (
-        <div>
+        <div className="mt-1">
             {shifts.map((shift) => {
                 const tone = toneProps(
                     shiftColors.get(shift.ShiftTypeId),
@@ -161,11 +161,11 @@ function ShiftList({
                     .filter(Boolean)
                     .join(' – ');
                 return (
-                    <div key={shift.Id} className="border-b border-line last:border-b-0">
+                    <div key={shift.Id} className="-mx-2">
                         <Button
                             type="text"
                             block
-                            className="home-list-button h-auto! px-0! py-[0.65rem]! text-left"
+                            className="home-list-button h-auto! px-2! py-2! text-left"
                             onClick={onOpen}>
                             <div className="home-list-row">
                                 <Tag className={tone.className} style={tone.style}>
@@ -336,11 +336,11 @@ function HomeCards({ dashboard }: { dashboard: DashboardPayload }) {
                   <Card
                       key="ongoing-inventory"
                       title={sectionTitle(
-                          'Ongoing Inventory Requests',
+                          'Ongoing inventory requests',
                           dashboard.ongoingInventoryCount,
                       )}
                       className="home-scroll-card"
-                      extra={sectionAction('Ongoing Inventory Requests', () =>
+                      extra={sectionAction('Ongoing inventory requests', () =>
                           navigate(inventoryPath),
                       )}>
                       <HomeRequestList

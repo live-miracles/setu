@@ -79,6 +79,8 @@ export function DetailBackButton({ label, onClick }: { label: string; onClick: (
         <Button
             // Closing the side pane is a quiet action; going back stays a bordered button.
             type={wide ? 'text' : 'default'}
+            // In the pane it sits in the corner, clear of the wrapping actions.
+            className={wide ? 'absolute top-0 right-0' : undefined}
             icon={<Icon name={wide ? 'close' : 'arrowLeft'} />}
             onClick={onClick}
             aria-label={wide ? `Close ${label.toLowerCase()}` : `Back to ${label.toLowerCase()}`}

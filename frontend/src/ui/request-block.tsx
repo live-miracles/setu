@@ -34,7 +34,7 @@ export function RequestBlock({ kind, row, href, selected, onClick }: RequestBloc
     const overdue = !program && isRequestOverdue(row as InventoryRequestDTO);
     return (
         <BlockCard className="request-block" href={href} selected={selected} onClick={onClick}>
-            <Space direction="vertical" size={2} className="request-block-content">
+            <Space direction="vertical" size={4} className="request-block-content">
                 <div className="request-block-heading">
                     {/* One unbreakable line: the id and dates are never split; if
                         the card is ever too narrow the line is cut with an
@@ -53,7 +53,7 @@ export function RequestBlock({ kind, row, href, selected, onClick }: RequestBloc
                         {statusLabel(row.Status)}
                     </Tag>
                 </div>
-                <Typography.Text strong>
+                <Typography.Text strong className="text-[15px]">
                     {program
                         ? `${(row as ProgramRequestDTO).Language} · ${(row as ProgramRequestDTO).Type} · ${(row as ProgramRequestDTO).Name}`
                         : (row as InventoryRequestDTO).Name || 'Unnamed request'}
@@ -70,7 +70,7 @@ export function RequestBlock({ kind, row, href, selected, onClick }: RequestBloc
                         ...(program && (row as ProgramRequestDTO).placeName
                             ? [(row as ProgramRequestDTO).placeName]
                             : []),
-                    ].join(' | ')}
+                    ].join(' · ')}
                 </Typography.Text>
             </Space>
         </BlockCard>

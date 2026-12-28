@@ -120,13 +120,13 @@ const adminNavKeys = new Set(['users', 'departments', 'blocks', 'home-content', 
 const configNavKeys = new Set(['users', 'departments', 'home-content', 'trash']);
 
 const NAV_TAB =
-    'inline-flex cursor-pointer items-center gap-2 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
+    'inline-flex h-9 cursor-pointer items-center gap-2 self-center rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
 const navTabClass = (selected: boolean) =>
     cx(
         NAV_TAB,
         selected
-            ? 'border-accent text-accent'
-            : 'border-transparent bg-transparent text-ink hover:text-accent',
+            ? 'bg-accent/10 text-accent'
+            : 'bg-transparent text-steel hover:bg-ink/5 hover:text-ink',
     );
 
 const NAV_GAP_PX = 4; // Tailwind gap-1, which the nav and the measurer share.
@@ -458,7 +458,7 @@ export function Shell({ children }: { children?: ReactNode }) {
                                 aria-haspopup="menu"
                                 aria-label="Profile menu"
                                 title={me?.Name || userEmail}
-                                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full border border-accent/30 bg-accent/10 text-sm font-semibold text-accent transition-colors select-none hover:border-accent hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-md:size-11">
+                                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-accent/10 text-[13px] font-semibold text-accent transition-colors select-none hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-md:size-11">
                                 {initialsOf(me?.Name, userEmail)}
                             </button>
                         </DropdownMenu>

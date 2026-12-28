@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useCreate, useDelete, useList, useUpdate } from '../ui/resources';
 import { Modal } from '../ui/overlay-kit';
 import { Select, Field } from '../ui/form-kit';
@@ -59,23 +59,6 @@ export interface ResourceConfig {
 export const rowKeyOf = (config: ResourceConfig, row: Row): string =>
     config.rowKey ? config.rowKey(row) : String(row.Id);
 const value = (data: FormData, field: Field) => String(data.get(field.field) || '');
-
-export function SettingsDetailFields({
-    fields,
-}: {
-    fields: Array<[label: string, value: ReactNode]>;
-}) {
-    return (
-        <div className="grid gap-4 sm:grid-cols-2">
-            {fields.map(([label, fieldValue]) => (
-                <div key={label} className="flex min-w-0 items-baseline gap-2">
-                    <dt className="shrink-0 text-xs font-semibold text-steel">{label}</dt>
-                    <dd className="min-w-0 break-words text-sm">{fieldValue}</dd>
-                </div>
-            ))}
-        </div>
-    );
-}
 
 // Create/update/delete for one settings resource, with the saving badge. The
 // resource hooks refetch what a save can change (see DEPENDENT_QUERIES in
