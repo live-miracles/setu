@@ -83,6 +83,66 @@ test('demo reads return the fields the app expects', () => {
     assert.deepEqual(typeErrors(answers), []);
 });
 
+test('a demo request can be created, filled in and returned like any other', () => {
+    const shared = {
+        userId: data.me.Email,
+        departmentId: data.departments[0].Id,
+        leadEmail: data.me.Email,
+    };
+    const program = {
+        ...shared,
+        name: 'New program',
+        language: 'English',
+        type: 'Workshop',
+        placeId: '',
+        sessions: [],
+    };
+    const inventory = {
+        ...shared,
+        name: 'New shoot',
+        startDate: '2030-01-01',
+        endDate: '2030-01-02',
+        items: [],
+        imageId: '',
+    };
+    const newProgram = writes.createProgramRequest(program);
+    const newInventory = writes.createInventoryRequest(inventory);
+    assert.equal(newProgram.Status, 'draft');
+    assert.deepEqual(typeErrors([['createProgramRequest', newProgram]]), []);
+    assert.deepEqual(typeErrors([['createInventoryRequest', newInventory]]), []);
+
+    const filledProgram = writes.updateProgramRequest(newProgram.Id, {
+        ...program,
+        placeId: data.places[0].Id,
+        sessions: [
+            {
+                name: '',
+                type: 'Main session',
+                startDateTime: '2030-01-01T13:00:00.000Z',
+                endDateTime: '2030-01-01T14:00:00.000Z',
+            },
+        ],
+    });
+    const [type] = data.inventoryTypes;
+    const filledInventory = writes.updateInventoryRequest(newInventory.Id, {
+        ...inventory,
+        items: [{ inventoryTypeId: type.Id, quantity: 2, labelIds: [type.labels[0].Id] }],
+    });
+    assert.equal(reads.getProgramRequest(newProgram.Id), filledProgram);
+    assert.equal(filledProgram.placeName, data.places[0].Name);
+    assert.equal(filledProgram.sessionStart, '2030-01-01T13:00:00.000Z');
+    assert.equal(filledInventory.items[0].labels.length, 1);
+    assert.deepEqual(typeErrors([['updateProgramRequest', filledProgram]]), []);
+    assert.deepEqual(typeErrors([['updateInventoryRequest', filledInventory]]), []);
+
+    // Issuing takes the equipment out of stock; closing puts it back.
+    const stock = type.availableQuantity;
+    writes.performInventoryRequestAction(newInventory.Id, 'issue', '');
+    assert.equal(type.availableQuantity, stock - 2);
+    writes.performInventoryRequestAction(newInventory.Id, 'close', '');
+    assert.equal(type.availableQuantity, stock);
+});
+
 test('demo workflow actions, comments and view settings return valid results', () => {
     const answers = [
         ['addComment', writes.addComment(data.programRequests[0].Id, 'Hello')],

@@ -9,8 +9,9 @@ fails, see [Troubleshooting](troubleshooting.md).
 To look around the app first, run the demo. It serves the real frontend, signed in as
 a fictional administrator, with invented people, programs, inventory and rosters
 instead of a Supabase project. It needs no credentials and touches no real data.
-Approving, rejecting and commenting on requests work and are kept in memory until
-you stop the server; every other change fails.
+Creating requests, adding their sessions or equipment, approving, rejecting and
+commenting work and are kept in memory until you stop the server; every other
+change fails.
 
 ```bash
 npm install
@@ -21,7 +22,7 @@ The data lives in `build-tools/demo-data.mjs`, with dates relative to today, and
 `build-tools/demo-api.mjs` answers the app from it (`npm test` checks that the answers
 match the real API).
 
-The README walkthrough GIF comes from the same demo: `npm run demo:gif` re-records it.
+The two README walkthrough GIFs come from the same demo: `npm run demo:gif` re-records them.
 It needs ffmpeg and Chrome (set `CHROME_PATH` if Chrome isn't in a standard location).
 
 ## Requirements
@@ -176,7 +177,7 @@ The database roles are `admin`, `approver`, `viewer`, and `user`:
 ```bash
 npm run dev             # Start the local frontend
 npm run demo            # Run the app on fictional data, no Supabase needed
-npm run demo:gif        # Re-record the README walkthrough GIF (needs Chrome, ffmpeg)
+npm run demo:gif        # Re-record the README walkthrough GIFs (needs Chrome, ffmpeg)
 npm test                # Run the tests (migrations run against an in-memory Postgres)
 npm run typecheck       # Type-check backend and frontend
 npm run format:check    # Check formatting

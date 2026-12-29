@@ -1,11 +1,12 @@
 // Demo server: the real frontend, signed in as a fictional administrator and
 // backed by the invented data in demo-data.mjs instead of Supabase. It exists
 // for screenshots and demos (npm run demo) — nothing here touches a real
-// project or needs credentials. Request approvals and comments work in memory;
-// every other change fails.
+// project or needs credentials. New requests, their sessions and equipment,
+// approvals and comments work in memory; every other change fails.
 //
-// One origin plays three parts: it serves the app, answers the Edge Function
-// endpoint the app calls (/functions/v1/api/<operation>), and hands the app a
+// One origin plays these parts: it serves the app, answers the Edge Function
+// endpoint the app calls (/functions/v1/api/<operation>), serves the equipment
+// pictures where the app looks for uploaded images, and hands the app a
 // pre-made session through localStorage so no sign-in is needed.
 import { createServer } from 'node:http';
 import { readFileSync, mkdtempSync } from 'node:fs';
@@ -14,6 +15,7 @@ import path from 'node:path';
 import * as esbuild from 'esbuild';
 import { compileCss, esbuildOptions, FONT_FILES, renderShell, devFaviconTag } from './shell.mjs';
 import { handleOperation } from './demo-api.mjs';
+import { demoArt } from './demo-art.mjs';
 import * as data from './demo-data.mjs';
 
 const PORT = Number(process.env.PORT) || 47195;
@@ -86,6 +88,14 @@ const server = createServer((req, res) => {
             res.writeHead(status, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify(body));
         });
+        return;
+    }
+    const picture = /^\/storage\/v1\/object\/public\/[\w-]+\/demo\/([\w-]+)\.svg$/.exec(
+        pathname,
+    )?.[1];
+    if (picture && demoArt[picture]) {
+        res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+        res.end(demoArt[picture]);
         return;
     }
     if (FONT_FILES.has(pathname)) {

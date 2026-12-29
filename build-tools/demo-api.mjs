@@ -135,9 +135,10 @@ export const reads = {
     }),
 };
 
-// The only writes the demo accepts: workflow actions (approve, reject, ...),
+// The only writes the demo accepts: new requests and their edits (which is how
+// sessions and equipment are added), workflow actions (approve, issue, ...),
 // comments and the hidden views. They change the in-memory data, so a demo can
-// approve a request and show the new status; everything resets when the server
+// take a request from empty to approved; everything resets when the server
 // restarts.
 const ACTION_STATUS = {
     submit: 'submitted',
@@ -173,6 +174,7 @@ function performAction(rows) {
         if (!request || !status) return undefined;
         const from = request.Status;
         request.Status = status;
+        adjustStock(request, from, status);
         addComment(request, note || `Status changed to ${status}.`, {
             Kind: 'status',
             Data: { from, to: status, action, note: note || null },
@@ -181,7 +183,107 @@ function performAction(rows) {
     };
 }
 
+// Issued equipment is out of stock until the request is closed or cancelled.
+function adjustStock(request, from, to) {
+    const taken = Number(to === 'issued') - Number(from === 'issued');
+    if (!taken) return;
+    for (const item of request.items ?? []) {
+        const type = data.inventoryTypes.find((t) => t.Id === item.InventoryTypeId);
+        if (type) {
+            type.availableQuantity = Math.max(0, type.availableQuantity - taken * item.Quantity);
+        }
+    }
+}
+
+const nameOf = (rows, id) => rows.find((row) => row.Id === id)?.Name ?? '';
+
+// The fields both kinds of request take from the app's form.
+function requestFields(input) {
+    return {
+        Name: input.name,
+        UserId: input.userId,
+        userName: data.users.find((u) => u.Email === input.userId)?.Name ?? input.userId,
+        DepartmentId: input.departmentId,
+        departmentName: nameOf(data.departments, input.departmentId),
+        LeadEmail: input.leadEmail,
+    };
+}
+
+function inventoryFields(input) {
+    return {
+        ...requestFields(input),
+        StartDate: input.startDate,
+        EndDate: input.endDate,
+        items: input.items.map((item) => {
+            const type = data.inventoryTypes.find((t) => t.Id === item.inventoryTypeId);
+            return {
+                InventoryTypeId: item.inventoryTypeId,
+                Quantity: item.quantity,
+                Condition: item.condition ?? '',
+                itemName: type ? `${type.Brand} ${type.Name}` : '',
+                labels: (type?.labels ?? []).filter((l) => item.labelIds?.includes(l.Id)),
+            };
+        }),
+    };
+}
+
+function programFields(input) {
+    const sessions = input.sessions.map((session) => ({
+        Name: session.name,
+        Type: session.type,
+        StartDateTime: session.startDateTime,
+        EndDateTime: session.endDateTime,
+    }));
+    return {
+        ...requestFields(input),
+        Language: input.language,
+        Type: input.type,
+        PlaceId: input.placeId,
+        placeName: nameOf(data.places, input.placeId),
+        sessions,
+        sessionStart: sessions.map((s) => s.StartDateTime).sort()[0] ?? '',
+        sessionEnd:
+            sessions
+                .map((s) => s.EndDateTime)
+                .sort()
+                .at(-1) ?? '',
+    };
+}
+
+function createRequest(rows, idPrefix, fields) {
+    const number = Math.max(0, ...rows.map((r) => r.DisplayId)) + 1;
+    const request = {
+        Id: `${idPrefix}-${number}`,
+        DisplayId: number,
+        Status: 'draft',
+        participants: [],
+        comments: [],
+        ...fields,
+    };
+    rows.push(request);
+    return request;
+}
+
+function updateRequest(rows, id, fields) {
+    const request = rows.find((r) => r.Id === id);
+    return request && Object.assign(request, fields);
+}
+
 export const writes = {
+    createInventoryRequest: (input) =>
+        createRequest(data.inventoryRequests, 'ir', {
+            ...inventoryFields(input),
+            ImageId: input.imageId,
+        }),
+    updateInventoryRequest: (id, input) =>
+        updateRequest(data.inventoryRequests, id, {
+            ...inventoryFields(input),
+            ...(input.imageId === undefined ? {} : { ImageId: input.imageId }),
+        }),
+    createProgramRequest: (input) =>
+        createRequest(data.programRequests, 'pr', programFields(input)),
+    updateProgramRequest: (id, input) =>
+        updateRequest(data.programRequests, id, programFields(input)),
     performProgramRequestAction: performAction(data.programRequests),
     performInventoryRequestAction: performAction(data.inventoryRequests),
     updateHomeContent: (input) => {
@@ -209,6 +311,6 @@ export function handleOperation(name, args) {
     }
     return {
         status: 403,
-        body: { error: 'This is a demo: only approvals and comments can be changed.' },
+        body: { error: 'This is a demo: only requests and comments can be changed.' },
     };
 }

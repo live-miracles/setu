@@ -89,6 +89,20 @@ const typeSeed = [
     ['Pico', 'Teleprompter', 'TP-17', 'ip-room', '17 inch with hood.', 2],
 ];
 
+// One drawing per entry above, in the same order (demo-art.mjs).
+const pictures = [
+    'camera',
+    'lens-kit',
+    'led-panel',
+    'softbox',
+    'lapel-mic',
+    'shotgun-mic',
+    'tripod',
+    'slider',
+    'sdi-cable',
+    'teleprompter',
+];
+
 export const inventoryTypes = typeSeed.map(
     ([Brand, Name, Model, LocationId, Description, TotalQuantity], i) => {
         const Id = `it-${i + 1}`;
@@ -112,7 +126,7 @@ export const inventoryTypes = typeSeed.map(
             LocationId,
             Description,
             Requestable: true,
-            ImageId: '',
+            ImageId: `demo/${pictures[i]}.svg`,
             TotalQuantity,
             availableQuantity: Math.max(0, TotalQuantity - (i % 3)),
             labels,
