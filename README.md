@@ -13,21 +13,13 @@ _Setu (सेतु, "bridge"): the people who request, approve and run a studio
 
 It is also a compact, working reference for a **React + Supabase + Vercel** app with Google sign-in, role-based access, Postgres Row Level Security, Edge Functions, and an in-repo UI kit instead of a component library.
 
-## Screenshots
+## Demo
 
 <p align="center">
   <img src="docs/images/demo.gif" alt="Walkthrough: open a submitted program request, approve it, see it appear on the calendar, then browse the roster and an inventory request" width="760" />
 </p>
 
-<p align="center">
-  <img src="docs/images/program-detail.png" alt="A program request with details, sessions, approval actions and activity comments" width="760" />
-</p>
-
-<p align="center">
-  <img src="docs/images/roster.png" alt="The roster: shifts per person per day in soft colours" width="760" />
-</p>
-
-The GIF and screenshots use made-up data from the built-in demo, not a real organisation.
+The GIF uses made-up data from the built-in demo, not a real organisation.
 Run it yourself with `npm run demo`; see [Try it without Supabase](docs/getting-started.md#try-it-without-supabase).
 
 ## Features

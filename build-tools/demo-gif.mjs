@@ -163,6 +163,14 @@ async function storyboard(d) {
     await d.click(byText('a', 'Calendar'), 900);
     // The deepest element holding the program's name is its calendar block.
     const block = `[...document.querySelectorAll('div, td')].filter((e) => e.textContent.includes('Spanish storytelling hour')).at(-1)`;
+    // Demo dates are relative to today: near a month's end the program is in the next one.
+    await until(
+        () => d.evaluate(`!!document.querySelector('.calendar-table')`),
+        'the calendar to load',
+    );
+    if (!(await d.evaluate(`!!${block}`))) {
+        await d.click(`document.querySelector('[aria-label="Next month"]')`, 1200);
+    }
     await d.evaluate(`${block}.scrollIntoView({ behavior: 'smooth', block: 'center' })`);
     await d.sleep(1000);
     await d.moveTo(block);

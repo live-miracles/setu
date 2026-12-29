@@ -21,10 +21,8 @@ The data lives in `build-tools/demo-data.mjs`, with dates relative to today, and
 `build-tools/demo-api.mjs` answers the app from it (`npm test` checks that the answers
 match the real API).
 
-The README screenshots come from the same demo: `npm run screenshots` regenerates the
-stills in `docs/images/`, and `npm run demo:gif` re-records the walkthrough GIF. Both
-need Chrome (set `CHROME_PATH` if it isn't in a standard location); the GIF also
-needs ffmpeg.
+The README walkthrough GIF comes from the same demo: `npm run demo:gif` re-records it.
+It needs ffmpeg and Chrome (set `CHROME_PATH` if Chrome isn't in a standard location).
 
 ## Requirements
 
@@ -178,7 +176,6 @@ The database roles are `admin`, `approver`, `viewer`, and `user`:
 ```bash
 npm run dev             # Start the local frontend
 npm run demo            # Run the app on fictional data, no Supabase needed
-npm run screenshots     # Regenerate the README stills from the demo (needs Chrome)
 npm run demo:gif        # Re-record the README walkthrough GIF (needs Chrome, ffmpeg)
 npm test                # Run the tests (migrations run against an in-memory Postgres)
 npm run typecheck       # Type-check backend and frontend
