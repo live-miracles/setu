@@ -28,6 +28,9 @@ export function findInventoryTypeByQrValue(
     return parseInventoryQrValue(types, decodedValue)?.type || null;
 }
 
+// What a scanned code does to the lines. A new type starts a line of one. After
+// that the quantity is what the person asked for: scanning never counts up, it
+// only attaches the unit, and the quantity follows when the units outnumber it.
 export function addScannedInventoryItem(
     items: InventoryItemDTO[],
     inventoryTypeId: string,
@@ -46,31 +49,8 @@ export function addScannedInventoryItem(
             },
         ];
     }
-    return items.map((item, index) =>
-        index === existingIndex
-            ? {
-                  ...item,
-                  Quantity: item.Quantity + 1,
-                  labels: labelId
-                      ? Array.from(new Set([...(item.labels || []), labelId]))
-                      : item.labels || [],
-              }
-            : { ...item },
-    );
-}
-
-export function addScannedInventoryItemForIssue(
-    items: InventoryItemDTO[],
-    inventoryTypeId: string,
-    labelId?: string | null,
-): InventoryItemDTO[] {
-    const existingIndex = items.findIndex((item) => item.InventoryTypeId === inventoryTypeId);
-    if (existingIndex === -1) {
-        return addScannedInventoryItem(items, inventoryTypeId, labelId);
-    }
-    if (!labelId) return items.map((item) => ({ ...item, labels: item.labels || [] }));
     return items.map((item, index) => {
-        if (index !== existingIndex) return { ...item };
+        if (index !== existingIndex || !labelId) return { ...item, labels: item.labels || [] };
         const labels = Array.from(new Set([...(item.labels || []), labelId]));
         return { ...item, Quantity: Math.max(item.Quantity, labels.length), labels };
     });

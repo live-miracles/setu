@@ -63,6 +63,7 @@ const inventoryKind: RequestDetailKind<InventoryRequestDTO, InventoryFormValues>
     noun: 'request',
     deleteSubject: 'inventory request',
     numberPrefix: 'REQ',
+    contents: 'equipment',
     perform: (id, action) =>
         api.performInventoryRequestAction(id, action as InventoryRequestAction, ''),
     saveParticipants: (id, participants) =>
@@ -158,15 +159,22 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
     // A scan's modal is already closed when this runs, so a refusal or a failed
     // save is reported as an alert rather than inside the modal.
     const scan = async (decodedValue: string, mode: 'request' | 'issue'): Promise<boolean> => {
-        const refused: { reason?: 'not-found' | 'duplicate-label' } = {};
+        const refused: { reason?: 'not-found' | 'duplicate-label' | 'already-listed' } = {};
         const saved = await persistItems((current) => {
-            const result = scanIntoItems(inventoryTypes, current, decodedValue, mode);
+            const result = scanIntoItems(inventoryTypes, current, decodedValue);
             if (result.ok) return result.items;
             refused.reason = result.reason;
             return null;
         }, true);
         if (!saved && !refused.reason) return false;
         if (!refused.reason) return true;
+        if (refused.reason === 'already-listed') {
+            showErrorAlert(
+                new Error('To ask for more than one, edit its quantity or scan the unit codes.'),
+                'Already on this request',
+            );
+            return false;
+        }
         showErrorAlert(
             new Error(
                 refused.reason === 'duplicate-label'
@@ -274,7 +282,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                     return true;
                 }
                 if (submitBlockedByNoItems(action, items)) {
-                    showErrorAlert(new Error(submitNeedsItemsMessage), 'Add an item first');
+                    showErrorAlert(new Error(submitNeedsItemsMessage), 'Add equipment first');
                     return true;
                 }
                 if (action === 'close' && closeBlockedByMissingCondition(request.Status, items)) {
@@ -441,9 +449,9 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                         <Modal title="Scan unit QR code" close={() => setIssueScanOpen(false)}>
                             <div className="grid gap-3">
                                 <Typography.Text type="secondary">
-                                    A unit's QR code adds that unit without increasing the requested
-                                    count; an equipment QR code only adds the equipment if it is
-                                    missing.
+                                    A unit's QR code adds that unit; an equipment QR code adds the
+                                    equipment if it is missing. The quantity only goes up when there
+                                    are more units than it.
                                 </Typography.Text>
                                 <QrScanner onScan={scanIssueItem} manualEntry />
                                 {(issueScanError || itemError) && (
@@ -466,7 +474,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                     )}
                     {itemOpen && (
                         <Modal
-                            title={itemIndex === null ? 'Add item' : 'Edit item'}
+                            title={itemIndex === null ? 'Add equipment' : 'Edit equipment'}
                             close={() => {
                                 setItemOpen(false);
                                 setItemIndex(null);
@@ -490,17 +498,18 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                         showSearch
                                         options={selectableInventoryTypes}
                                     />
-                                    {selectedInventoryType && (
-                                        <div className="inventory-type-detail-image mt-3">
-                                            <RequestImage
-                                                imageId={selectedInventoryType.ImageId}
-                                                alt={inventoryTypeDisplayName(
-                                                    selectedInventoryType,
-                                                )}
-                                                fallback={<span>No photo</span>}
-                                            />
-                                        </div>
-                                    )}
+                                    {selectedInventoryType &&
+                                        (approver || selectedInventoryType.ImageId) && (
+                                            <div className="inventory-type-detail-image mt-3">
+                                                <RequestImage
+                                                    imageId={selectedInventoryType.ImageId}
+                                                    alt={inventoryTypeDisplayName(
+                                                        selectedInventoryType,
+                                                    )}
+                                                    fallback={<span>No photo</span>}
+                                                />
+                                            </div>
+                                        )}
                                 </Field>
                                 <TextField
                                     name="quantity"
@@ -595,6 +604,24 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                 <TableView
                     title="Requested items"
                     count={items.length}
+                    footer={
+                        editable &&
+                        request.Status === 'draft' && (
+                            <>
+                                <Button type="primary" onClick={() => editItem(null)}>
+                                    {items.length ? 'Add more equipment' : 'Add equipment'}
+                                </Button>
+                                <Button
+                                    icon={<Icon name="camera" />}
+                                    onClick={() => {
+                                        setItemError('');
+                                        setScanOpen(true);
+                                    }}>
+                                    Scan QR
+                                </Button>
+                            </>
+                        )
+                    }
                     action={
                         editable && (
                             <Space>
@@ -612,8 +639,8 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                     type="primary"
                                     icon={<Icon name="plus" />}
                                     onClick={() => editItem(null)}
-                                    aria-label="Add item"
-                                    title="Add item"
+                                    aria-label="Add equipment"
+                                    title="Add equipment"
                                 />
                             </Space>
                         )
@@ -781,57 +808,60 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                             })}
                         </div>
                     ) : (
-                        <Empty>No items added.</Empty>
+                        <Empty>No equipment added yet.</Empty>
                     )}
                 </TableView>
             </DetailSection>
-            <DetailSection
-                title="Image"
-                className="inventory-image-section"
-                action={
-                    editable && (
-                        <>
-                            <input
-                                ref={imageInputRef}
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={handleImageFileChange}
-                            />
-                            <Space>
-                                <Button
-                                    type="primary"
-                                    icon={<Icon name="camera" />}
-                                    loading={imageUploading}
-                                    onClick={() => setCameraOpen(true)}
-                                    aria-label={
-                                        imageId ? 'Replace image with camera' : 'Take photo'
-                                    }
-                                    title={imageId ? 'Replace image with camera' : 'Take photo'}
+            {/* Approvers add the photo; everyone else sees it once there is one. */}
+            {(approver || imageId) && (
+                <DetailSection
+                    title="Image"
+                    className="inventory-image-section"
+                    action={
+                        approver && (
+                            <>
+                                <input
+                                    ref={imageInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={handleImageFileChange}
                                 />
-                                <Button
-                                    type="primary"
-                                    icon={<Icon name="upload" />}
-                                    loading={imageUploading}
-                                    onClick={() => imageInputRef.current?.click()}
-                                    aria-label={imageId ? 'Replace image' : 'Add image'}
-                                    title={imageId ? 'Replace image' : 'Add image'}
-                                />
-                            </Space>
-                        </>
-                    )
-                }>
-                <div className="inventory-request-image-frame">
-                    <RequestImage
-                        imageId={imageId}
-                        alt="Inventory request"
-                        className="inventory-request-image"
-                        fallback={
-                            <Typography.Text type="secondary">No image added.</Typography.Text>
-                        }
-                    />
-                </div>
-            </DetailSection>
+                                <Space>
+                                    <Button
+                                        type="primary"
+                                        icon={<Icon name="camera" />}
+                                        loading={imageUploading}
+                                        onClick={() => setCameraOpen(true)}
+                                        aria-label={
+                                            imageId ? 'Replace image with camera' : 'Take photo'
+                                        }
+                                        title={imageId ? 'Replace image with camera' : 'Take photo'}
+                                    />
+                                    <Button
+                                        type="primary"
+                                        icon={<Icon name="upload" />}
+                                        loading={imageUploading}
+                                        onClick={() => imageInputRef.current?.click()}
+                                        aria-label={imageId ? 'Replace image' : 'Add image'}
+                                        title={imageId ? 'Replace image' : 'Add image'}
+                                    />
+                                </Space>
+                            </>
+                        )
+                    }>
+                    <div className="inventory-request-image-frame">
+                        <RequestImage
+                            imageId={imageId}
+                            alt="Inventory request"
+                            className="inventory-request-image"
+                            fallback={
+                                <Typography.Text type="secondary">No image added.</Typography.Text>
+                            }
+                        />
+                    </div>
+                </DetailSection>
+            )}
         </RequestDetailFrame>
     );
 }

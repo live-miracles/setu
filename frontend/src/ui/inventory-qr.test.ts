@@ -1,6 +1,5 @@
 import {
     addScannedInventoryItem,
-    addScannedInventoryItemForIssue,
     compareGroupKeys,
     findInventoryTypeByQrValue,
     groupInventoryLabels,
@@ -102,11 +101,10 @@ export function runInventoryQrAssertions(): void {
         'scanner should reject a label that is not configured for the type',
     );
 
-    const incremented = addScannedInventoryItem(items, 'inventory-type-uuid-1');
-    assert(incremented[0].Quantity === 3, 'scanning an existing type should increment quantity');
-    assert(incremented[0].Condition === 'returned', 'incrementing should preserve item condition');
-    assert(incremented[1].Quantity === 1, 'incrementing should preserve other items');
-
+    const again = addScannedInventoryItem(items, 'inventory-type-uuid-1');
+    assert(again[0].Quantity === 2, 'scanning a listed type should keep its quantity');
+    assert(again[0] !== items[0] && items[0].Quantity === 2, 'the original list is not changed');
+    assert(again[1].Quantity === 1, 'scanning should preserve other items');
     const added = addScannedInventoryItem(items, 'inventory-type-uuid-2');
     assert(added.length === 3, 'scanning a new type should add one item');
     assert(
@@ -117,14 +115,15 @@ export function runInventoryQrAssertions(): void {
     );
     const labeled = addScannedInventoryItem(items, 'inventory-type-uuid-1', 'label-1');
     assert(
-        labeled[0].Quantity === 3 && inventoryItemHasLabel(labeled[0], 'label-1'),
-        'request scanning should increment quantity and attach a new label',
+        labeled[0].Quantity === 2 && inventoryItemHasLabel(labeled[0], 'label-1'),
+        'a scanned unit is attached without raising the quantity',
     );
-    const issued = addScannedInventoryItemForIssue(items, 'inventory-type-uuid-1', 'label-1');
-    assert(
-        issued[0].Quantity === 2 && inventoryItemHasLabel(issued[0], 'label-1'),
-        'issue scanning should attach a label without incrementing an existing quantity',
+    const full = addScannedInventoryItem(
+        addScannedInventoryItem(labeled, 'inventory-type-uuid-1', 'label-2'),
+        'inventory-type-uuid-1',
+        'label-3',
     );
+    assert(full[0].Quantity === 3, 'the quantity follows units that outnumber it');
     assert(
         inventoryTypeQrLabel('A very long inventory type name that will not fit') ===
             'A very long inventory type name…',

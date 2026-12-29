@@ -59,7 +59,7 @@ Authorization is enforced on the backend and in PostgreSQL. Frontend visibility 
 ### Image upload controls
 
 - Each signed upload is tied to an existing inventory request or inventory type.
-- Request images require Admin or Approver access, or ownership or participation while the request is in draft.
+- Adding or replacing a request image requires Admin or Approver access (`canEditRequestImage`); the API refuses it from anyone else, on upload, create and update. Requesters and participants only see it.
 - Inventory type images require Admin access.
 - Storage enforces a 50 KB limit and permits only AVIF, JPEG, PNG, and WebP.
 - Users cannot replace or delete images belonging to another user.
@@ -114,9 +114,9 @@ Consequences accepted with this decision:
 
 ### A request's lead and email-listed participants are parties
 
-A request carries a lead email (filled from the department) and optional participants, some of whom are added by email before they have an account. A signed-in user whose profile email matches the request's lead email, or a participant's email, is a party of that request, with the requester's rights: read it (drafts included), comment, edit it while it is a draft, submit, revise a rejected request, delete it where the requester could, and manage participants and its images. Approving, rejecting, issuing and the other approver actions stay with Admins and Approvers.
+A request carries a lead email (filled from the department) and optional participants, some of whom are added by email before they have an account. A signed-in user whose profile email matches the request's lead email, or a participant's email, is a party of that request, with the requester's rights: read it (drafts included), comment, edit it while it is a draft, submit, revise a rejected request, delete it where the requester could, and manage participants. Approving, rejecting, issuing and the other approver actions stay with Admins and Approvers.
 
-The match is on the profile email, which comes from Google sign-in and which users cannot change (an Admin can set the email only of a member who cannot sign in yet). One rule is applied in four places: `isPartyOfRequest` in the API (`requests.ts`, also used for comments and image uploads), the read rules `can_view_inventory_request` and `can_view_program_request`, the comment insert policy (which asks the read rule), and the workflow action functions `perform_*_request_action_tx` (20261201020000). The browser follows the same rule only to decide which buttons to show. `build-tools/request-policy-db-check.mjs` checks the policy against the SQL, and `build-tools/lead-and-cc-view-db-check.mjs` covers reading and commenting.
+The match is on the profile email, which comes from Google sign-in and which users cannot change (an Admin can set the email only of a member who cannot sign in yet). One rule is applied in four places: `isPartyOfRequest` in the API (`requests.ts`, also used for comments), the read rules `can_view_inventory_request` and `can_view_program_request`, the comment insert policy (which asks the read rule), and the workflow action functions `perform_*_request_action_tx` (20261201020000). The browser follows the same rule only to decide which buttons to show. `build-tools/request-policy-db-check.mjs` checks the policy against the SQL, and `build-tools/lead-and-cc-view-db-check.mjs` covers reading and commenting.
 
 Accepted consequences:
 

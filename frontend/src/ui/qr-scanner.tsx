@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Input, Select } from '../ui/form-kit';
 import { Button, Typography } from '../ui/kit';
 import QrScannerLib from 'qr-scanner';
+import { cameraZoomRange, zoomLabel, zoomToApply, type ZoomRange } from './camera-zoom';
 
 type Camera = { id: string; label: string };
 type CameraErrorKind = 'permission-denied' | 'not-available';
@@ -32,11 +33,21 @@ function cameraErrorKind(error: unknown): CameraErrorKind {
         : 'not-available';
 }
 
-function streamCameraId(video: HTMLVideoElement): string {
+function videoTrack(video: HTMLVideoElement): MediaStreamTrack | undefined {
     const stream = video.srcObject;
-    if (!(stream instanceof MediaStream)) return '';
-    return stream.getVideoTracks()[0]?.getSettings().deviceId || '';
+    return stream instanceof MediaStream ? stream.getVideoTracks()[0] : undefined;
 }
+
+function applyZoom(track: MediaStreamTrack | undefined, zoom: number): void {
+    // A camera that refuses keeps its view, which is still scannable.
+    void track
+        ?.applyConstraints({ advanced: [{ zoom } as MediaTrackConstraintSet] })
+        .catch(() => {});
+}
+
+// The zoom the person chose, kept while the app is open: issuing scans one unit
+// per camera session, and each should not have to be zoomed again.
+let chosenZoom: number | null = null;
 
 /**
  * Scans one code: the camera stops on the first decode and `onScan` is awaited,
@@ -61,6 +72,8 @@ export function QrScanner({
     const [cameras, setCameras] = useState<Camera[]>([]);
     const [cameraId, setCameraId] = useState('');
     const [cameraError, setCameraError] = useState<CameraErrorKind | null>(null);
+    const [zoomRange, setZoomRange] = useState<ZoomRange | null>(null);
+    const [zoom, setZoom] = useState(1);
     const [manualTypeNumber, setManualTypeNumber] = useState('');
     const [manualLabelNumber, setManualLabelNumber] = useState('');
     const [manualError, setManualError] = useState('');
@@ -103,11 +116,30 @@ export function QrScanner({
         });
         scanner.current = current;
 
+        // Every new stream (first start, another camera, a restart) begins
+        // unzoomed. Some phones report the capability a moment after playing.
+        let retry = 0;
+        const readZoom = () => {
+            const track = videoTrack(video);
+            const range = cameraZoomRange(track?.getCapabilities?.());
+            setZoomRange(range);
+            if (!range) return false;
+            const next = zoomToApply(range, chosenZoom);
+            setZoom(next);
+            applyZoom(track, next);
+            return true;
+        };
+        const onPlaying = () => {
+            window.clearTimeout(retry);
+            if (!readZoom()) retry = window.setTimeout(readZoom, 500);
+        };
+        video.addEventListener('playing', onPlaying);
+
         void current
             .start()
             .then(async () => {
                 if (!active) return;
-                setCameraId(streamCameraId(video));
+                setCameraId(videoTrack(video)?.getSettings().deviceId || '');
                 // Device labels are only readable once camera permission has
                 // been granted, so the list is read after the first start
                 // rather than before it.
@@ -121,6 +153,8 @@ export function QrScanner({
         return () => {
             active = false;
             scanner.current = null;
+            window.clearTimeout(retry);
+            video.removeEventListener('playing', onPlaying);
             current.destroy();
         };
     }, []);
@@ -130,11 +164,20 @@ export function QrScanner({
         if (!current) return;
         setCameraId(nextCameraId);
         setCameraError(null);
+        // Another lens has its own range.
+        chosenZoom = null;
         try {
             await current.setCamera(nextCameraId);
         } catch (error) {
             setCameraError(cameraErrorKind(error));
         }
+    };
+
+    const changeZoom = (next: number) => {
+        chosenZoom = next;
+        setZoom(next);
+        const video = videoRef.current;
+        if (video) applyZoom(videoTrack(video), next);
     };
 
     const submitManualEntry = async (event: FormEvent<HTMLFormElement>) => {
@@ -163,7 +206,8 @@ export function QrScanner({
 
     return (
         <div className="grid gap-3">
-            <div className="relative aspect-square w-full overflow-hidden rounded border bg-black">
+            {/* Sized by the screen's height too, so the whole popup fits. */}
+            <div className="relative mx-auto aspect-square w-full max-w-[42dvh] overflow-hidden rounded border bg-black">
                 <video
                     ref={videoRef}
                     aria-label="Scan a QR code"
@@ -172,6 +216,23 @@ export function QrScanner({
                     playsInline
                 />
             </div>
+            {zoomRange && !cameraError && (
+                <label className="flex items-center gap-3 text-sm">
+                    <span>Zoom</span>
+                    <input
+                        type="range"
+                        className="min-h-8 min-w-0 flex-1 cursor-pointer accent-accent"
+                        min={zoomRange.min}
+                        max={zoomRange.max}
+                        step={zoomRange.step}
+                        value={zoom}
+                        onChange={(event) => changeZoom(Number(event.target.value))}
+                    />
+                    <span className="w-10 text-right tabular-nums">
+                        {zoomLabel(zoomRange, zoom)}
+                    </span>
+                </label>
+            )}
             {cameraError ? (
                 <div className="grid gap-1">
                     <Typography.Text type="danger" strong>
@@ -187,29 +248,29 @@ export function QrScanner({
                 </div>
             ) : (
                 cameras.length > 1 && (
-                    <label className="grid gap-1">
-                        <Typography.Text strong>Camera</Typography.Text>
-                        <Select
-                            value={cameraId || undefined}
-                            placeholder="Select camera"
-                            options={cameras.map((camera, index) => ({
+                    <Select
+                        aria-label="Camera"
+                        value={cameraId}
+                        options={[
+                            // Names the dropdown, in place of a label above it.
+                            { value: '', label: 'Camera', disabled: true },
+                            ...cameras.map((camera, index) => ({
                                 value: camera.id,
                                 label: camera.label || `Camera ${index + 1}`,
-                            }))}
-                            onChange={(value) => void selectCamera(value)}
-                            className="w-full"
-                        />
-                    </label>
+                            })),
+                        ]}
+                        onChange={(value) => void selectCamera(value)}
+                        className="w-full"
+                    />
                 )
             )}
             {manualEntry && (
                 <form
-                    className="grid gap-3"
+                    className="grid gap-2"
                     onSubmit={submitManualEntry}
                     aria-label="Enter inventory QR numbers manually">
-                    <div className="flex items-center justify-center gap-2">
+                    <div className="flex flex-wrap items-center justify-center gap-2">
                         <Input
-                            size="large"
                             className="inventory-qr-manual-input"
                             value={manualTypeNumber}
                             onChange={(event) => setManualTypeNumber(event.target.value)}
@@ -221,7 +282,6 @@ export function QrScanner({
                         />
                         <Typography.Text strong>-</Typography.Text>
                         <Input
-                            size="large"
                             className="inventory-qr-manual-input"
                             value={manualLabelNumber}
                             onChange={(event) => setManualLabelNumber(event.target.value)}
@@ -231,16 +291,15 @@ export function QrScanner({
                             autoComplete="off"
                             aria-label="Item number"
                         />
+                        <Button
+                            type="primary"
+                            htmlType="submit"
+                            loading={manualBusy}
+                            disabled={!manualTypeNumber.trim() || manualBusy}>
+                            Use numbers
+                        </Button>
                     </div>
                     {manualError && <Typography.Text type="danger">{manualError}</Typography.Text>}
-                    <Button
-                        type="primary"
-                        htmlType="submit"
-                        loading={manualBusy}
-                        disabled={!manualTypeNumber.trim() || manualBusy}
-                        block>
-                        Use numbers
-                    </Button>
                 </form>
             )}
         </div>

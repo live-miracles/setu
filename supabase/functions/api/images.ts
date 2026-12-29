@@ -1,7 +1,6 @@
 import { type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { currentWriter, requireNonEmpty, result, type Row } from './core.ts';
-import { canEditRequest, isAdminRole } from '../_shared/request-policy.ts';
-import { isPartyOfRequest } from './requests.ts';
+import { canEditRequestImage, isAdminRole } from '../_shared/request-policy.ts';
 
 const ALLOWED_IMAGE_MIME_TYPES = ['image/avif', 'image/jpeg', 'image/png', 'image/webp'];
 const IMAGE_BUCKET = 'request-images';
@@ -48,23 +47,9 @@ export async function createImageUploadUrl(
         if (!isAdminRole(actor.role)) throw new Error('Administrator access is required.');
         result(await admin.from('inventory_types').select('id').eq('id', target).single());
     } else if (targetType === 'inventory_request') {
-        const [requestRes, participantsRes] = await Promise.all([
-            admin
-                .from('inventory_requests')
-                .select('requester_id, status, lead_email')
-                .eq('id', target)
-                .single(),
-            admin
-                .from('inventory_request_participants')
-                .select('profile_id, external_email')
-                .eq('request_id', target),
-        ]);
-        const request = result(requestRes) as Row;
-        const participants = result(participantsRes) as Row[];
-        const isParty = isPartyOfRequest(actor, request, participants);
-        if (!canEditRequest({ status: request.status, isParty, role: actor.role })) {
-            throw new Error('You are not allowed to update this request image.');
-        }
+        if (!canEditRequestImage(actor.role))
+            throw new Error('Only an approver or administrator can change a request image.');
+        result(await admin.from('inventory_requests').select('id').eq('id', target).single());
     } else {
         throw new Error('That image target is not supported.');
     }

@@ -59,8 +59,11 @@ test('the scan finds the app buttons it checks', () => {
 });
 
 test('add, edit and delete controls are icon-only and labelled for screen readers', () => {
-    const iconControls = all.filter((b) =>
-        /icon=\{<Icon name="(plus|edit|trash)"/.test(b.attributes),
+    const iconControls = all.filter(
+        (b) =>
+            /icon=\{<Icon name="(plus|edit|trash)"/.test(b.attributes) &&
+            // The request lists spell theirs out: people did not find a bare "+".
+            !(b.file === 'sections/requests.tsx' && b.text === 'New request'),
     );
     assert.ok(iconControls.length > 10);
     for (const button of iconControls) {
@@ -71,6 +74,10 @@ test('add, edit and delete controls are icon-only and labelled for screen reader
             `${button.file}: icon-only control needs an aria-label`,
         );
     }
+});
+
+test('the request lists name their create button', () => {
+    assert.ok(all.some((b) => b.file === 'sections/requests.tsx' && b.text === 'New request'));
 });
 
 test('duplicate and reschedule controls are text-only', () => {

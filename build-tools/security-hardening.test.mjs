@@ -103,21 +103,38 @@ test('signed image uploads require access to their target resource', async () =>
             'inventory_request',
             'request-1',
         ),
-        /not allowed/,
+        /approver or administrator/,
     );
     assert.equal(signedPaths.length, 0);
 
-    const participantUpload = await images.createImageUploadUrl(
-        asUser({ id: 'participant-1', role: 'user' }),
+    // Not even the requester or a participant of a draft may add its image.
+    for (const id of ['owner-1', 'participant-1']) {
+        await assert.rejects(
+            images.createImageUploadUrl(
+                asUser({ id, role: 'user' }),
+                admin,
+                id,
+                'photo.png',
+                'image/png',
+                'inventory_request',
+                'request-1',
+            ),
+            /approver or administrator/,
+        );
+    }
+    assert.equal(signedPaths.length, 0);
+
+    const approverUpload = await images.createImageUploadUrl(
+        asUser({ id: 'approver-1', role: 'approver' }),
         admin,
-        'participant-1',
+        'approver-1',
         'photo.png',
         'image/png',
         'inventory_request',
         'request-1',
     );
-    assert.equal(participantUpload.token, 'signed-token');
-    assert.match(participantUpload.path, /^participant-1\/inventory_request\/request-1\//);
+    assert.equal(approverUpload.token, 'signed-token');
+    assert.match(approverUpload.path, /^approver-1\/inventory_request\/request-1\//);
 
     await assert.rejects(
         images.createImageUploadUrl(
@@ -143,7 +160,7 @@ test('signed image uploads require access to their target resource', async () =>
     assert.match(adminUpload.path, /^admin-1\/inventory_type\/type-1\//);
 
     // Only an upload that passed the access checks counts against the cap.
-    assert.deepEqual(reserved, ['participant-1', 'admin-1']);
+    assert.deepEqual(reserved, ['approver-1', 'admin-1']);
 
     // Over the cap: no URL is signed.
     reserveError = 'You have uploaded too many photos. Please wait a while and try again.';
@@ -526,4 +543,46 @@ test('the deployed page narrows network and image requests to its own Supabase h
     assert.throws(() => supabaseCspMeta('http://abc.supabase.co'), /https/);
     const build = await readFile(new URL('build-tools/vercel.mjs', rootUrl), 'utf8');
     assert.match(build, /supabaseCspMeta\(supabaseUrl\)/, 'the Vercel build adds the policy');
+});
+
+test('only an approver or admin can set a request image by saving it', async () => {
+    const api = await loadBundle(
+        `export { createInventoryRequest, updateInventoryRequest } from './supabase/functions/api/inventory';`,
+    );
+    const me = { id: 'owner-1', role: 'user', email: 'owner@example.test' };
+    const tables = {
+        profiles: [me],
+        inventory_requests: [
+            { id: 'request-1', requester_id: 'owner-1', status: 'draft', image_path: 'a/old.webp' },
+        ],
+        inventory_request_participants: [],
+        inventory_request_items: [],
+    };
+    const client = fakeClient(tables);
+    const refused = /approver or administrator can change a request image/;
+
+    await assert.rejects(
+        api.createInventoryRequest(client, client, me.id, {
+            name: 'Shoot',
+            startDate: '2030-01-01',
+            endDate: '2030-01-02',
+            imageId: 'a/new.webp',
+        }),
+        refused,
+    );
+    // A new image and removing the current one are both changes.
+    for (const imageId of ['a/new.webp', '']) {
+        await assert.rejects(
+            api.updateInventoryRequest(client, client, me.id, 'request-1', { imageId }),
+            refused,
+        );
+    }
+    // Sending back the image it already has is not one: the save goes on to the
+    // next check.
+    await assert.rejects(
+        api.updateInventoryRequest(client, client, me.id, 'request-1', {
+            imageId: 'a/old.webp',
+        }),
+        /Name is required/,
+    );
 });

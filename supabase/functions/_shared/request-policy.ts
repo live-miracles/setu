@@ -125,8 +125,13 @@ export function canDeleteRequest(kind: RequestKind, input: RequestPolicyInput): 
     );
 }
 
-// Participants, comments and request images are open to approvers and parties
-// in any status.
+// Adding or replacing a request's image is for approvers and admins only, in any
+// status. Anyone who may view the request sees an image once it has one.
+export function canEditRequestImage(role: string): boolean {
+    return isApproverRole(role);
+}
+
+// Participants and comments are open to approvers and parties in any status.
 export function canCollaborate(input: { isParty: boolean; role: string }): boolean {
     return canWriteRole(input.role) && (isApproverRole(input.role) || input.isParty);
 }

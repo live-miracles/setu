@@ -4,7 +4,7 @@ import { Button, Space, Tag } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { DetailSection } from '../ui/detail-layout';
 import { DetailBackButton } from '../ui/master-detail';
-import { requestStatusTagColor } from '../ui/request-status';
+import { requestActionTone, requestStatusTagColor } from '../ui/request-status';
 import { statusLabel } from '../ui/request-block';
 import { departmentPath, userPath } from '../paths';
 import { Activity, ParticipantsEditor } from './detail-activity';
@@ -45,7 +45,13 @@ export function RequestDetailFrame({
 }) {
     const navigate = useNavigate();
     const { kind, approver, permissions } = detail;
-    const actions = permissions.actions;
+    // Submit sits at the bottom of the request, after what has to be added to it,
+    // not with the other actions in the heading.
+    const canSubmit = permissions.actions.includes('submit');
+    const actions = permissions.actions.filter((action) => action !== 'submit');
+    const act = (action: string) => {
+        if (!interceptAction?.(action)) detail.workflow.ask(action);
+    };
     return (
         <DetailLayout
             title={title}
@@ -56,14 +62,7 @@ export function RequestDetailFrame({
                         onClick={() => navigate(kind.listPath, { replace: true })}
                     />
                     {headerExtra}
-                    {actions.length > 0 && (
-                        <WorkflowActions
-                            actions={actions}
-                            onAction={(action) => {
-                                if (!interceptAction?.(action)) detail.workflow.ask(action);
-                            }}
-                        />
-                    )}
+                    {actions.length > 0 && <WorkflowActions actions={actions} onAction={act} />}
                     {permissions.canDelete && (
                         <Button
                             type="primary"
@@ -76,6 +75,16 @@ export function RequestDetailFrame({
                     )}
                 </Space>
             }>
+            {canSubmit && (
+                <DetailSection span="full">
+                    <p
+                        role="note"
+                        className="m-0 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm">
+                        <strong>Not sent yet.</strong> Add all the {kind.contents} you need below,
+                        then press “Submit request” at the bottom.
+                    </p>
+                </DetailSection>
+            )}
             <DetailSection
                 title="Details"
                 action={
@@ -137,6 +146,24 @@ export function RequestDetailFrame({
                 />
             </DetailSection>
             {children}
+            {canSubmit && (
+                <DetailSection span="full">
+                    <div className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+                        <p className="m-0 text-sm">
+                            Added all your {kind.contents}? The request is sent only when you submit
+                            it.
+                        </p>
+                        <Button
+                            type="primary"
+                            className="min-h-11"
+                            tone={requestActionTone('submit')}
+                            onClick={() => act('submit')}
+                            block>
+                            Submit request
+                        </Button>
+                    </div>
+                </DetailSection>
+            )}
             <DetailSection className="activity-detail-section">
                 <Activity requestId={request.Id} initialComments={request.comments} />
             </DetailSection>

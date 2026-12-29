@@ -10,6 +10,8 @@ interface TableViewProps {
     searchValue?: string;
     onSearch?: (value: string) => void;
     searchPlaceholder?: string;
+    // Buttons under the rows; they stay in view while the rows scroll.
+    footer?: ReactNode;
     children: ReactNode;
 }
 
@@ -22,6 +24,7 @@ export function TableView({
     searchValue,
     onSearch,
     searchPlaceholder = 'Search',
+    footer,
     children,
 }: TableViewProps) {
     return (
@@ -48,6 +51,7 @@ export function TableView({
                 </div>
             )}
             <div className="table-view-body">{children}</div>
+            {footer && <div className="mt-3 flex flex-none flex-wrap gap-2">{footer}</div>}
         </Card>
     );
 }

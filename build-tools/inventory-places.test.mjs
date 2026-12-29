@@ -52,9 +52,12 @@ function recordingAdmin({ places = [], deleteError = null } = {}) {
                         }),
                     }),
                     insert: (payload) => written(table, payload),
+                    update: () => ({ eq: () => ({ lt: async () => ({ error: null }) }) }),
                 };
             }
             return {
+                // The unit count read after a unit is created.
+                select: () => ({ eq: () => ({ is: async () => ({ count: 0, error: null }) }) }),
                 insert: (payload) => written(table, payload),
                 update: (payload) => ({ eq: () => written(table, payload) }),
             };

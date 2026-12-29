@@ -317,6 +317,24 @@ async function loadInventoryTypeDto(client: SupabaseClient, row: Row): Promise<R
     );
     return inventoryTypeDto(row, available?.available_quantity, result(labelsRes) as Row[]);
 }
+// Every unit is one of the pieces the total quantity counts, so the total is
+// raised when the units in use outnumber it. A type with no total keeps none.
+async function raiseTotalQuantityToUnits(admin: SupabaseClient, typeId: string): Promise<void> {
+    const { count, error } = await admin
+        .from('inventory_type_labels')
+        .select('id', { count: 'exact', head: true })
+        .eq('inventory_type_id', typeId)
+        .is('archived_at', null);
+    if (error) throw new Error(error.message);
+    result(
+        await admin
+            .from('inventory_types')
+            .update({ total_quantity: count ?? 0 })
+            .eq('id', typeId)
+            .lt('total_quantity', count ?? 0),
+    );
+}
+
 export async function createInventoryLabel(
     client: SupabaseClient,
     admin: SupabaseClient,
@@ -339,6 +357,7 @@ export async function createInventoryLabel(
             .single(),
         'A unit with this name already exists for this equipment.',
     ) as Row;
+    await raiseTotalQuantityToUnits(admin, inventoryTypeId);
     return inventoryLabelDto(label);
 }
 

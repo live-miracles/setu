@@ -1,6 +1,5 @@
 import {
     addScannedInventoryItem,
-    addScannedInventoryItemForIssue,
     inventoryItemHasLabel,
     inventoryTypeDisplayName,
     parseInventoryQrValue,
@@ -36,7 +35,7 @@ export function missingReturnStatusMessage(items: InventoryItemDTO[]): string {
 }
 
 export const submitNeedsItemsMessage =
-    'Add at least one inventory item to this request (use "Add item" or scan a QR code), then submit it.';
+    'Add at least one piece of equipment to this request (use "Add equipment" or scan a QR code), then submit it.';
 
 // A draft with no item lines cannot be submitted; the screen says so before it
 // asks the person to confirm, instead of showing the server's refusal afterwards.
@@ -136,15 +135,14 @@ export function markItemReturned(items: InventoryItemDTO[], index: number): Inve
 
 export type ScanResult =
     | { ok: true; items: InventoryItemDTO[] }
-    | { ok: false; reason: 'not-found' | 'duplicate-label' };
+    | { ok: false; reason: 'not-found' | 'duplicate-label' | 'already-listed' };
 
-// What a scanned QR code does to the lines. A request scan counts one more of
-// the type; an issue scan adds a label without raising the requested count.
+// What a scanned QR code does to the lines (see addScannedInventoryItem). An
+// equipment code for a type already on the request has nothing to add.
 export function scanIntoItems(
     types: InventoryTypeDTO[],
     items: InventoryItemDTO[],
     decodedValue: string,
-    mode: 'request' | 'issue',
 ): ScanResult {
     const scan = parseInventoryQrValue(types, decodedValue);
     if (!scan) return { ok: false, reason: 'not-found' };
@@ -152,10 +150,10 @@ export function scanIntoItems(
     if (scan.labelId && inventoryItemHasLabel(existing, scan.labelId)) {
         return { ok: false, reason: 'duplicate-label' };
     }
-    const add = mode === 'issue' ? addScannedInventoryItemForIssue : addScannedInventoryItem;
+    if (!scan.labelId && existing) return { ok: false, reason: 'already-listed' };
     return {
         ok: true,
-        items: add(items, scan.type.Id, scan.labelId).map((item) =>
+        items: addScannedInventoryItem(items, scan.type.Id, scan.labelId).map((item) =>
             item.InventoryTypeId === scan.type.Id && !item.itemName
                 ? { ...item, itemName: inventoryTypeDisplayName(scan.type) }
                 : item,

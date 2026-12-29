@@ -28,6 +28,12 @@ export function internationalPhoneRules(label: string) {
     } as const;
 }
 
+// Whether the profile form starts with one number for both: nothing saved for
+// WhatsApp yet, or the same number as the phone.
+export function whatsappFollowsPhone(phone: string, whatsapp: string): boolean {
+    return !whatsapp || whatsapp === phone;
+}
+
 export function isValidInternationalPhone(phone: string): boolean {
     return INTERNATIONAL_PHONE_REGEX.test(phone);
 }

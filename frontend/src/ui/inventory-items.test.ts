@@ -123,22 +123,22 @@ export function runInventoryItemsAssertions(): void {
     assert(markItemReturned(base, 0)[0].Condition === 'returned', 'a line is marked returned');
     assert(base[0].Condition === '', 'the original list is not changed');
 
-    // Scans: a request scan counts one more, an issue scan only adds the label.
-    const scanned = scanIntoItems([type], [item({ Quantity: 1 })], '1-2', 'request');
-    assert(scanned.ok && scanned.items[0].Quantity === 2, 'a request scan adds one');
+    // Scans add the unit; the quantity stays what was asked for.
+    const scanned = scanIntoItems([type], [item({ Quantity: 1 })], '1-2');
+    assert(scanned.ok && scanned.items[0].Quantity === 1, 'a scan does not count up');
     assert(
         scanned.ok && scanned.items[0].labels.join(',') === 'label-2',
         'the scanned label is added',
     );
-    const issued = scanIntoItems([type], [item({ Quantity: 1 })], '1-2', 'issue');
-    assert(issued.ok && issued.items[0].Quantity === 1, 'an issue scan keeps the count');
-    const fresh = scanIntoItems([type], [], '1', 'request');
+    const listed = scanIntoItems([type], [item({ Quantity: 1 })], '1');
+    assert(!listed.ok && listed.reason === 'already-listed', 'a listed type has nothing to add');
+    const fresh = scanIntoItems([type], [], '1');
     assert(
         fresh.ok && fresh.items.length === 1 && fresh.items[0].itemName === 'Acme · Camera',
         'a new type becomes a named line',
     );
-    const duplicate = scanIntoItems([type], [item({ labels: ['label-2'] })], '1-2', 'issue');
+    const duplicate = scanIntoItems([type], [item({ labels: ['label-2'] })], '1-2');
     assert(!duplicate.ok && duplicate.reason === 'duplicate-label', 'a label is added once');
-    const unknown = scanIntoItems([type], [], '99', 'request');
+    const unknown = scanIntoItems([type], [], '99');
     assert(!unknown.ok && unknown.reason === 'not-found', 'an unknown code is refused');
 }

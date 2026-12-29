@@ -67,6 +67,7 @@ const programKind: RequestDetailKind<ProgramRequestDTO, ProgramFormValues> = {
     noun: 'program',
     deleteSubject: 'program request',
     numberPrefix: 'PRG',
+    contents: 'sessions',
     perform: (id, action) =>
         api.performProgramRequestAction(id, action as ProgramRequestAction, ''),
     saveParticipants: (id, participants) =>
@@ -547,6 +548,14 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
                 <TableView
                     title="Sessions"
                     count={sessions.length}
+                    footer={
+                        editable &&
+                        request.Status === 'draft' && (
+                            <Button type="primary" onClick={() => editSession(null)}>
+                                {sessions.length ? 'Add another session' : 'Add session'}
+                            </Button>
+                        )
+                    }
                     action={
                         editable && (
                             <Button

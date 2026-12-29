@@ -313,9 +313,9 @@ export function RequestBoard({
                         type="primary"
                         icon={<Icon name="plus" />}
                         onClick={() => setCreating(true)}
-                        aria-label={`Add ${requestNoun}`}
-                        title={`Add ${requestNoun}`}
-                    />
+                        title={`New ${requestNoun}`}>
+                        New request
+                    </Button>
                 )
             }>
             {boardFilters}
@@ -528,6 +528,12 @@ export function CreateRecord({
                     else setAppLoading(false);
                 }
             }}>
+            <Typography.Text type="secondary" className="text-sm">
+                Step 1 of 2.{' '}
+                {kind === 'inventory'
+                    ? 'You choose the equipment on the next screen.'
+                    : 'You add the session dates and times on the next screen.'}
+            </Typography.Text>
             {kind !== 'programs' && <TextField name="name" label="Event / Purpose" required />}
             {kind === 'inventory' && (
                 <>
@@ -679,7 +685,11 @@ export function CreateRecord({
                 </>
             )}
             <div>
-                <SaveFooter label="Save" busy={save.busy} errorMessage={save.errorMessage} />
+                <SaveFooter
+                    label={kind === 'inventory' ? 'Next: add equipment' : 'Next: add sessions'}
+                    busy={save.busy}
+                    errorMessage={save.errorMessage}
+                />
             </div>
         </form>
     );

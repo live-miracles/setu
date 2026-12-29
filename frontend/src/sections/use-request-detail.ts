@@ -20,6 +20,8 @@ export interface RequestDetailLabels {
     deleteSubject: string;
     // Request number prefix, e.g. "REQ".
     numberPrefix: string;
+    // What the person adds to a draft before submitting it: "equipment" or "sessions".
+    contents: string;
 }
 
 // What differs between an inventory request and a program request on their
