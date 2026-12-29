@@ -577,7 +577,7 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
                             scroll={{ x: 'max-content' }}
                         />
                     ) : (
-                        <Empty>No sessions added.</Empty>
+                        <Empty>No sessions added yet.</Empty>
                     )}
                 </TableView>
             </DetailSection>

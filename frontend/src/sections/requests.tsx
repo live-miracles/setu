@@ -532,7 +532,7 @@ export function CreateRecord({
                 Step 1 of 2.{' '}
                 {kind === 'inventory'
                     ? 'You choose the equipment on the next screen.'
-                    : 'You add the session dates and times on the next screen.'}
+                    : 'You add the session dates and times on the next screen. An approver chooses the place.'}
             </Typography.Text>
             {kind !== 'programs' && <TextField name="name" label="Event / Purpose" required />}
             {kind === 'inventory' && (
