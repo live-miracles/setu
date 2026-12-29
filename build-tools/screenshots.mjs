@@ -15,7 +15,7 @@ const outDir = path.join(root, 'docs/images');
 
 // name, route, viewport width x height, device scale factor
 const SHOTS = [
-    ['program-detail', '/programs/pr-1', 1440, 760, 1.5],
+    ['program-detail', '/programs/pr-1', 1440, 1140, 1.5],
     ['roster', '/roster', 1440, 720, 1.5],
 ];
 
