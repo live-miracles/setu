@@ -1311,7 +1311,6 @@ form {
         max-height: none;
     }
 
-    .sessions-table :is(th, td),
     .inventory-items-table :is(th, td),
     .users-table :is(th, td) {
         padding-inline: 0.5rem;
@@ -1570,35 +1569,35 @@ a.record-block:focus-visible {
     padding: 0.875rem 1rem;
 }
 
-.inventory-item-block-list {
+.request-line-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
     gap: 0.75rem;
 }
 
-.inventory-item-block {
+.request-line {
     min-width: 0;
     padding: 0.85rem 1rem;
 }
 
-.inventory-item-block-heading,
-.inventory-item-block-title {
+.request-line-heading,
+.request-line-title {
     display: flex;
     align-items: center;
     gap: 0.35rem;
 }
 
-.inventory-item-block-heading {
+.request-line-heading {
     justify-content: space-between;
     min-width: 0;
 }
 
-.inventory-item-block-title {
+.request-line-title {
     min-width: 0;
     flex-wrap: wrap;
 }
 
-.inventory-item-block-details {
+.request-line-details {
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem 0.75rem;

@@ -10,7 +10,8 @@ import {
     useUsers,
 } from '../ui/reference';
 import { Input, Select, Field } from '../ui/form-kit';
-import { Button, Empty, Space, Typography, Table } from '../ui/kit';
+import { Button, Empty, Space, Typography } from '../ui/kit';
+import { BlockCard } from '../ui/block-card';
 import { Modal } from '../ui/overlay-kit';
 import { Icon } from '../ui/icons';
 import { useNavigate } from 'react-router-dom';
@@ -234,43 +235,6 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
         setSessionIndex(null);
         setSessionOpen(false);
     };
-    const sessionRows = sessions.map((session, index) => ({
-        ...session,
-        key: `${session.StartDateTime}-${index}`,
-    }));
-    const sessionColumns = [
-        {
-            title: 'Schedule',
-            key: 'schedule',
-            render: (_value: unknown, session: ProgramSession) =>
-                formatProgramSessionSchedule(session.StartDateTime, session.EndDateTime),
-        },
-        { title: 'Type', dataIndex: 'Type', key: 'Type' },
-        { title: 'Title', dataIndex: 'Name', key: 'Name' },
-        {
-            title: 'Actions',
-            key: 'actions',
-            align: 'right' as const,
-            render: (_value: unknown, session: ProgramSession, index: number) =>
-                editable ? (
-                    <Space>
-                        <Button
-                            type="text"
-                            icon={<Icon name="edit" />}
-                            onClick={() => editSession(index)}
-                            aria-label="Edit session"
-                        />
-                        <Button
-                            type="text"
-                            danger
-                            icon={<Icon name="trash" />}
-                            onClick={() => setPendingDeleteSession({ session, index })}
-                            aria-label="Delete session"
-                        />
-                    </Space>
-                ) : null,
-        },
-    ];
     const programTitle =
         formatProgramName(request.Language, request.Type, request.Name) || 'Unnamed program';
     if (duplicating) {
@@ -568,14 +532,49 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
                         )
                     }>
                     {sessions.length ? (
-                        <Table
-                            rowKey="key"
-                            columns={sessionColumns}
-                            dataSource={sessionRows}
-                            pagination={false}
-                            className="sessions-table"
-                            scroll={{ x: 'max-content' }}
-                        />
+                        <div className="request-line-list">
+                            {sessions.map((session, index) => (
+                                <BlockCard
+                                    key={`${session.StartDateTime}-${index}`}
+                                    className="request-line">
+                                    <div className="request-line-heading">
+                                        <Typography.Text strong>
+                                            {formatProgramSessionSchedule(
+                                                session.StartDateTime,
+                                                session.EndDateTime,
+                                            )}
+                                        </Typography.Text>
+                                        {editable && (
+                                            <Space size="small">
+                                                <Button
+                                                    type="text"
+                                                    icon={<Icon name="edit" />}
+                                                    onClick={() => editSession(index)}
+                                                    aria-label="Edit session"
+                                                />
+                                                <Button
+                                                    type="text"
+                                                    danger
+                                                    icon={<Icon name="trash" />}
+                                                    onClick={() =>
+                                                        setPendingDeleteSession({ session, index })
+                                                    }
+                                                    aria-label="Delete session"
+                                                />
+                                            </Space>
+                                        )}
+                                    </div>
+                                    <div className="request-line-details">
+                                        <Typography.Text type="secondary">
+                                            {session.Type}
+                                        </Typography.Text>
+                                        {session.Name && (
+                                            <Typography.Text>{session.Name}</Typography.Text>
+                                        )}
+                                    </div>
+                                </BlockCard>
+                            ))}
+                        </div>
                     ) : (
                         <Empty>No sessions added yet.</Empty>
                     )}

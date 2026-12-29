@@ -646,7 +646,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                         )
                     }>
                     {items.length ? (
-                        <div className="inventory-item-block-list">
+                        <div className="request-line-list">
                             {items.map((item, index) => {
                                 const type = inventoryTypes.find(
                                     (entry) => entry.Id === item.InventoryTypeId,
@@ -687,7 +687,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                 return (
                                     <BlockCard
                                         key={`${item.InventoryTypeId}-${index}`}
-                                        className="inventory-item-block">
+                                        className="request-line">
                                         <div className="flex items-start gap-3">
                                             {/* Type photo as a small avatar, as on the label cards. */}
                                             {/* The photo and the name open the type; the card
@@ -705,8 +705,8 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                                 />
                                             </ItemTypeLink>
                                             <div className="min-w-0 flex-1">
-                                                <div className="inventory-item-block-heading">
-                                                    <div className="inventory-item-block-title">
+                                                <div className="request-line-heading">
+                                                    <div className="request-line-title">
                                                         {showItemCondition && item.Condition && (
                                                             <Tag color={conditionColor}>
                                                                 {item.Condition}
@@ -781,7 +781,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                                         )}
                                                     </Space>
                                                 </div>
-                                                <div className="inventory-item-block-details">
+                                                <div className="request-line-details">
                                                     <Typography.Text type="secondary">
                                                         {item.Quantity}×
                                                     </Typography.Text>
