@@ -6,6 +6,7 @@ import {
     joinInternationalPhone,
     splitInternationalPhone,
     whatsappFollowsPhone,
+    withSameWhatsapp,
 } from './form-utils';
 
 function assert(condition: boolean, message: string): void {
@@ -16,6 +17,10 @@ export function runFormUtilsAssertions(): void {
     assert(whatsappFollowsPhone('', ''), 'a new member starts with one number for both');
     assert(whatsappFollowsPhone('+919000000000', '+919000000000'), 'equal numbers are one');
     assert(!whatsappFollowsPhone('+919000000000', '+919000000001'), 'a second number is kept');
+
+    const typed = { phone: '+919000000000', whatsapp: '+919000000001' };
+    assert(withSameWhatsapp(typed, true).whatsapp === typed.phone, 'ticked saves the phone twice');
+    assert(withSameWhatsapp(typed, false).whatsapp === typed.whatsapp, 'unticked keeps both');
 
     const india = splitInternationalPhone('+919000000000');
     assert(india?.country.iso === 'IN', 'an Indian number is split into India');

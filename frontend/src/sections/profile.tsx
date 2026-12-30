@@ -1,6 +1,6 @@
 import { Select, Field } from '../ui/form-kit';
 import { withoutArchived } from '../ui/archive';
-import { Card, Checkbox, Space, Tag, Typography } from '../ui/kit';
+import { Card, Space, Tag, Typography } from '../ui/kit';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { api } from '../api';
@@ -8,12 +8,13 @@ import { useInvalidate } from '../ui/resources';
 import { useDepartments, useMe } from '../ui/reference';
 import { roleLabel } from '../ui/styles';
 import {
-    internationalPhoneRules,
     isValidInternationalPhone,
     INTERNATIONAL_PHONE_TITLE,
     whatsappFollowsPhone,
+    withSameWhatsapp,
 } from './form-utils';
-import { PhoneField, SaveFooter, TextField } from './form-fields';
+import { ContactFields } from './contact-fields';
+import { SaveFooter, TextField } from './form-fields';
 import { Page } from './page';
 import { useRHFSave } from './save-hooks';
 
@@ -38,7 +39,7 @@ export function Profile({ registration = false }: { registration?: boolean }) {
     });
     const [samePhone, setSamePhone] = useState(() => whatsappFollowsPhone(me.Phone, me.Whatsapp));
     const save = useRHFSave(form, async (input) => {
-        const values = samePhone ? { ...input, whatsapp: input.phone } : input;
+        const values = withSameWhatsapp(input, samePhone);
         if (!isValidInternationalPhone(values.phone)) {
             form.setError('phone', { message: INTERNATIONAL_PHONE_TITLE });
             throw new Error(INTERNATIONAL_PHONE_TITLE);
@@ -97,44 +98,11 @@ export function Profile({ registration = false }: { registration?: boolean }) {
                             )}
                         />
                     </Field>
-                    <Controller
-                        name="phone"
-                        control={form.control}
-                        rules={internationalPhoneRules('Phone')}
-                        render={({ field }) => (
-                            <PhoneField
-                                name={field.name}
-                                label="Phone"
-                                value={field.value}
-                                onChange={field.onChange}
-                                error={form.formState.errors.phone?.message}
-                            />
-                        )}
+                    <ContactFields
+                        form={form}
+                        samePhone={samePhone}
+                        onSamePhoneChange={setSamePhone}
                     />
-                    <div className="-mt-4 mb-2">
-                        <Checkbox
-                            checked={samePhone}
-                            onChange={(event) => setSamePhone(event.target.checked)}>
-                            My WhatsApp number is the same
-                        </Checkbox>
-                    </div>
-                    {!samePhone && (
-                        <Controller
-                            name="whatsapp"
-                            control={form.control}
-                            rules={internationalPhoneRules('WhatsApp')}
-                            shouldUnregister
-                            render={({ field }) => (
-                                <PhoneField
-                                    name={field.name}
-                                    label="WhatsApp"
-                                    value={field.value ?? ''}
-                                    onChange={field.onChange}
-                                    error={form.formState.errors.whatsapp?.message}
-                                />
-                            )}
-                        />
-                    )}
                     <div>
                         <SaveFooter
                             label={registration ? 'Get started' : 'Save'}

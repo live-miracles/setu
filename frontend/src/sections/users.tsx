@@ -30,13 +30,15 @@ import { canManageConfig } from '../workflows';
 import { Modal } from '../ui/overlay-kit';
 import { ActionConfirmation } from './action-confirmation';
 import { ArchiveButton } from './archive-button';
-import { PhoneField, SaveFooter, TextField } from './form-fields';
+import { ContactFields } from './contact-fields';
+import { SaveFooter, TextField } from './form-fields';
 import { useRHFSave } from './save-hooks';
 import {
     defaultNameFromEmail,
-    internationalPhoneRules,
     isValidInternationalPhone,
     INTERNATIONAL_PHONE_TITLE,
+    whatsappFollowsPhone,
+    withSameWhatsapp,
 } from './form-utils';
 
 type UserFormValues = {
@@ -70,6 +72,9 @@ export function UserForm({ user, close }: { user?: UserDTO; close: () => void })
             whatsapp: user?.Whatsapp ?? '',
         },
     });
+    const [samePhone, setSamePhone] = useState(() =>
+        whatsappFollowsPhone(user?.Phone ?? '', user?.Whatsapp ?? ''),
+    );
     const { mutateAsync: createUser } = useCreate();
     const { mutateAsync: updateUser } = useUpdate();
     const editableEmail = !user || user.SignInBlocked;
@@ -80,7 +85,8 @@ export function UserForm({ user, close }: { user?: UserDTO; close: () => void })
         if (user || nameEdited) return;
         form.setValue('name', defaultNameFromEmail(typedEmail));
     }, [typedEmail]);
-    const save = useRHFSave(form, async (values) => {
+    const save = useRHFSave(form, async (input) => {
+        const values = withSameWhatsapp(input, samePhone);
         if (
             !isValidInternationalPhone(values.phone) ||
             !isValidInternationalPhone(values.whatsapp)
@@ -166,34 +172,7 @@ export function UserForm({ user, close }: { user?: UserDTO; close: () => void })
                         )}
                     />
                 </Field>
-                <Controller
-                    name="phone"
-                    control={form.control}
-                    rules={internationalPhoneRules('Phone')}
-                    render={({ field }) => (
-                        <PhoneField
-                            name={field.name}
-                            label="Phone"
-                            value={field.value}
-                            onChange={field.onChange}
-                            error={form.formState.errors.phone?.message}
-                        />
-                    )}
-                />
-                <Controller
-                    name="whatsapp"
-                    control={form.control}
-                    rules={internationalPhoneRules('WhatsApp')}
-                    render={({ field }) => (
-                        <PhoneField
-                            name={field.name}
-                            label="WhatsApp"
-                            value={field.value}
-                            onChange={field.onChange}
-                            error={form.formState.errors.whatsapp?.message}
-                        />
-                    )}
-                />
+                <ContactFields form={form} samePhone={samePhone} onSamePhoneChange={setSamePhone} />
                 <div>
                     <SaveFooter label="Save" busy={save.busy} errorMessage={save.errorMessage} />
                 </div>

@@ -28,10 +28,18 @@ export function internationalPhoneRules(label: string) {
     } as const;
 }
 
-// Whether the profile form starts with one number for both: nothing saved for
+// Whether a contact form starts with one number for both: nothing saved for
 // WhatsApp yet, or the same number as the phone.
 export function whatsappFollowsPhone(phone: string, whatsapp: string): boolean {
     return !whatsapp || whatsapp === phone;
+}
+
+// What a contact form saves: the phone for both while the numbers are the same.
+export function withSameWhatsapp<T extends { phone: string; whatsapp: string }>(
+    values: T,
+    samePhone: boolean,
+): T {
+    return samePhone ? { ...values, whatsapp: values.phone } : values;
 }
 
 export function isValidInternationalPhone(phone: string): boolean {
