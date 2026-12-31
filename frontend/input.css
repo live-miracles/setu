@@ -2022,6 +2022,78 @@ a.record-block:focus-visible {
         padding: 0.75rem 1rem;
     }
 
+    /* Equipment as compact rows, so a screen shows several: the photo is a
+       thumbnail, with the name, place, number and availability beside it. The
+       wrappers step aside so that all of them share the card's one grid. */
+    .inventory-type-grid {
+        gap: 0.5rem;
+    }
+
+    .record-block.inventory-type-card {
+        display: grid;
+        grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.125rem 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    .inventory-type-card-heading,
+    .inventory-type-card-image {
+        display: contents;
+    }
+
+    /* The photo, or the words that stand in for one. */
+    .inventory-type-card-image > :first-child {
+        display: grid;
+        grid-column: 1;
+        grid-row: 1 / 3;
+        width: 4.5rem;
+        height: 4.5rem;
+        place-items: center;
+        background: color-mix(in srgb, var(--setu-line) 30%, var(--setu-paper));
+        color: var(--setu-steel);
+        font-size: 0.75rem;
+    }
+
+    .inventory-type-card-heading > strong {
+        display: -webkit-box;
+        grid-column: 2;
+        grid-row: 1;
+        align-self: end;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    /* Without a place under it, the name is centred on the photo. */
+    .inventory-type-card-heading:not(:has(.inventory-type-card-description)) > strong {
+        grid-row: 1 / 3;
+        align-self: center;
+    }
+
+    .inventory-type-card-heading > .inventory-type-card-description {
+        grid-column: 2;
+        grid-row: 2;
+        align-self: start;
+    }
+
+    .inventory-type-card-heading > .inventory-type-card-number {
+        grid-column: 3;
+        grid-row: 1;
+        align-self: end;
+        justify-self: end;
+    }
+
+    .inventory-type-card-availability {
+        position: static;
+        grid-column: 3;
+        grid-row: 2;
+        align-self: start;
+        justify-self: end;
+        padding: 0;
+        background: none;
+    }
+
     .program-detail-actions {
         flex: 1 1 100%;
         justify-content: flex-end;

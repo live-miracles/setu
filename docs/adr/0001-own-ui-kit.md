@@ -35,7 +35,8 @@ and the React 19 patch package was a standing workaround.
   and the main action floats above the dock, so the list starts near the top.
 - Requests, users and departments are rows of a `RecordList`: a table when the list
   has the page to itself, folded beside an open record and on phones. Things people
-  recognise by sight (equipment, units, sessions) stay cards.
+  recognise by sight (equipment, units, sessions) stay cards; on phones the
+  equipment photo is a thumbnail beside the name, so a screen shows several.
 - The accent is for the one main action and the current selection. Other actions
   are bordered and neutral; colour otherwise means status.
 - Light and dark themes are two blocks of the same tokens in `frontend/input.css`
