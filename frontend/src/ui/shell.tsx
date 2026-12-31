@@ -110,10 +110,10 @@ const configNavItems: NavItem[] = [
 
 // Navigation. Every destination is one list in menu order: the views in the order
 // an admin chose (Other settings), then the pages only admins and approvers see.
-// Mobile (bottom dock) shows the first three destinations that are not hidden and
-// puts the rest behind "More". Wider screens list every destination in a sidebar,
+// Mobile (bottom dock) shows Home, then the first three destinations that are not
+// hidden, and puts the rest behind "More". Wider screens list every destination in a sidebar,
 // which narrows to a rail of icons below 1280px (see .app-sidebar in input.css).
-// Sidebar only: on a phone the logo opens the home page.
+// Always first and never hidden, so it is not part of the list an admin orders.
 const HOME_ITEM: NavItem = { key: 'home', to: homePath, label: 'Home', icon: <Icon name="home" /> };
 const navItems = [...primaryNavItems, ...configNavItems];
 const DOCK_SLOTS = 3;
@@ -247,9 +247,9 @@ export function Shell({ children }: { children?: ReactNode }) {
         const last = readLastRequestKind();
         return requestKindPath(visibleKinds.includes(last) ? last : (visibleKinds[0] ?? last));
     };
-    // shownItems is every destination in menu order, so the dock takes the
-    // first few of them and the rest go behind More.
-    const dockItems = shownItems.slice(0, DOCK_SLOTS);
+    // shownItems is every destination in menu order, so after Home the dock takes
+    // the first few of them and the rest go behind More.
+    const dockItems = [HOME_ITEM, ...shownItems.slice(0, DOCK_SLOTS)];
     const dockMoreItems = shownItems.slice(DOCK_SLOTS);
     const dockSelectedKey = dockItems.find(isCurrent)?.key;
     const dockMoreSelected = dockMoreItems.some(isCurrent);
