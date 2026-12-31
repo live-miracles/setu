@@ -375,9 +375,9 @@ test('dashboard bounds each request kind, loads every session past the row cap a
         start_at: '2031-02-01T10:00:00Z',
         end_at: '2031-02-01T11:00:00Z',
     }));
-    // 20 comments of each kind: only the newest 8 of each come back.
+    // 30 comments of each kind: only the newest 20 of each come back.
     const commentsOf = (column, requestId) =>
-        Array.from({ length: 20 }, (_, i) => ({
+        Array.from({ length: 30 }, (_, i) => ({
             id: `${column}-${i}`,
             [column]: requestId,
             author_id: 'u1',
@@ -419,12 +419,15 @@ test('dashboard bounds each request kind, loads every session past the row cap a
     // Newest activity first; every listed program has its session (the id list is chunked).
     assert.equal(payload.pendingProgramRequests[0].Id, programs[299].id);
     assert.ok(payload.pendingProgramRequests.every((x) => x.sessionStart));
-    assert.equal(payload.recentComments.length, 16);
+    assert.equal(payload.recentComments.length, 40);
     for (const kind of ['programs', 'inventory']) {
         const messages = payload.recentComments
             .filter((entry) => entry.kind === kind)
             .map((entry) => entry.comment.Message.split(' ')[1]);
-        assert.deepEqual(messages, ['19', '18', '17', '16', '15', '14', '13', '12']);
+        assert.deepEqual(
+            messages,
+            Array.from({ length: 20 }, (_, i) => String(29 - i)),
+        );
     }
     assert.ok(payload.recentComments.every((entry) => entry.request.Name));
     assert.ok(

@@ -316,10 +316,6 @@ body {
     background: none;
 }
 
-.home-recent-comments {
-    min-width: 0;
-}
-
 .home-section {
     width: 100%;
     max-width: 80rem;
@@ -328,38 +324,29 @@ body {
     margin-inline: auto;
 }
 
-.home-section > .card {
-    min-width: 0;
-}
-
-.home-shifts-divider {
-    border-color: var(--setu-line);
-}
-
-.home-scroll-card {
+/* A long list scrolls inside its card, under the title. The height fits five short
+   comments and the top of the next, which shows that there is more. */
+.home-list-card {
     display: flex;
-    max-height: 26rem;
+    min-width: 0;
+    max-height: 32rem;
     flex-direction: column;
 }
 
-/* Rows of a home card: a hairline between them, and the row's own padding as the
-   card's. */
-:is(.home-scroll-card, .home-recent-comments) > .card-body {
+.home-list-card > .card-head {
+    flex: 0 0 auto;
+}
+
+/* The rows bring their own padding, with a hairline between them. */
+.home-list-card > .card-body {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
     padding-block: 0.25rem;
 }
 
 .home-row + .home-row {
     border-top: 1px solid var(--setu-line);
-}
-
-.home-scroll-card > .card-head {
-    flex: 0 0 auto;
-}
-
-.home-scroll-card > .card-body {
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
 }
 
 /* Shared table shell: card chrome stays visible while table content scrolls. */
@@ -405,11 +392,6 @@ body {
     gap: 0.2rem;
     width: 100%;
     min-width: 0;
-}
-
-.home-comment-meta {
-    flex: none;
-    white-space: nowrap;
 }
 
 .home-comment-message {

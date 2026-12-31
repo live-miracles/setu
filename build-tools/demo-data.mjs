@@ -357,6 +357,10 @@ export const inventoryRequests = [
             ],
         ],
     ),
+    // Overdue: still out after its last day.
+    inventoryRequest(8, 'Choir rehearsal audio', 'omar.haddad', 'dep-events', 'issued', -6, -2, [
+        [5, 1],
+    ]),
 ];
 
 function programRequest(n, Name, who, dept, status, type, language, placeId, sessions, extra = []) {

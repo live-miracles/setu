@@ -76,7 +76,7 @@ function dashboard() {
                     })),
             )
             .sort((a, b) => byNewest(a.comment, b.comment))
-            .slice(0, 8);
+            .slice(0, 20);
     return {
         upcomingRosters: data.rosters,
         pendingProgramRequests: pending.map((r) =>

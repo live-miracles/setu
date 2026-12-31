@@ -16,6 +16,7 @@ test('frontend utility and table assertions', async () => {
             sourcefile: 'frontend-assertions.ts',
             contents: `
                 import { runActivityEventAssertions } from './frontend/src/ui/activity-events.test.ts';
+                import { runHomeRequestsAssertions } from './frontend/src/ui/home-requests.test.ts';
                 import { runArchiveAssertions } from './frontend/src/ui/archive.test.ts';
                 import { runAppUpdateAssertions } from './frontend/src/ui/app-update.test.ts';
                 import { runCameraZoomAssertions } from './frontend/src/ui/camera-zoom.test.ts';
@@ -39,6 +40,7 @@ test('frontend utility and table assertions', async () => {
                 import { runRequestDetailAssertions } from './frontend/src/sections/request-detail.test.ts';
 
                 runActivityEventAssertions();
+                runHomeRequestsAssertions();
                 runArchiveAssertions();
                 runAppUpdateAssertions();
                 runCameraZoomAssertions();

@@ -15,7 +15,7 @@ import { ONGOING_INVENTORY_STATUSES } from '../_shared/request-policy.ts';
 export const DASHBOARD_REQUEST_LIMIT = 250;
 // Comments on the home screen: the newest few of each kind (the client merges
 // the two kinds and drops a kind whose view an admin hid).
-export const DASHBOARD_COMMENT_LIMIT = 8;
+export const DASHBOARD_COMMENT_LIMIT = 20;
 
 const PENDING_PROGRAM_STATUSES = ['draft', 'submitted'];
 
