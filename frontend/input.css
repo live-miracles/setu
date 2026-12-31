@@ -1,99 +1,100 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 /* Inter (SIL OFL, see frontend/fonts), served by the app itself. One variable
    file covers every weight; the extended one downloads only when a page has
    letters that need it (e.g. ā, ş, ł). The files are cached for a year, so a
    new version needs a new file name (also in shell.html and sw.js). */
 @font-face {
-    font-family: Inter;
-    font-style: normal;
-    font-weight: 100 900;
-    font-display: swap;
-    src: url('/fonts/inter-6.0.1-latin-ext.woff2') format('woff2');
-    unicode-range:
-        U+0, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B,
-        U+27E-284, U+286-290, U+292-2A4, U+2A6-2BA, U+2BC-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-301,
-        U+303-304, U+308-309, U+323, U+1D00, U+1D0D, U+1D1B, U+1D43, U+1D47-1D49, U+1D4D,
-        U+1D4F-1D50, U+1D52, U+1D56-1D58, U+1D5B, U+1D62-1D65, U+1D9C, U+1DA0, U+1DBB, U+1DBF,
-        U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5,
-        U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF;
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-6.0.1-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B,
+    U+27E-284, U+286-290, U+292-2A4, U+2A6-2BA, U+2BC-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-301,
+    U+303-304, U+308-309, U+323, U+1D00, U+1D0D, U+1D1B, U+1D43, U+1D47-1D49, U+1D4D,
+    U+1D4F-1D50, U+1D52, U+1D56-1D58, U+1D5B, U+1D62-1D65, U+1D9C, U+1DA0, U+1DBB, U+1DBF,
+    U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF, U+20B1-20B5,
+    U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF;
 }
 
 @font-face {
-    font-family: Inter;
-    font-style: normal;
-    font-weight: 100 900;
-    font-display: swap;
-    src: url('/fonts/inter-6.0.1-latin.woff2') format('woff2');
-    unicode-range:
-        U+0, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF,
-        U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327,
-        U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7,
-        U+1ECC-1ECD, U+1ED0-1ED9, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E,
-        U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212,
-        U+FEFF;
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-6.0.1-latin.woff2") format("woff2");
+  unicode-range:
+    U+0, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF,
+    U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327,
+    U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7,
+    U+1ECC-1ECD, U+1ED0-1ED9, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+FEFF;
 }
 
 @theme {
-    --font-sans:
-        Inter, 'Segoe UI Variable Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-        ui-sans-serif, system-ui, sans-serif;
-    --font-serif: Georgia, 'Times New Roman', ui-serif, serif;
-    --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
-    --color-error: var(--setu-error);
-    --color-error-content: var(--setu-surface);
-    --color-error-hover: var(--setu-error-hover);
-    --color-error-bg: var(--setu-error-bg);
-    --color-error-border: var(--setu-error-border);
-    --color-error-text: var(--setu-error-text);
-    --color-accent: var(--setu-accent);
-    --color-accent-hover: var(--setu-accent-hover);
-    --color-ink: var(--setu-ink);
-    --color-charcoal: var(--setu-charcoal);
-    --color-steel: var(--setu-steel);
-    --color-line: var(--setu-line);
-    --color-line-strong: var(--setu-line-strong);
-    --color-paper: var(--setu-paper);
-    --color-link: var(--setu-link);
-    --color-surface: var(--setu-surface);
-    --color-placeholder: var(--setu-placeholder);
-    --color-accent-content: var(--setu-accent-content);
-    --color-error-bg-hover: var(--setu-error-bg-hover);
-    --color-success: var(--setu-success);
-    --color-warning: var(--setu-warning);
-    --color-tag-neutral: var(--setu-tag-neutral);
-    --color-tag-neutral-hover: var(--setu-tag-neutral-hover);
-    --color-tag-blue: var(--setu-tag-blue);
-    --color-tag-blue-hover: var(--setu-tag-blue-hover);
-    --color-tag-blue-text: var(--setu-tag-blue-text);
-    --color-tag-green: var(--setu-tag-green);
-    --color-tag-green-hover: var(--setu-tag-green-hover);
-    --color-tag-green-text: var(--setu-tag-green-text);
-    --color-tag-orange: var(--setu-tag-orange);
-    --color-tag-orange-text: var(--setu-tag-orange-text);
-    --color-tag-gold: var(--setu-tag-gold);
-    --color-tag-gold-text: var(--setu-tag-gold-text);
-    --color-tag-purple: var(--setu-tag-purple);
-    --color-tag-purple-text: var(--setu-tag-purple-text);
-    --shadow-overlay: var(--setu-shadow-overlay);
-    --shadow-card: var(--setu-shadow-card);
-    --animate-pop: ui-pop 140ms cubic-bezier(0.2, 0, 0, 1);
-    --animate-fade: ui-fade 140ms ease-out;
+  --font-sans:
+    Inter, "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, ui-sans-serif, system-ui, sans-serif;
+  --font-serif: Georgia, "Times New Roman", ui-serif, serif;
+  --font-mono:
+    ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --color-error: var(--setu-error);
+  --color-error-content: var(--setu-surface);
+  --color-error-hover: var(--setu-error-hover);
+  --color-error-bg: var(--setu-error-bg);
+  --color-error-border: var(--setu-error-border);
+  --color-error-text: var(--setu-error-text);
+  --color-accent: var(--setu-accent);
+  --color-accent-hover: var(--setu-accent-hover);
+  --color-ink: var(--setu-ink);
+  --color-charcoal: var(--setu-charcoal);
+  --color-steel: var(--setu-steel);
+  --color-line: var(--setu-line);
+  --color-line-strong: var(--setu-line-strong);
+  --color-paper: var(--setu-paper);
+  --color-link: var(--setu-link);
+  --color-surface: var(--setu-surface);
+  --color-placeholder: var(--setu-placeholder);
+  --color-accent-content: var(--setu-accent-content);
+  --color-error-bg-hover: var(--setu-error-bg-hover);
+  --color-success: var(--setu-success);
+  --color-warning: var(--setu-warning);
+  --color-tag-neutral: var(--setu-tag-neutral);
+  --color-tag-neutral-hover: var(--setu-tag-neutral-hover);
+  --color-tag-blue: var(--setu-tag-blue);
+  --color-tag-blue-hover: var(--setu-tag-blue-hover);
+  --color-tag-blue-text: var(--setu-tag-blue-text);
+  --color-tag-green: var(--setu-tag-green);
+  --color-tag-green-hover: var(--setu-tag-green-hover);
+  --color-tag-green-text: var(--setu-tag-green-text);
+  --color-tag-orange: var(--setu-tag-orange);
+  --color-tag-orange-text: var(--setu-tag-orange-text);
+  --color-tag-gold: var(--setu-tag-gold);
+  --color-tag-gold-text: var(--setu-tag-gold-text);
+  --color-tag-purple: var(--setu-tag-purple);
+  --color-tag-purple-text: var(--setu-tag-purple-text);
+  --shadow-overlay: var(--setu-shadow-overlay);
+  --shadow-card: var(--setu-shadow-card);
+  --animate-pop: ui-pop 140ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-fade: ui-fade 140ms ease-out;
 
-    /* Popups and toasts settle into place. Modals only fade: a transform would
+  /* Popups and toasts settle into place. Modals only fade: a transform would
        become the containing block of the fixed popups opened inside them. */
-    @keyframes ui-pop {
-        from {
-            opacity: 0;
-            transform: translateY(-4px) scale(0.98);
-        }
+  @keyframes ui-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
     }
+  }
 
-    @keyframes ui-fade {
-        from {
-            opacity: 0;
-        }
+  @keyframes ui-fade {
+    from {
+      opacity: 0;
     }
+  }
 }
 
 /* Theme tokens. :root is the light theme; the dark theme overrides the same
@@ -102,168 +103,177 @@
    use the tokens (via the Tailwind colours above) and never a literal colour,
    so a new theme is only ever a new block of values here. */
 :root {
-    /* The space the shell takes from the page: a sidebar, or on a phone a header
+  /* The space the shell takes from the page: a sidebar, or on a phone a header
        (the dock is part of the phone heights below). */
-    --app-sidebar: 14rem;
-    --app-header: 0rem;
-    color-scheme: light;
-    --setu-paper: #f7f7f8;
-    --setu-surface: #ffffff;
-    --setu-ink: #18181b;
-    --setu-line: #e6e6ea;
-    --setu-accent: #d9480f;
-    --setu-accent-hover: #b83c0a;
-    --setu-charcoal: #34343a;
-    --setu-steel: #65656e;
-    --setu-line-strong: #cdcdd4;
-    --setu-link: #0075de;
-    --setu-error: #9b1c31;
-    --setu-error-hover: #7f1527;
-    --setu-error-active: #66101f;
-    --setu-error-bg: #fbeef0;
-    --setu-error-bg-hover: #f6dde1;
-    --setu-error-border: #e3aab3;
-    --setu-error-border-hover: #d08794;
-    --setu-error-text: #9b1c31;
-    --setu-error-text-hover: #7f1527;
-    --setu-positive: #a8e0b7;
-    --setu-blocked: #e98b8b;
-    --setu-accent-content: #ffffff;
-    --setu-placeholder: #9a9aa3;
-    --setu-success: #14782b;
-    --setu-warning: #dd5b00;
-    --setu-tag-neutral: #f0f0f3;
-    --setu-tag-neutral-hover: #e5e5ea;
-    --setu-tag-blue: #dcecfa;
-    --setu-tag-blue-hover: #c9e0f6;
-    --setu-tag-blue-text: #005bab;
-    --setu-tag-green: #d9f3e1;
-    --setu-tag-green-hover: #c5ecd2;
-    --setu-tag-green-text: #14782b;
-    --setu-tag-orange: #ffe8d4;
-    --setu-tag-orange-text: #793400;
-    --setu-tag-gold: #fef7d6;
-    --setu-tag-gold-text: #7a5b00;
-    --setu-tag-purple: #e6e0f5;
-    --setu-tag-purple-text: #391c57;
-    --setu-shadow-overlay: 0 16px 48px -8px rgb(15 15 15 / 16%), 0 4px 12px -4px rgb(15 15 15 / 8%);
-    --setu-shadow-card: 0 1px 2px rgb(26 26 26 / 4%);
-    --setu-shadow-hover: 0 0.25rem 0.75rem rgb(26 26 26 / 8%);
-    /* Faint saffron dot grid behind the loading screen. */
-    --setu-dots: radial-gradient(circle, rgb(217 72 15 / 15%) 1px, transparent 1.5px);
-    /* Soft saffron / sand / peach washes behind the loading screen. */
-    --setu-wash-1: #ffe2cf;
-    --setu-wash-2: #fdf1d6;
-    --setu-wash-3: #ffe8d4;
-    /* A type's palette colour as a badge (.tone-tint): this much of it tinted into
+  --app-sidebar: 14rem;
+  --app-header: 0rem;
+  color-scheme: light;
+  --setu-paper: #f7f7f8;
+  --setu-surface: #ffffff;
+  --setu-ink: #18181b;
+  --setu-line: #e6e6ea;
+  --setu-accent: #d9480f;
+  --setu-accent-hover: #b83c0a;
+  --setu-charcoal: #34343a;
+  --setu-steel: #65656e;
+  --setu-line-strong: #cdcdd4;
+  --setu-link: #0075de;
+  --setu-error: #9b1c31;
+  --setu-error-hover: #7f1527;
+  --setu-error-active: #66101f;
+  --setu-error-bg: #fbeef0;
+  --setu-error-bg-hover: #f6dde1;
+  --setu-error-border: #e3aab3;
+  --setu-error-border-hover: #d08794;
+  --setu-error-text: #9b1c31;
+  --setu-error-text-hover: #7f1527;
+  --setu-positive: #a8e0b7;
+  --setu-blocked: #e98b8b;
+  --setu-accent-content: #ffffff;
+  --setu-placeholder: #9a9aa3;
+  --setu-success: #14782b;
+  --setu-warning: #dd5b00;
+  --setu-tag-neutral: #f0f0f3;
+  --setu-tag-neutral-hover: #e5e5ea;
+  --setu-tag-blue: #dcecfa;
+  --setu-tag-blue-hover: #c9e0f6;
+  --setu-tag-blue-text: #005bab;
+  --setu-tag-green: #d9f3e1;
+  --setu-tag-green-hover: #c5ecd2;
+  --setu-tag-green-text: #14782b;
+  --setu-tag-orange: #ffe8d4;
+  --setu-tag-orange-text: #793400;
+  --setu-tag-gold: #fef7d6;
+  --setu-tag-gold-text: #7a5b00;
+  --setu-tag-purple: #e6e0f5;
+  --setu-tag-purple-text: #391c57;
+  --setu-shadow-overlay:
+    0 16px 48px -8px rgb(15 15 15 / 16%), 0 4px 12px -4px rgb(15 15 15 / 8%);
+  --setu-shadow-card: 0 1px 2px rgb(26 26 26 / 4%);
+  --setu-shadow-hover: 0 0.25rem 0.75rem rgb(26 26 26 / 8%);
+  /* Faint saffron dot grid behind the loading screen. */
+  --setu-dots: radial-gradient(
+    circle,
+    rgb(217 72 15 / 15%) 1px,
+    transparent 1.5px
+  );
+  /* Soft saffron / sand / peach washes behind the loading screen. */
+  --setu-wash-1: #ffe2cf;
+  --setu-wash-2: #fdf1d6;
+  --setu-wash-3: #ffe8d4;
+  /* A type's palette colour as a badge (.tone-tint): this much of it tinted into
        the surface, and text that is this much the colour (rest is the ink). */
-    --setu-tone-mix: 20%;
-    --setu-tone-text: 50%;
+  --setu-tone-mix: 20%;
+  --setu-tone-text: 50%;
 }
 
 /* Dark: a warm near-black canvas with slightly lifted cards and hairline
    borders (the Linear / Raycast approach), and the saffron accent brightened
    so it reads as text, with dark type on the filled accent. */
-:root[data-theme='dark'] {
-    color-scheme: dark;
-    --setu-paper: #121110;
-    --setu-surface: #1b1a18;
-    --setu-ink: #ecebe8;
-    --setu-line: #2c2a27;
-    --setu-accent: #ff7a3d;
-    --setu-accent-hover: #ff9561;
-    --setu-charcoal: #d6d3cc;
-    --setu-steel: #a09c95;
-    --setu-line-strong: #46433e;
-    --setu-link: #5aa9f5;
-    --setu-error: #d9414a;
-    --setu-error-hover: #e5565e;
-    --setu-error-active: #f06a71;
-    --setu-error-bg: #3a1a1f;
-    --setu-error-bg-hover: #4a2026;
-    --setu-error-border: #6b2a33;
-    --setu-error-border-hover: #8a3640;
-    --setu-error-text: #ff8d95;
-    --setu-error-text-hover: #ffa8ae;
-    --setu-positive: #276243;
-    --setu-blocked: #b04a4a;
-    --setu-accent-content: #1a1a1a;
-    --setu-placeholder: #6f6b64;
-    --setu-success: #62d084;
-    --setu-warning: #ff9a4d;
-    --setu-tag-neutral: #2a2825;
-    --setu-tag-neutral-hover: #36332f;
-    --setu-tag-blue: #12304d;
-    --setu-tag-blue-hover: #18406a;
-    --setu-tag-blue-text: #7cc0ff;
-    --setu-tag-green: #123a22;
-    --setu-tag-green-hover: #194d2e;
-    --setu-tag-green-text: #6fd890;
-    --setu-tag-orange: #4a2a10;
-    --setu-tag-orange-text: #ffb070;
-    --setu-tag-gold: #43380f;
-    --setu-tag-gold-text: #f0cf5a;
-    --setu-tag-purple: #2f2350;
-    --setu-tag-purple-text: #c3adf5;
-    --setu-shadow-overlay: 0 16px 48px -8px rgb(0 0 0 / 60%);
-    --setu-shadow-card: inset 0 1px 0 rgb(255 255 255 / 3%);
-    --setu-shadow-hover: 0 0.25rem 0.75rem rgb(0 0 0 / 40%);
-    --setu-dots: radial-gradient(circle, rgb(255 122 61 / 7%) 1px, transparent 1.5px);
-    --setu-wash-1: rgb(255 122 61 / 12%);
-    --setu-wash-2: rgb(240 207 90 / 7%);
-    --setu-wash-3: rgb(255 122 61 / 8%);
-    --setu-tone-mix: 24%;
-    --setu-tone-text: 55%;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --setu-paper: #121110;
+  --setu-surface: #1b1a18;
+  --setu-ink: #ecebe8;
+  --setu-line: #2c2a27;
+  --setu-accent: #ff7a3d;
+  --setu-accent-hover: #ff9561;
+  --setu-charcoal: #d6d3cc;
+  --setu-steel: #a09c95;
+  --setu-line-strong: #46433e;
+  --setu-link: #5aa9f5;
+  --setu-error: #d9414a;
+  --setu-error-hover: #e5565e;
+  --setu-error-active: #f06a71;
+  --setu-error-bg: #3a1a1f;
+  --setu-error-bg-hover: #4a2026;
+  --setu-error-border: #6b2a33;
+  --setu-error-border-hover: #8a3640;
+  --setu-error-text: #ff8d95;
+  --setu-error-text-hover: #ffa8ae;
+  --setu-positive: #276243;
+  --setu-blocked: #b04a4a;
+  --setu-accent-content: #1a1a1a;
+  --setu-placeholder: #6f6b64;
+  --setu-success: #62d084;
+  --setu-warning: #ff9a4d;
+  --setu-tag-neutral: #2a2825;
+  --setu-tag-neutral-hover: #36332f;
+  --setu-tag-blue: #12304d;
+  --setu-tag-blue-hover: #18406a;
+  --setu-tag-blue-text: #7cc0ff;
+  --setu-tag-green: #123a22;
+  --setu-tag-green-hover: #194d2e;
+  --setu-tag-green-text: #6fd890;
+  --setu-tag-orange: #4a2a10;
+  --setu-tag-orange-text: #ffb070;
+  --setu-tag-gold: #43380f;
+  --setu-tag-gold-text: #f0cf5a;
+  --setu-tag-purple: #2f2350;
+  --setu-tag-purple-text: #c3adf5;
+  --setu-shadow-overlay: 0 16px 48px -8px rgb(0 0 0 / 60%);
+  --setu-shadow-card: inset 0 1px 0 rgb(255 255 255 / 3%);
+  --setu-shadow-hover: 0 0.25rem 0.75rem rgb(0 0 0 / 40%);
+  --setu-dots: radial-gradient(
+    circle,
+    rgb(255 122 61 / 7%) 1px,
+    transparent 1.5px
+  );
+  --setu-wash-1: rgb(255 122 61 / 12%);
+  --setu-wash-2: rgb(240 207 90 / 7%);
+  --setu-wash-3: rgb(255 122 61 / 8%);
+  --setu-tone-mix: 24%;
+  --setu-tone-text: 55%;
 }
 
 html,
 body,
 #app-shell {
-    min-height: 100%;
+  min-height: 100%;
 }
 
 body {
-    margin: 0;
-    background: var(--setu-paper);
-    color: var(--setu-ink);
-    font-family: var(--font-sans);
+  margin: 0;
+  background: var(--setu-paper);
+  color: var(--setu-ink);
+  font-family: var(--font-sans);
 }
 
 .guidelines-markdown {
-    color: color-mix(in srgb, var(--setu-ink) 75%, transparent);
+  color: color-mix(in srgb, var(--setu-ink) 75%, transparent);
 }
 
 .guidelines-markdown > :first-child {
-    margin-top: 0;
+  margin-top: 0;
 }
 
 .guidelines-markdown > :last-child {
-    margin-bottom: 0;
+  margin-bottom: 0;
 }
 
 .guidelines-markdown h1,
 .guidelines-markdown h2,
 .guidelines-markdown h3,
 .guidelines-markdown h4 {
-    margin: 1rem 0 0.45rem;
-    color: var(--setu-ink);
-    font-weight: 700;
+  margin: 1rem 0 0.45rem;
+  color: var(--setu-ink);
+  font-weight: 700;
 }
 
 .guidelines-markdown h1 {
-    font-size: 1.5rem;
+  font-size: 1.5rem;
 }
 
 .guidelines-markdown h2 {
-    font-size: 1.25rem;
+  font-size: 1.25rem;
 }
 
 .guidelines-markdown h3 {
-    font-size: 1.1rem;
+  font-size: 1.1rem;
 }
 
 .guidelines-markdown h4 {
-    font-size: 1rem;
+  font-size: 1rem;
 }
 
 .guidelines-markdown p,
@@ -271,115 +281,115 @@ body {
 .guidelines-markdown ol,
 .guidelines-markdown blockquote,
 .guidelines-markdown pre {
-    margin: 0.65rem 0;
+  margin: 0.65rem 0;
 }
 
 .guidelines-markdown ul,
 .guidelines-markdown ol {
-    padding-left: 1.4rem;
+  padding-left: 1.4rem;
 }
 
 .guidelines-markdown ul {
-    list-style: disc;
+  list-style: disc;
 }
 
 .guidelines-markdown ol {
-    list-style: decimal;
+  list-style: decimal;
 }
 
 .guidelines-markdown a {
-    color: var(--setu-accent-hover);
-    text-decoration: underline;
+  color: var(--setu-accent-hover);
+  text-decoration: underline;
 }
 
 .guidelines-markdown blockquote {
-    padding-left: 0.8rem;
-    border-left: 3px solid var(--setu-line);
+  padding-left: 0.8rem;
+  border-left: 3px solid var(--setu-line);
 }
 
 .guidelines-markdown code {
-    padding: 0.1rem 0.25rem;
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--setu-line) 45%, transparent);
-    font-family: var(--font-mono);
+  padding: 0.1rem 0.25rem;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--setu-line) 45%, transparent);
+  font-family: var(--font-mono);
 }
 
 .guidelines-markdown pre {
-    padding: 0.75rem;
-    overflow-x: auto;
-    border-radius: 4px;
-    background: color-mix(in srgb, var(--setu-line) 35%, transparent);
+  padding: 0.75rem;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--setu-line) 35%, transparent);
 }
 
 .guidelines-markdown pre code {
-    padding: 0;
-    background: none;
+  padding: 0;
+  background: none;
 }
 
 .home-section {
-    width: 100%;
-    max-width: 80rem;
-    min-width: 0;
-    box-sizing: border-box;
-    margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-inline: auto;
 }
 
 /* A long list scrolls inside its card, under the title. The height fits five short
    comments and the top of the next, which shows that there is more. */
 .home-list-card {
-    display: flex;
-    min-width: 0;
-    max-height: 32rem;
-    flex-direction: column;
+  display: flex;
+  min-width: 0;
+  max-height: 32rem;
+  flex-direction: column;
 }
 
 .home-list-card > .card-head {
-    flex: 0 0 auto;
+  flex: 0 0 auto;
 }
 
 /* The rows bring their own padding, with a hairline between them. */
 .home-list-card > .card-body {
-    min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    padding-block: 0.25rem;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-block: 0.25rem;
 }
 
 .home-row + .home-row {
-    border-top: 1px solid var(--setu-line);
+  border-top: 1px solid var(--setu-line);
 }
 
 /* Shared table shell: card chrome stays visible while table content scrolls. */
 .table-view {
-    display: flex;
-    max-height: calc(100dvh - 7rem);
-    flex-direction: column;
+  display: flex;
+  max-height: calc(100dvh - 7rem);
+  flex-direction: column;
 }
 
 .table-view > .card-head {
-    flex: 0 0 auto;
+  flex: 0 0 auto;
 }
 
 .table-view > .card-body {
-    display: flex;
-    min-height: 0;
-    flex: 1 1 auto;
-    flex-direction: column;
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
 }
 
 .table-view-body {
-    min-height: 0;
-    overflow: auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 /* The comment rows' button lets its content sit at the top left. */
 .home-recent-comments .home-list-button {
-    justify-content: flex-start;
-    align-items: flex-start;
-    /* Without this, a flex container's automatic minimum width is the
+  justify-content: flex-start;
+  align-items: flex-start;
+  /* Without this, a flex container's automatic minimum width is the
        min-content of its children — one long unbroken title can inflate the
        whole column past the card's edge and drag every other line with it. */
-    min-width: 0;
+  min-width: 0;
 }
 
 /* A button with several top-level children can break a flex layout applied to
@@ -387,35 +397,35 @@ body {
    the same pattern). Giving the button a single child that owns its own flex
    column keeps the title/meta line and the message reliably stacked. */
 .home-comment-row {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    width: 100%;
-    min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .home-comment-message {
-    width: 100%;
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    white-space: normal;
-    overflow-wrap: anywhere;
+  width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 form {
-    min-width: 0;
-    max-width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .home-list-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    width: 100%;
-    min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
 }
 
 /* min-width: 0 overrides the flex item default of shrinking no smaller than
@@ -423,564 +433,570 @@ form {
    pushing the row's other element (e.g. a status Tag) outside the card and
    forcing a horizontal scrollbar. */
 .home-list-title {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .roster-table-scroll {
-    width: 100%;
-    max-height: calc(100dvh - 9rem);
-    overflow: auto;
+  width: 100%;
+  max-height: calc(100dvh - 9rem);
+  overflow: auto;
 }
 
 .roster-page {
-    height: calc(100dvh - var(--app-header));
-    min-height: 0;
-    overflow: hidden;
+  height: calc(100dvh - var(--app-header));
+  min-height: 0;
+  overflow: hidden;
 }
 
 .roster-page .roster-table-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    max-height: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
 }
 
 .roster-table {
-    width: max-content;
-    min-width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    color: var(--setu-ink);
-    font-size: 0.82rem;
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--setu-ink);
+  font-size: 0.82rem;
 }
 
 .roster-table .roster-lane-column,
 .roster-table .roster-shift-cell,
 .roster-table .roster-empty-cell {
-    width: 12rem;
-    max-width: 12rem;
+  width: 12rem;
+  max-width: 12rem;
 }
 
 .roster-table .roster-spacer-column {
-    width: auto;
+  width: auto;
 }
 
 .roster-table th,
 .roster-table td {
-    min-width: 8.5rem;
-    padding: 0.45rem 0.5rem;
-    border-right: 1px solid var(--setu-line);
-    border-bottom: 1px solid var(--setu-line);
-    vertical-align: top;
+  min-width: 8.5rem;
+  padding: 0.45rem 0.5rem;
+  border-right: 1px solid var(--setu-line);
+  border-bottom: 1px solid var(--setu-line);
+  vertical-align: top;
 }
 
 .roster-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--setu-surface);
-    color: var(--setu-steel);
-    font-size: 0.75rem;
-    font-weight: 500;
-    text-align: left;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--setu-surface);
+  color: var(--setu-steel);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: left;
 }
 
 .roster-table .roster-date-header,
 .roster-table .roster-date-cell {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    width: 1%;
-    min-width: max-content;
-    background: var(--setu-surface);
-    text-align: left;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 1%;
+  min-width: max-content;
+  background: var(--setu-surface);
+  text-align: left;
 }
 
 .roster-table .roster-date-header {
-    z-index: 2;
+  z-index: 2;
 }
 
 .roster-table .roster-date-cell {
-    font-weight: 500;
-    white-space: nowrap;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .roster-table .roster-today-row > th,
 .roster-table .roster-today-row > td {
-    background: color-mix(in srgb, var(--setu-positive) 22%, var(--setu-paper));
+  background: color-mix(in srgb, var(--setu-positive) 22%, var(--setu-paper));
 }
 
 .roster-table .roster-today-row > .roster-date-cell {
-    background: color-mix(in srgb, var(--setu-positive) 32%, var(--setu-surface));
+  background: color-mix(in srgb, var(--setu-positive) 32%, var(--setu-surface));
 }
 
 .roster-table .roster-empty-cell {
-    height: 3.2rem;
-    background: var(--setu-paper);
+  height: 3.2rem;
+  background: var(--setu-paper);
 }
 
 .roster-table .roster-spacer-header,
 .roster-table .roster-spacer-cell {
-    width: auto;
-    min-width: 0;
+  width: auto;
+  min-width: 0;
 }
 
 .roster-table .roster-spacer-cell {
-    height: 3.2rem;
-    background: var(--setu-paper);
+  height: 3.2rem;
+  background: var(--setu-paper);
 }
 
 .inventory-qr-manual-input {
-    width: 3.5rem;
-    min-width: 0;
-    padding-inline: 0.5rem;
-    font-family: var(--font-mono);
-    font-size: 1.125rem;
-    font-weight: 750;
-    letter-spacing: 0.14em;
-    text-align: center;
+  width: 3.5rem;
+  min-width: 0;
+  padding-inline: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-align: center;
 }
 
 .inventory-qr-manual-input input {
-    text-align: center;
+  text-align: center;
 }
 
 .roster-table .roster-shift-cell {
-    min-width: 8.5rem;
-    height: 1px;
-    padding: 0.3rem;
-    background: var(--setu-paper);
+  min-width: 8.5rem;
+  height: 1px;
+  padding: 0.3rem;
+  background: var(--setu-paper);
 }
 
 .calendar-page {
-    height: calc(100dvh - var(--app-header));
-    min-height: 0;
-    overflow: hidden;
+  height: calc(100dvh - var(--app-header));
+  min-height: 0;
+  overflow: hidden;
 }
 
 .calendar-table-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    min-width: 0;
-    width: 100%;
-    overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: auto;
 }
 
 /* The grid scrolls inside its own frame, only as tall as its rows. */
 .calendar-page > .calendar-table-scroll,
 .roster-page > .roster-table-scroll {
-    flex: 0 1 auto;
-    box-sizing: border-box;
-    border: 1px solid var(--setu-line);
-    border-radius: 0.625rem;
-    background: var(--setu-surface);
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  border: 1px solid var(--setu-line);
+  border-radius: 0.625rem;
+  background: var(--setu-surface);
 }
 
 :is(.calendar-table, .roster-table) tr > :last-child {
-    border-right: 0;
+  border-right: 0;
 }
 
 :is(.calendar-table, .roster-table) tbody tr:last-child > * {
-    border-bottom: 0;
+  border-bottom: 0;
 }
 
 .calendar-table {
-    width: max-content;
-    min-width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    color: var(--setu-ink);
-    font-size: 0.82rem;
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--setu-ink);
+  font-size: 0.82rem;
 }
 
 .calendar-table .calendar-place-column,
 .calendar-table th,
 .calendar-table td {
-    min-width: 12rem;
-    padding: 0.45rem 0.5rem;
-    border-right: 1px solid var(--setu-line);
-    border-bottom: 1px solid var(--setu-line);
-    vertical-align: top;
+  min-width: 12rem;
+  padding: 0.45rem 0.5rem;
+  border-right: 1px solid var(--setu-line);
+  border-bottom: 1px solid var(--setu-line);
+  vertical-align: top;
 }
 
 .calendar-table .calendar-place-column,
 .calendar-table .calendar-place-cell,
 .calendar-table .calendar-place-header {
-    width: 12rem;
-    max-width: 12rem;
+  width: 12rem;
+  max-width: 12rem;
 }
 
 .calendar-table .calendar-spacer-column {
-    width: auto;
+  width: auto;
 }
 
 .calendar-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--setu-surface);
-    color: var(--setu-steel);
-    font-size: 0.75rem;
-    font-weight: 500;
-    text-align: left;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--setu-surface);
+  color: var(--setu-steel);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: left;
 }
 
 .calendar-table .calendar-date-header,
 .calendar-table .calendar-date-cell {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    width: 1%;
-    min-width: max-content;
-    background: var(--setu-surface);
-    text-align: left;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 1%;
+  min-width: max-content;
+  background: var(--setu-surface);
+  text-align: left;
 }
 
 .calendar-table .calendar-date-header {
-    z-index: 2;
+  z-index: 2;
 }
 
 .calendar-table .calendar-date-cell {
-    font-weight: 500;
-    white-space: nowrap;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .calendar-table .calendar-place-cell {
-    min-width: 12rem;
-    padding: 0.3rem;
-    background: var(--setu-paper);
+  min-width: 12rem;
+  padding: 0.3rem;
+  background: var(--setu-paper);
 }
 
 .calendar-table .calendar-place-header {
-    min-width: 12rem;
-    overflow-wrap: anywhere;
+  min-width: 12rem;
+  overflow-wrap: anywhere;
 }
 
 .calendar-table .calendar-spacer-header,
 .calendar-table .calendar-spacer-cell {
-    width: auto;
-    min-width: 0;
+  width: auto;
+  min-width: 0;
 }
 
 .calendar-table .calendar-spacer-cell {
-    height: 3.2rem;
-    background: var(--setu-paper);
+  height: 3.2rem;
+  background: var(--setu-paper);
 }
 
 .calendar-table .calendar-today-row > th,
 .calendar-table .calendar-today-row > td {
-    background: color-mix(in srgb, var(--setu-positive) 22%, var(--setu-paper));
+  background: color-mix(in srgb, var(--setu-positive) 22%, var(--setu-paper));
 }
 
 .calendar-table .calendar-today-row > .calendar-date-cell {
-    background: color-mix(in srgb, var(--setu-positive) 32%, var(--setu-surface));
+  background: color-mix(in srgb, var(--setu-positive) 32%, var(--setu-surface));
 }
 
 .calendar-table .calendar-blocked-row > th,
 .calendar-table .calendar-blocked-row > td,
 .calendar-table .calendar-blocked-place-cell {
-    background: color-mix(in srgb, var(--setu-blocked) 30%, var(--setu-paper));
+  background: color-mix(in srgb, var(--setu-blocked) 30%, var(--setu-paper));
 }
 
 .calendar-table .calendar-blocked-row > .calendar-date-cell {
-    background: color-mix(in srgb, var(--setu-blocked) 38%, var(--setu-surface));
+  background: color-mix(in srgb, var(--setu-blocked) 38%, var(--setu-surface));
 }
 
 .calendar-table .calendar-today-row.calendar-blocked-row > th,
 .calendar-table .calendar-today-row.calendar-blocked-row > td,
 .calendar-table .calendar-today-row > .calendar-blocked-place-cell {
-    background-color: color-mix(in srgb, var(--setu-positive) 45%, var(--setu-paper));
-    background-image: radial-gradient(
-        circle,
-        color-mix(in srgb, var(--setu-blocked) 85%, transparent) 34%,
-        transparent 35%
-    );
-    background-size: 32px 32px;
+  background-color: color-mix(
+    in srgb,
+    var(--setu-positive) 45%,
+    var(--setu-paper)
+  );
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--setu-blocked) 85%, transparent) 34%,
+    transparent 35%
+  );
+  background-size: 32px 32px;
 }
 
 .calendar-program-block {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    margin: 0 0 0.4rem;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.2rem;
-    border: 1px solid color-mix(in srgb, var(--setu-ink) 14%, transparent);
-    border-radius: 0.375rem;
-    padding: 0.45rem 0.5rem;
-    background: var(--setu-surface);
-    color: var(--setu-ink);
-    cursor: pointer;
-    text-align: left;
-    text-decoration: none;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 0.4rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  border: 1px solid color-mix(in srgb, var(--setu-ink) 14%, transparent);
+  border-radius: 0.375rem;
+  padding: 0.45rem 0.5rem;
+  background: var(--setu-surface);
+  color: var(--setu-ink);
+  cursor: pointer;
+  text-align: left;
+  text-decoration: none;
 }
 
 .calendar-program-block:last-child {
-    margin-bottom: 0;
+  margin-bottom: 0;
 }
 
 .calendar-program-block:hover,
 .calendar-program-block:focus-visible {
-    border-color: color-mix(in srgb, var(--setu-ink) 40%, transparent);
-    box-shadow: 0 0.15rem 0.4rem color-mix(in srgb, var(--setu-ink) 14%, transparent);
-    outline: none;
+  border-color: color-mix(in srgb, var(--setu-ink) 40%, transparent);
+  box-shadow: 0 0.15rem 0.4rem
+    color-mix(in srgb, var(--setu-ink) 14%, transparent);
+  outline: none;
 }
 
 .calendar-program-title {
-    font-weight: 600;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .calendar-session-line {
-    color: color-mix(in srgb, var(--setu-ink) 72%, transparent);
-    font-size: 0.75rem;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
+  color: color-mix(in srgb, var(--setu-ink) 72%, transparent);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .roster-shift-block {
-    display: flex;
-    width: 100%;
-    height: 100%;
-    min-height: 3.2rem;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 0.2rem;
-    border: 1px solid color-mix(in srgb, var(--setu-ink) 14%, transparent);
-    border-radius: 0.375rem;
-    padding: 0.45rem 0.5rem;
-    background: var(--setu-surface);
-    color: var(--setu-ink);
-    cursor: pointer;
-    text-align: left;
-    transition:
-        border-color 120ms ease,
-        box-shadow 120ms ease,
-        transform 120ms ease;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 3.2rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 1px solid color-mix(in srgb, var(--setu-ink) 14%, transparent);
+  border-radius: 0.375rem;
+  padding: 0.45rem 0.5rem;
+  background: var(--setu-surface);
+  color: var(--setu-ink);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    transform 120ms ease;
 }
 
 .roster-shift-block:hover,
 .roster-shift-block:focus-visible {
-    border-color: color-mix(in srgb, var(--setu-ink) 40%, transparent);
-    box-shadow: 0 0.15rem 0.4rem color-mix(in srgb, var(--setu-ink) 14%, transparent);
-    outline: none;
-    transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--setu-ink) 40%, transparent);
+  box-shadow: 0 0.15rem 0.4rem
+    color-mix(in srgb, var(--setu-ink) 14%, transparent);
+  outline: none;
+  transform: translateY(-1px);
 }
 
 .roster-shift-name {
-    font-weight: 600;
-    line-height: 1.3;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
 .roster-shift-time {
-    color: color-mix(in srgb, currentColor 72%, transparent);
-    font-size: 0.75rem;
-    line-height: 1.2;
+  color: color-mix(in srgb, currentColor 72%, transparent);
+  font-size: 0.75rem;
+  line-height: 1.2;
 }
 
 .app-layout {
-    display: flex;
-    height: 100dvh;
-    min-height: 100dvh;
-    overflow: hidden;
-    background-color: var(--setu-paper);
+  display: flex;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background-color: var(--setu-paper);
 }
 
 .app-sidebar {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    box-sizing: border-box;
-    width: var(--app-sidebar);
-    border-right: 1px solid var(--setu-line);
-    background: var(--setu-surface);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--app-sidebar);
+  border-right: 1px solid var(--setu-line);
+  background: var(--setu-surface);
 }
 
 .app-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.625rem;
-    flex: none;
-    border-radius: 0.375rem;
-    color: var(--setu-ink);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex: none;
+  border-radius: 0.375rem;
+  color: var(--setu-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .app-sidebar > .app-brand {
-    height: 3.5rem;
-    padding-inline: 1.125rem;
+  height: 3.5rem;
+  padding-inline: 1.125rem;
 }
 
 .app-brand-logo {
-    width: 1.625rem;
-    height: 1.625rem;
-    object-fit: contain;
+  width: 1.625rem;
+  height: 1.625rem;
+  object-fit: contain;
 }
 
 .app-nav {
-    display: flex;
-    flex: 1 1 auto;
-    min-height: 0;
-    flex-direction: column;
-    gap: 0.125rem;
-    overflow-y: auto;
-    padding: 0.25rem 0.75rem 0.75rem;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+  overflow-y: auto;
+  padding: 0.25rem 0.75rem 0.75rem;
 }
 
 .app-nav-heading {
-    flex: none;
-    margin: 1rem 0.5rem 0.25rem;
-    color: var(--setu-steel);
-    font-size: 0.75rem;
-    font-weight: 500;
+  flex: none;
+  margin: 1rem 0.5rem 0.25rem;
+  color: var(--setu-steel);
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .app-nav-item {
-    display: flex;
-    flex: none;
-    height: 2rem;
-    align-items: center;
-    gap: 0.625rem;
-    padding-inline: 0.5rem;
-    border-radius: 0.375rem;
-    color: var(--setu-charcoal);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    white-space: nowrap;
-    transition: background-color 120ms ease;
+  display: flex;
+  flex: none;
+  height: 2rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.375rem;
+  color: var(--setu-charcoal);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 120ms ease;
 }
 
 .app-nav-item svg {
-    width: 1rem;
-    height: 1rem;
-    color: var(--setu-steel);
+  width: 1rem;
+  height: 1rem;
+  color: var(--setu-steel);
 }
 
 .app-nav-item:hover {
-    background: color-mix(in srgb, var(--setu-ink) 4%, transparent);
+  background: color-mix(in srgb, var(--setu-ink) 4%, transparent);
 }
 
 .app-nav-item[aria-current] {
-    background: color-mix(in srgb, var(--setu-ink) 7%, transparent);
-    color: var(--setu-ink);
-    font-weight: 600;
+  background: color-mix(in srgb, var(--setu-ink) 7%, transparent);
+  color: var(--setu-ink);
+  font-weight: 600;
 }
 
 .app-nav-item[aria-current] svg {
-    color: var(--setu-accent);
+  color: var(--setu-accent);
 }
 
 :is(.app-nav-item, .app-brand, .app-profile):focus-visible {
-    outline: 2px solid var(--setu-accent);
-    outline-offset: -2px;
+  outline: 2px solid var(--setu-accent);
+  outline-offset: -2px;
 }
 
 .app-sidebar-footer {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem;
-    border-top: 1px solid var(--setu-line);
-    padding: 0.625rem 0.5rem 0.625rem 0.75rem;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  border-top: 1px solid var(--setu-line);
+  padding: 0.625rem 0.5rem 0.625rem 0.75rem;
 }
 
 .app-profile {
-    display: flex;
-    max-width: 100%;
-    min-width: 0;
-    align-items: center;
-    gap: 0.5rem;
-    border-radius: 0.375rem;
-    padding: 0.25rem;
-    cursor: pointer;
+  display: flex;
+  max-width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.375rem;
+  padding: 0.25rem;
+  cursor: pointer;
 }
 
 .app-profile:hover {
-    background: color-mix(in srgb, var(--setu-ink) 5%, transparent);
+  background: color-mix(in srgb, var(--setu-ink) 5%, transparent);
 }
 
 .app-tools {
-    display: flex;
-    flex: none;
-    color: var(--setu-steel);
+  display: flex;
+  flex: none;
+  color: var(--setu-steel);
 }
 
 /* Room for the page matters more than labels here: a rail of icons, each named
    by its tooltip and (still in the markup) for screen readers. */
 @media (min-width: 768px) and (max-width: 1279px) {
-    :root {
-        --app-sidebar: 3.75rem;
-    }
+  :root {
+    --app-sidebar: 3.75rem;
+  }
 
-    .app-sidebar .app-nav-label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
+  .app-sidebar .app-nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
-    .app-sidebar > .app-brand {
-        padding-inline: 1.0625rem;
-    }
+  .app-sidebar > .app-brand {
+    padding-inline: 1.0625rem;
+  }
 
-    .app-nav-item {
-        justify-content: center;
-        height: 2.25rem;
-    }
+  .app-nav-item {
+    justify-content: center;
+    height: 2.25rem;
+  }
 
-    .app-nav-heading {
-        margin: 0.5rem;
-        border-top: 1px solid var(--setu-line);
-    }
+  .app-nav-heading {
+    margin: 0.5rem;
+    border-top: 1px solid var(--setu-line);
+  }
 
-    .app-sidebar-footer {
-        flex-direction: column-reverse;
-        padding: 0.5rem;
-    }
+  .app-sidebar-footer {
+    flex-direction: column-reverse;
+    padding: 0.5rem;
+  }
 
-    .app-tools {
-        flex-direction: column;
-    }
+  .app-tools {
+    flex-direction: column;
+  }
 }
 
 .app-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex: none;
-    box-sizing: border-box;
-    height: var(--app-header);
-    padding: 0 0.75rem 0 1rem;
-    background: var(--setu-surface);
-    border-bottom: 1px solid var(--setu-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex: none;
+  box-sizing: border-box;
+  height: var(--app-header);
+  padding: 0 0.75rem 0 1rem;
+  background: var(--setu-surface);
+  border-bottom: 1px solid var(--setu-line);
 }
 
 .app-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 .app-content {
-    flex: 1 1 auto;
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    min-height: 0;
-    overflow: auto;
-    padding: 0;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0;
 }
 
 /* Board pages size themselves between the fixed header and mobile dock, so
@@ -988,729 +1004,733 @@ form {
    and filters out of view. */
 .app-content:has(.app-page-board),
 .app-content:has(.calendar-page) {
-    overflow: hidden;
+  overflow: hidden;
 }
 
 .app-loading {
-    position: fixed;
-    top: var(--app-header);
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 900;
-    display: flex;
-    width: 100%;
-    height: calc(100dvh - var(--app-header));
-    align-items: center;
-    justify-content: flex-start;
-    padding-top: 12vh;
-    gap: 0.75rem;
-    flex-direction: column;
-    overflow: hidden;
-    isolation: isolate;
-    color: var(--setu-ink);
-    /* A faint dot grid over soft Notion card tints (saffron, sand, peach). */
-    background-color: var(--setu-paper);
-    background-size:
-        22px 22px,
-        auto,
-        auto,
-        auto;
-    background-image:
-        var(--setu-dots),
-        radial-gradient(ellipse at 15% 20%, var(--setu-wash-1) 0%, transparent 55%),
-        radial-gradient(ellipse at 85% 30%, var(--setu-wash-2) 0%, transparent 50%),
-        radial-gradient(ellipse at 50% 100%, var(--setu-wash-3) 0%, transparent 60%);
+  position: fixed;
+  top: var(--app-header);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 900;
+  display: flex;
+  width: 100%;
+  height: calc(100dvh - var(--app-header));
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 12vh;
+  gap: 0.75rem;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--setu-ink);
+  /* A faint dot grid over soft Notion card tints (saffron, sand, peach). */
+  background-color: var(--setu-paper);
+  background-size:
+    22px 22px,
+    auto,
+    auto,
+    auto;
+  background-image:
+    var(--setu-dots),
+    radial-gradient(ellipse at 15% 20%, var(--setu-wash-1) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 30%, var(--setu-wash-2) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 100%, var(--setu-wash-3) 0%, transparent 60%);
 }
 
 .app-loading-inline {
-    position: static;
-    top: auto;
-    right: auto;
-    bottom: auto;
-    left: auto;
-    z-index: auto;
-    flex: 1 1 auto;
-    grid-column: 1 / -1;
-    width: 100%;
-    height: auto;
-    min-height: 60vh;
-    border-radius: 0.75rem;
-    padding-top: 4rem;
-    padding-bottom: 4rem;
+  position: static;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  z-index: auto;
+  flex: 1 1 auto;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: auto;
+  min-height: 60vh;
+  border-radius: 0.75rem;
+  padding-top: 4rem;
+  padding-bottom: 4rem;
 }
 
 .app-loading-quote {
-    width: min(90%, 42rem);
-    margin-top: 0.5rem;
-    color: color-mix(in srgb, var(--setu-ink) 78%, transparent);
-    font-family: var(--font-serif);
-    font-size: 1.1rem;
-    line-height: 1.5;
-    text-align: center;
+  width: min(90%, 42rem);
+  margin-top: 0.5rem;
+  color: color-mix(in srgb, var(--setu-ink) 78%, transparent);
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  line-height: 1.5;
+  text-align: center;
 }
 
 /* Settings cards line up with the lists on the left, but stay a readable width. */
 .app-content-settings :is(.settings-form-card, .settings-compact) {
-    width: 100%;
-    max-width: 60rem;
+  width: 100%;
+  max-width: 60rem;
 }
 
 .app-content-departments {
-    max-width: none;
+  max-width: none;
 }
 
 .app-content-users {
-    max-width: none;
+  max-width: none;
 }
 
 .app-content-inventory-types {
-    max-width: none;
+  max-width: none;
 }
 
 .profile-form-card {
-    width: 100%;
-    max-width: 42rem;
-    margin-inline: auto;
+  width: 100%;
+  max-width: 42rem;
+  margin-inline: auto;
 }
 
 .app-mobile-menu {
-    display: none;
+  display: none;
 }
 
 .app-page {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    width: 100%;
-    box-sizing: border-box;
-    padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 1.5rem;
 }
 
 .app-page-board {
-    height: calc(100dvh - var(--app-header));
-    min-height: 0;
-    box-sizing: border-box;
-    overflow: hidden;
+  height: calc(100dvh - var(--app-header));
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .app-page-heading {
-    display: flex;
-    min-height: 2rem;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+  display: flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
 .app-page-heading > div:first-child {
-    min-width: 0;
+  min-width: 0;
 }
 
 /* The heading of a list page (see ui/list-heading.tsx): title and actions, then
    a toolbar with the kind switch, the search and the filters. */
 .list-heading {
-    display: grid;
-    flex: none;
-    gap: 0.875rem;
+  display: grid;
+  flex: none;
+  gap: 0.875rem;
 }
 
 .list-toolbar,
 .board-filters {
-    display: flex;
-    min-width: 0;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .board-filters {
-    flex: 1 1 auto;
+  flex: 1 1 auto;
 }
 
 .heading-actions {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 0.5rem;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .board-search {
-    display: flex;
-    flex: 0 1 20rem;
-    min-width: 0;
+  display: flex;
+  flex: 0 1 20rem;
+  min-width: 0;
 }
 
 .board-search .ui-input {
-    flex: 1 1 auto;
+  flex: 1 1 auto;
 }
 
 .table-search {
-    margin-bottom: 1rem;
+  margin-bottom: 1rem;
 }
 
 .table-search .ui-input {
-    max-width: 32rem;
+  max-width: 32rem;
 }
 
 .request-list {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    gap: 0.75rem;
-    width: 100%;
-    min-width: 0;
-    overflow-y: auto;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  overflow-y: auto;
 }
 
 .request-list > * {
-    flex: none;
+  flex: none;
 }
 
 /* Records as rows of one bordered list (ui/record-list.tsx). Folded by default:
    the title and status share a line, with the details on the one below. */
 .record-list {
-    min-width: 0;
-    overflow: clip;
-    border: 1px solid var(--setu-line);
-    border-radius: 0.625rem;
-    background: var(--setu-surface);
-    box-shadow: var(--setu-shadow-card);
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--setu-line);
+  border-radius: 0.625rem;
+  background: var(--setu-surface);
+  box-shadow: var(--setu-shadow-card);
 }
 
 .record-list-head {
-    display: none;
+  display: none;
 }
 
 .record-block.record-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.25rem 0.75rem;
-    border: 0;
-    border-radius: 0;
-    padding: 0.625rem 1rem;
-    background: transparent;
-    box-shadow: none;
-    font-size: 0.8125rem;
-    transition: background-color 120ms ease;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 0;
+  padding: 0.625rem 1rem;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.8125rem;
+  transition: background-color 120ms ease;
 }
 
 .record-block.record-row + .record-row {
-    border-top: 1px solid var(--setu-line);
+  border-top: 1px solid var(--setu-line);
 }
 
 .record-block.record-row:hover {
-    background: color-mix(in srgb, var(--setu-ink) 2.5%, transparent);
+  background: color-mix(in srgb, var(--setu-ink) 2.5%, transparent);
 }
 
 .record-block.record-row:focus-visible {
-    outline-offset: -2px;
+  outline-offset: -2px;
 }
 
 .record-block.record-row.is-selected {
-    background: color-mix(in srgb, var(--setu-accent) 7%, transparent);
-    box-shadow: inset 2px 0 0 var(--setu-accent);
+  background: color-mix(in srgb, var(--setu-accent) 7%, transparent);
+  box-shadow: inset 2px 0 0 var(--setu-accent);
 }
 
 .record-title {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 0.625rem;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.625rem;
 }
 
 .record-name {
-    font-size: 0.875rem;
-    font-weight: 500;
-    overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .record-subtitle {
-    overflow: hidden;
-    color: var(--setu-steel);
-    text-overflow: ellipsis;
+  overflow: hidden;
+  color: var(--setu-steel);
+  text-overflow: ellipsis;
 }
 
 .record-details {
-    display: flex;
-    min-width: 0;
-    grid-column: 1 / -1;
-    grid-row: 2;
-    flex-wrap: wrap;
-    color: var(--setu-steel);
-    font-variant-numeric: tabular-nums;
+  display: flex;
+  min-width: 0;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  flex-wrap: wrap;
+  color: var(--setu-steel);
+  font-variant-numeric: tabular-nums;
 }
 
 .record-details > * {
-    overflow-wrap: anywhere;
+  overflow-wrap: anywhere;
 }
 
 .record-details > .is-empty {
-    display: none;
+  display: none;
 }
 
 .record-details > :not(:last-child, :has(+ .is-empty:last-child))::after {
-    content: '·';
-    margin-inline: 0.3rem;
+  content: "·";
+  margin-inline: 0.3rem;
 }
 
 .record-status {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
 }
 
 /* The list has a wide page to itself: a table. */
 .master-detail:not(.has-detail) .record-list-head,
 .master-detail:not(.has-detail) .record-block.record-row {
-    display: grid;
-    grid-template-columns: var(--record-columns);
-    column-gap: 1rem;
+  display: grid;
+  grid-template-columns: var(--record-columns);
+  column-gap: 1rem;
 }
 
 .master-detail:not(.has-detail) .record-list-head {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    border-bottom: 1px solid var(--setu-line);
-    padding: 0.5rem 1rem;
-    background: var(--setu-surface);
-    color: var(--setu-steel);
-    font-size: 0.75rem;
-    font-weight: 500;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--setu-line);
+  padding: 0.5rem 1rem;
+  background: var(--setu-surface);
+  color: var(--setu-steel);
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .master-detail:not(.has-detail) .record-details {
-    display: contents;
+  display: contents;
 }
 
-.master-detail:not(.has-detail) :is(.record-details > *, .record-list-head > *) {
-    display: block;
-    min-width: 0;
-    color: var(--setu-charcoal);
+.master-detail:not(.has-detail)
+  :is(.record-details > *, .record-list-head > *) {
+  display: block;
+  min-width: 0;
+  color: var(--setu-charcoal);
 }
 
-.master-detail:not(.has-detail) :is(.record-list-head > *, .record-details > .is-empty) {
-    color: var(--setu-steel);
+.master-detail:not(.has-detail)
+  :is(.record-list-head > *, .record-details > .is-empty) {
+  color: var(--setu-steel);
 }
 
 .master-detail:not(.has-detail) .record-details > ::after {
-    content: none !important;
+  content: none !important;
 }
 
 .master-detail:not(.has-detail) .record-details > .record-id {
-    order: -1;
-    color: var(--setu-steel);
+  order: -1;
+  color: var(--setu-steel);
 }
 
 .master-detail:not(.has-detail) .record-status {
-    justify-content: flex-start;
+  justify-content: flex-start;
 }
 
 .settings-compact {
-    display: flex;
-    box-sizing: border-box;
-    flex-direction: column;
-    gap: 0.75rem;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .detail-sections {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-    align-content: start;
-    grid-template-columns: repeat(2, minmax(0, 48rem));
-    /* Rows are as tall as their content, up to the section max-height below.
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  align-content: start;
+  grid-template-columns: repeat(2, minmax(0, 48rem));
+  /* Rows are as tall as their content, up to the section max-height below.
        max-content (not auto) so rows are not squeezed to the viewport, since
        the sections are scroll containers; the area scrolls under the page
        heading if the rows do not fit. */
-    grid-auto-rows: max-content;
-    display: grid;
-    gap: 1.25rem;
-    justify-content: center;
+  grid-auto-rows: max-content;
+  display: grid;
+  gap: 1.25rem;
+  justify-content: center;
 }
 
 .detail-section {
-    display: flex;
-    min-width: 0;
-    min-height: 0;
-    width: 100%;
-    max-width: 48rem;
-    max-height: 28rem;
-    flex-direction: column;
-    overflow: auto;
-    justify-self: center;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 48rem;
+  max-height: 28rem;
+  flex-direction: column;
+  overflow: auto;
+  justify-self: center;
 }
 
 .detail-section-full {
-    grid-column: 1 / -1;
-    max-width: none;
+  grid-column: 1 / -1;
+  max-width: none;
 }
 
 /* Titled sections keep their header fixed; only the card body scrolls when the
    content outgrows the section. Table sections (.table-view) do this
    themselves. */
 .detail-section > .card:not(.table-view) {
-    display: flex;
-    min-width: 0;
-    min-height: 0;
-    flex: 1 1 auto;
-    flex-direction: column;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
 }
 
 .detail-section > .card:not(.table-view) > .card-head {
-    flex: 0 0 auto;
+  flex: 0 0 auto;
 }
 
 .detail-section > .card:not(.table-view) > .card-body {
-    min-height: 0;
-    flex: 1 1 auto;
-    overflow: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
 }
 
 /* Related request/user lists: heading stays on top, the list scrolls. */
 .detail-section > .related-list {
-    display: flex;
-    min-height: 0;
-    flex: 1 1 auto;
-    flex-direction: column;
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
 }
 
 .related-list > .related-request-heading {
-    flex: 0 0 auto;
+  flex: 0 0 auto;
 }
 
 .related-list > :not(.related-request-heading) {
-    min-height: 0;
-    overflow: auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 .table-detail-section {
-    overflow: hidden;
+  overflow: hidden;
 }
 
 .table-detail-section > .table-view {
-    flex: 1 1 auto;
-    min-height: 0;
-    max-height: none;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
 }
 
 .activity-detail-section {
-    min-height: 0;
+  min-height: 0;
 }
 
 .detail-page {
-    height: calc(100dvh - var(--app-header));
-    box-sizing: border-box;
-    overflow: hidden;
+  height: calc(100dvh - var(--app-header));
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 /* Master-detail (wide screens only; see ui/master-detail.tsx): the selected
    record opens in a pane beside the list. The page fills the viewport and the
    list and pane scroll independently. */
 .master-detail-page {
-    height: calc(100dvh - var(--app-header));
-    box-sizing: border-box;
-    overflow: hidden;
+  height: calc(100dvh - var(--app-header));
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .master-detail {
-    display: grid;
-    flex: 1 1 auto;
-    min-height: 0;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
 }
 
 .master-detail.has-detail {
-    /* The detail pane is a single column: wide enough for its tables (labels
+  /* The detail pane is a single column: wide enough for its tables (labels
        and their actions) to fit without scrolling, capped so it does not keep
        growing. The list gets the rest of the width. */
-    grid-template-columns: minmax(21rem, 1fr) minmax(0, 42rem);
-    column-gap: 0.5rem;
+  grid-template-columns: minmax(21rem, 1fr) minmax(0, 42rem);
+  column-gap: 0.5rem;
 }
 
 .master-detail-list {
-    min-width: 0;
-    min-height: 0;
-    overflow-y: auto;
-    /* Keep a gap between the blocks and their scrollbar. */
-    padding-right: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  /* Keep a gap between the blocks and their scrollbar. */
+  padding-right: 0.75rem;
 }
 
 /* Without a side pane the list is the whole page: let its scrollbar sit at the
    screen edge (inside the page's own padding) rather than against the blocks. */
 .master-detail:not(.has-detail) > .master-detail-list {
-    margin-right: -1.5rem;
-    padding-right: 1.5rem;
+  margin-right: -1.5rem;
+  padding-right: 1.5rem;
 }
 
 .master-detail-pane {
-    display: flex;
-    min-width: 0;
-    min-height: 0;
-    flex-direction: column;
-    overflow: hidden;
-    border: 1px solid var(--setu-line);
-    border-radius: 0.625rem;
-    background: var(--setu-surface);
-    box-shadow: var(--setu-shadow-card);
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--setu-line);
+  border-radius: 0.625rem;
+  background: var(--setu-surface);
+  box-shadow: var(--setu-shadow-card);
 }
 
 /* The pane's title takes the width beside the close button in the corner, with
    the actions on their own line below. */
 .master-detail-pane > .app-page-heading {
-    position: relative;
-    flex: none;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.625rem;
-    border-bottom: 1px solid var(--setu-line);
-    padding: 0.75rem 1.25rem;
+  position: relative;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.625rem;
+  border-bottom: 1px solid var(--setu-line);
+  padding: 0.75rem 1.25rem;
 }
 
 .master-detail-pane > .app-page-heading > div:first-child {
-    display: flex;
-    min-height: 2rem;
-    align-items: center;
-    padding-right: 2.5rem;
+  display: flex;
+  min-height: 2rem;
+  align-items: center;
+  padding-right: 2.5rem;
 }
 
 /* With only the close button (which is out of the flow) there is no action row. */
-.master-detail-pane > .app-page-heading > :last-child:not(:has(> :nth-child(2))) {
-    display: contents;
+.master-detail-pane
+  > .app-page-heading
+  > :last-child:not(:has(> :nth-child(2))) {
+  display: contents;
 }
 
 /* The pane is narrower than a page, so its sections stack in one column and
    fill its width. It scrolls under its fixed heading. */
 .master-detail-pane .detail-sections {
-    grid-template-columns: minmax(0, 1fr);
-    justify-content: stretch;
-    gap: 0;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: 0;
 }
 
 /* One panel divided by hairlines, not a stack of boxes. */
 .master-detail-pane .detail-section + .detail-section {
-    border-top: 1px solid var(--setu-line);
+  border-top: 1px solid var(--setu-line);
 }
 
 .master-detail-pane .detail-section > .card,
 .master-detail-pane .activity-card > .card {
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .master-detail-pane .card-head {
-    border-bottom: 0;
+  border-bottom: 0;
 }
 
 .master-detail-pane .card-head + .card-body {
-    padding-top: 0.25rem;
+  padding-top: 0.25rem;
 }
 
 .master-detail-pane .detail-section-full {
-    padding: 1rem 1.25rem;
+  padding: 1rem 1.25rem;
 }
 
 .master-detail-pane .detail-section {
-    max-width: none;
-    max-height: none;
-    justify-self: stretch;
+  max-width: none;
+  max-height: none;
+  justify-self: stretch;
 }
 
 .master-detail.has-detail .inventory-type-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
 }
 
 /* A foreign-key value in a detail view that opens the related record. */
 .detail-link {
-    color: var(--setu-accent-hover);
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-    text-underline-offset: 3px;
-    transition: text-decoration-color 120ms ease;
+  color: var(--setu-accent-hover);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 120ms ease;
 }
 
 .detail-link:hover {
-    text-decoration-color: currentColor;
+  text-decoration-color: currentColor;
 }
 
 .record-block.is-selected {
-    border-color: var(--setu-accent);
-    box-shadow: 0 0 0 1px var(--setu-accent);
+  border-color: var(--setu-accent);
+  box-shadow: 0 0 0 1px var(--setu-accent);
 }
 
 .inventory-image-section > .card {
-    display: flex;
-    min-height: 0;
-    flex-direction: column;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
 }
 
 .inventory-image-section > .card > .card-body {
-    display: flex;
-    flex: 1 1 auto;
-    min-height: 0;
-    flex-direction: column;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
 }
 
 .inventory-request-image-frame {
-    display: flex;
-    width: 100%;
-    flex: 1 1 auto;
-    min-height: 0;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background: color-mix(in srgb, var(--setu-paper) 65%, var(--setu-surface));
+  display: flex;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--setu-paper) 65%, var(--setu-surface));
 }
 
 .inventory-request-image {
-    width: 100%;
-    height: 100%;
-    max-height: 256px;
-    margin-inline: auto;
-    object-fit: contain;
-    object-position: center;
+  width: 100%;
+  height: 100%;
+  max-height: 256px;
+  margin-inline: auto;
+  object-fit: contain;
+  object-position: center;
 }
 
 .activity-card,
 .activity-card > .card {
-    height: 100%;
-    min-height: 0;
+  height: 100%;
+  min-height: 0;
 }
 
 .activity-card > .card {
-    display: flex;
-    flex-direction: column;
+  display: flex;
+  flex-direction: column;
 }
 
 .activity-card > .card > .card-body {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-height: 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .activity-comments {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    padding-inline-end: 0.25rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-inline-end: 0.25rem;
 }
 
 .activity-card form {
-    flex: 0 0 auto;
-    margin-top: 1rem;
+  flex: 0 0 auto;
+  margin-top: 1rem;
 }
 
 @media (max-width: 1023px) {
-    .detail-page {
-        height: auto;
-        min-height: 0;
-    }
+  .detail-page {
+    height: auto;
+    min-height: 0;
+  }
 
-    .detail-sections {
-        display: block;
-        overflow: visible;
-    }
+  .detail-sections {
+    display: block;
+    overflow: visible;
+  }
 
-    .detail-section {
-        max-height: none;
-        margin-bottom: 1rem;
-    }
+  .detail-section {
+    max-height: none;
+    margin-bottom: 1rem;
+  }
 
-    .inventory-items-table :is(th, td),
-    .users-table :is(th, td) {
-        padding-inline: 0.5rem;
-    }
+  .inventory-items-table :is(th, td),
+  .users-table :is(th, td) {
+    padding-inline: 0.5rem;
+  }
 
-    .activity-card,
-    .activity-card > .card {
-        height: auto;
-    }
+  .activity-card,
+  .activity-card > .card {
+    height: auto;
+  }
 
-    .activity-comments {
-        overflow: visible;
-    }
+  .activity-comments {
+    overflow: visible;
+  }
 }
 
 .home-list-button {
-    height: auto;
-    font-size: 0.875rem;
-    padding: 0.65rem 0;
-    text-align: left;
+  height: auto;
+  font-size: 0.875rem;
+  padding: 0.65rem 0;
+  text-align: left;
 }
 
 /* Name-only settings lists (places, brands, languages, session types): a grid
    of small blocks, each with the name and its edit/delete actions. */
 .settings-block-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
-    gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: 0.5rem;
 }
 
 .settings-block {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.4rem 0.5rem 0.4rem 0.85rem;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem 0.4rem 0.85rem;
 }
 
 .settings-block-text {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
 }
 
 .settings-block-text > * {
-    overflow-wrap: anywhere;
+  overflow-wrap: anywhere;
 }
 
 .settings-block-text > span {
-    font-size: 0.85rem;
-    opacity: 0.8;
+  font-size: 0.85rem;
+  opacity: 0.8;
 }
 
 .record-block {
-    border: 1px solid var(--setu-line);
-    border-radius: 0.625rem;
-    background: var(--setu-surface);
-    box-shadow: var(--setu-shadow-card);
-    font-size: 0.875rem;
-    line-height: 1.25rem;
-    transition:
-        border-color 120ms ease,
-        box-shadow 120ms ease;
+  border: 1px solid var(--setu-line);
+  border-radius: 0.625rem;
+  background: var(--setu-surface);
+  box-shadow: var(--setu-shadow-card);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
 }
 
 a.record-block {
-    display: block;
-    color: inherit;
-    text-decoration: none;
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }
 
-.record-block[role='button'],
+.record-block[role="button"],
 a.record-block {
-    cursor: pointer;
+  cursor: pointer;
 }
 
-.record-block[role='button']:hover,
-.record-block[role='button']:focus-visible,
+.record-block[role="button"]:hover,
+.record-block[role="button"]:focus-visible,
 a.record-block:hover,
 a.record-block:focus-visible {
-    border-color: var(--setu-line-strong);
-    box-shadow: var(--setu-shadow-hover);
+  border-color: var(--setu-line-strong);
+  box-shadow: var(--setu-shadow-hover);
 }
 
-.record-block[role='button']:focus-visible,
+.record-block[role="button"]:focus-visible,
 a.record-block:focus-visible {
-    outline: 2px solid var(--setu-accent);
-    outline-offset: 2px;
+  outline: 2px solid var(--setu-accent);
+  outline-offset: 2px;
 }
 
 /* A shift or program type's palette colour (ui/tone.ts sets --tone), styled like
@@ -1720,427 +1740,432 @@ a.record-block:focus-visible {
    Declared after every block that uses it (.record-block,
    .roster-shift-block...) so it wins. */
 .tone-tint {
-    background: color-mix(in srgb, var(--tone) var(--setu-tone-mix), var(--setu-surface));
-    color: color-mix(in srgb, var(--tone) var(--setu-tone-text), var(--setu-ink));
+  background: color-mix(
+    in srgb,
+    var(--tone) var(--setu-tone-mix),
+    var(--setu-surface)
+  );
+  color: color-mix(in srgb, var(--tone) var(--setu-tone-text), var(--setu-ink));
 }
 
 .tone-accent,
 .tone-accent:hover,
 .tone-accent:focus-visible {
-    border-left: 3px solid var(--tone);
+  border-left: 3px solid var(--tone);
 }
 
 .inventory-type-grid {
-    display: grid;
-    width: 100%;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-    gap: 1rem;
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
 }
 
 .related-request-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.625rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.625rem;
 }
 
 .related-request-heading h3 {
-    margin: 0;
+  margin: 0;
 }
 
 .request-line-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-    gap: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 0.75rem;
 }
 
 .request-line {
-    min-width: 0;
-    padding: 0.85rem 1rem;
+  min-width: 0;
+  padding: 0.85rem 1rem;
 }
 
 .request-line-heading,
 .request-line-title {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .request-line-heading {
-    justify-content: space-between;
-    min-width: 0;
+  justify-content: space-between;
+  min-width: 0;
 }
 
 .request-line-title {
-    min-width: 0;
-    flex-wrap: wrap;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .request-line-details {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 0.75rem;
-    margin-top: 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin-top: 0.65rem;
 }
 
 .record-block.inventory-type-card {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .inventory-type-card-heading {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 3rem;
-    padding: 0.65rem 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.65rem 0.75rem;
 }
 
 .inventory-type-card-heading > strong {
-    grid-column: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
+  grid-column: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .inventory-type-card-heading > .inventory-type-card-description {
-    grid-column: 1;
-    grid-row: 2;
+  grid-column: 1;
+  grid-row: 2;
 }
 
 .inventory-type-card-description {
-    min-width: 0;
-    overflow: hidden;
-    color: color-mix(in srgb, var(--setu-ink) 72%, transparent);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--setu-ink) 72%, transparent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .inventory-type-card-heading > .inventory-type-card-number {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: start;
-    white-space: nowrap;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  white-space: nowrap;
 }
 
 /* Sits on the photo, so it needs its own backing to stay readable. */
 .inventory-type-card-availability {
-    position: absolute;
-    bottom: 0.5rem;
-    left: 0.5rem;
-    padding: 0.1rem 0.5rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--setu-paper) 88%, transparent);
-    font-weight: 600;
-    white-space: nowrap;
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--setu-paper) 88%, transparent);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .inventory-type-card-image {
-    position: relative;
-    display: flex;
-    /* Fills a card stretched to the height of a taller neighbour. */
-    flex: 1 0 auto;
-    aspect-ratio: 4 / 3;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background: color-mix(in srgb, var(--setu-line) 30%, var(--setu-paper));
-    color: color-mix(in srgb, var(--setu-ink) 60%, transparent);
+  position: relative;
+  display: flex;
+  /* Fills a card stretched to the height of a taller neighbour. */
+  flex: 1 0 auto;
+  aspect-ratio: 4 / 3;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--setu-line) 30%, var(--setu-paper));
+  color: color-mix(in srgb, var(--setu-ink) 60%, transparent);
 }
 
 .inventory-type-card-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .inventory-type-detail {
-    display: grid;
-    gap: 1.25rem;
+  display: grid;
+  gap: 1.25rem;
 }
 
 .inventory-type-card-actions {
-    position: absolute;
-    top: 0.35rem;
-    right: 0.35rem;
-    padding: 0.15rem;
-    border-radius: 0.35rem;
-    background: color-mix(in srgb, var(--setu-surface) 88%, transparent);
-    backdrop-filter: blur(0.25rem);
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  padding: 0.15rem;
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--setu-surface) 88%, transparent);
+  backdrop-filter: blur(0.25rem);
 }
 
 @media (max-width: 767px) {
-    :root {
-        --app-sidebar: 0rem;
-        --app-header: 3.5rem;
-    }
+  :root {
+    --app-sidebar: 0rem;
+    --app-header: 3.5rem;
+  }
 
-    .app-layout {
-        flex-direction: column;
-    }
+  .app-layout {
+    flex-direction: column;
+  }
 
-    .app-mobile-menu {
-        display: flex;
-        justify-content: space-around;
-        position: fixed;
-        right: 0;
-        bottom: 0;
-        left: 0;
-        z-index: 10;
-        box-sizing: border-box;
-        height: calc(4rem + env(safe-area-inset-bottom));
-        padding-bottom: env(safe-area-inset-bottom);
-        background: var(--setu-surface);
-        border-top: 1px solid var(--setu-line);
-    }
+  .app-mobile-menu {
+    display: flex;
+    justify-content: space-around;
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    box-sizing: border-box;
+    height: calc(4rem + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--setu-surface);
+    border-top: 1px solid var(--setu-line);
+  }
 
-    .app-content {
-        padding-bottom: calc(6rem + env(safe-area-inset-bottom));
-    }
+  .app-content {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
 
-    .app-mobile-nav-item {
-        appearance: none;
-        border: 0;
-        background: transparent;
-        color: var(--setu-steel);
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 0.15rem;
-        min-width: 0;
-        height: 4rem;
-        padding: 0.35rem 0;
-        line-height: 1.2;
-        font: inherit;
-        font-size: 0.75rem;
-        cursor: pointer;
-    }
+  .app-mobile-nav-item {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--setu-steel);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    min-width: 0;
+    height: 4rem;
+    padding: 0.35rem 0;
+    line-height: 1.2;
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
 
-    .app-mobile-nav-item.is-selected {
-        color: var(--setu-accent-hover);
-        font-weight: 600;
-    }
+  .app-mobile-nav-item.is-selected {
+    color: var(--setu-accent-hover);
+    font-weight: 600;
+  }
 
-    .app-mobile-nav-item:focus-visible {
-        outline: 2px solid var(--setu-accent-hover);
-        outline-offset: -2px;
-    }
+  .app-mobile-nav-item:focus-visible {
+    outline: 2px solid var(--setu-accent-hover);
+    outline-offset: -2px;
+  }
 
-    .app-mobile-nav-item svg {
-        box-sizing: content-box;
-        flex: none;
-        width: 1.2rem;
-        height: 1.2rem;
-        padding: 0.25rem 1rem;
-        border-radius: 999px;
-        transition: background-color 120ms ease;
-    }
+  .app-mobile-nav-item svg {
+    box-sizing: content-box;
+    flex: none;
+    width: 1.2rem;
+    height: 1.2rem;
+    padding: 0.25rem 1rem;
+    border-radius: 999px;
+    transition: background-color 120ms ease;
+  }
 
-    /* The current page is a tinted pill behind its icon. */
-    .app-mobile-nav-item.is-selected svg {
-        background: color-mix(in srgb, var(--setu-accent) 16%, transparent);
-    }
+  /* The current page is a tinted pill behind its icon. */
+  .app-mobile-nav-item.is-selected svg {
+    background: color-mix(in srgb, var(--setu-accent) 16%, transparent);
+  }
 
-    .app-page {
-        padding: 0.75rem 1rem 1rem;
-    }
+  .app-page {
+    padding: 0.75rem 1rem 1rem;
+  }
 
-    .detail-page {
-        height: auto;
-        min-height: 0;
-    }
+  .detail-page {
+    height: auto;
+    min-height: 0;
+  }
 
-    .detail-sections {
-        display: block;
-        overflow: visible;
-    }
+  .detail-sections {
+    display: block;
+    overflow: visible;
+  }
 
-    .app-page {
-        gap: 0.75rem;
-    }
+  .app-page {
+    gap: 0.75rem;
+  }
 
-    .app-page-heading {
-        flex: none;
-        flex-wrap: wrap;
-        min-height: 0;
-    }
+  .app-page-heading {
+    flex: none;
+    flex-wrap: wrap;
+    min-height: 0;
+  }
 
-    /* One line: the kind switch takes what the buttons beside it leave. The search
+  /* One line: the kind switch takes what the buttons beside it leave. The search
        and filters open on the next one. */
-    .list-heading {
-        gap: 0.5rem;
-    }
+  .list-heading {
+    gap: 0.5rem;
+  }
 
-    .list-toolbar {
-        flex-wrap: nowrap;
-        justify-content: flex-end;
-    }
+  .list-toolbar {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
 
-    .list-toolbar > [role='group'] {
-        flex: 1 1 0;
-        min-width: 0;
-    }
+  .list-toolbar > [role="group"] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 
-    .board-filters[hidden] {
-        display: none;
-    }
+  .board-filters[hidden] {
+    display: none;
+  }
 
-    /* The page's create button floats above the dock, in reach of the thumb. What
+  /* The page's create button floats above the dock, in reach of the thumb. What
        scrolls under it ends with room to clear it. */
-    .page-create {
-        position: fixed;
-        right: 1rem;
-        bottom: calc(5rem + env(safe-area-inset-bottom));
-        z-index: 9;
-        border-radius: 0.5rem;
-        box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 25%);
-    }
+  .page-create {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+    z-index: 9;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 25%);
+  }
 
-    .app-content:has(.page-create) {
-        padding-bottom: calc(9rem + env(safe-area-inset-bottom));
-    }
+  .app-content:has(.page-create) {
+    padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+  }
 
-    .app-page-board:has(.page-create) .request-list {
-        padding-bottom: 4rem;
-    }
+  .app-page-board:has(.page-create) .request-list {
+    padding-bottom: 4rem;
+  }
 
-    /* The framed grid ends above the button instead. */
-    .roster-page:has(.page-create) {
-        padding-bottom: 4.75rem;
-    }
+  /* The framed grid ends above the button instead. */
+  .roster-page:has(.page-create) {
+    padding-bottom: 4.75rem;
+  }
 
-    .board-search {
-        flex: 1 1 6.5rem;
-        min-width: 6.5rem;
-    }
+  .board-search {
+    flex: 1 1 6.5rem;
+    min-width: 6.5rem;
+  }
 
-    .record-block.record-row {
-        padding: 0.75rem 1rem;
-    }
+  .record-block.record-row {
+    padding: 0.75rem 1rem;
+  }
 
-    /* Equipment as compact rows, so a screen shows several: the photo is a
+  /* Equipment as compact rows, so a screen shows several: the photo is a
        thumbnail, with the name, place, number and availability beside it. The
        wrappers step aside so that all of them share the card's one grid. */
-    .inventory-type-grid {
-        gap: 0.5rem;
-    }
+  .inventory-type-grid {
+    gap: 0.5rem;
+  }
 
-    .record-block.inventory-type-card {
-        display: grid;
-        grid-template-columns: 4.5rem minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 0.125rem 0.75rem;
-        padding-right: 0.75rem;
-    }
+  .record-block.inventory-type-card {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+    padding-right: 0.75rem;
+  }
 
-    .inventory-type-card-heading,
-    .inventory-type-card-image {
-        display: contents;
-    }
+  .inventory-type-card-heading,
+  .inventory-type-card-image {
+    display: contents;
+  }
 
-    /* The photo, or the words that stand in for one. */
-    .inventory-type-card-image > :first-child {
-        display: grid;
-        grid-column: 1;
-        grid-row: 1 / 3;
-        width: 4.5rem;
-        height: 4.5rem;
-        place-items: center;
-        background: color-mix(in srgb, var(--setu-line) 30%, var(--setu-paper));
-        color: var(--setu-steel);
-        font-size: 0.75rem;
-    }
+  /* The photo, or the words that stand in for one. */
+  .inventory-type-card-image > :first-child {
+    display: grid;
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: 4.5rem;
+    height: 4.5rem;
+    place-items: center;
+    background: color-mix(in srgb, var(--setu-line) 30%, var(--setu-paper));
+    color: var(--setu-steel);
+    font-size: 0.75rem;
+  }
 
-    .inventory-type-card-heading > strong {
-        display: -webkit-box;
-        grid-column: 2;
-        grid-row: 1;
-        align-self: end;
-        overflow: hidden;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-    }
+  .inventory-type-card-heading > strong {
+    display: -webkit-box;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
 
-    /* Without a place under it, the name is centred on the photo. */
-    .inventory-type-card-heading:not(:has(.inventory-type-card-description)) > strong {
-        grid-row: 1 / 3;
-        align-self: center;
-    }
+  /* Without a place under it, the name is centred on the photo. */
+  .inventory-type-card-heading:not(:has(.inventory-type-card-description))
+    > strong {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
 
-    .inventory-type-card-heading > .inventory-type-card-description {
-        grid-column: 2;
-        grid-row: 2;
-        align-self: start;
-    }
+  .inventory-type-card-heading > .inventory-type-card-description {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+  }
 
-    .inventory-type-card-heading > .inventory-type-card-number {
-        grid-column: 3;
-        grid-row: 1;
-        align-self: end;
-        justify-self: end;
-    }
+  .inventory-type-card-heading > .inventory-type-card-number {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: end;
+    justify-self: end;
+  }
 
-    .inventory-type-card-availability {
-        position: static;
-        grid-column: 3;
-        grid-row: 2;
-        align-self: start;
-        justify-self: end;
-        padding: 0;
-        background: none;
-    }
+  .inventory-type-card-availability {
+    position: static;
+    grid-column: 3;
+    grid-row: 2;
+    align-self: start;
+    justify-self: end;
+    padding: 0;
+    background: none;
+  }
 
-    .program-detail-actions {
-        flex: 1 1 100%;
-        justify-content: flex-end;
-    }
+  .program-detail-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
 
-    .app-page-board .app-page-heading {
-        flex-wrap: wrap;
-    }
+  .app-page-board .app-page-heading {
+    flex-wrap: wrap;
+  }
 
-    .app-page-board {
-        height: calc(100dvh - var(--app-header) - 4rem);
-    }
+  .app-page-board {
+    height: calc(100dvh - var(--app-header) - 4rem);
+  }
 
-    .calendar-page {
-        height: calc(100dvh - var(--app-header) - 4rem);
-    }
+  .calendar-page {
+    height: calc(100dvh - var(--app-header) - 4rem);
+  }
 
-    .roster-page {
-        height: calc(100dvh - var(--app-header) - 4rem);
-    }
+  .roster-page {
+    height: calc(100dvh - var(--app-header) - 4rem);
+  }
 
-    .app-content {
-        overflow-x: hidden;
-    }
+  .app-content {
+    overflow-x: hidden;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-        scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-    }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Printing: the app shell is a fixed-height, scrolling layout, so the Share page
    takes its QR poster out of the flow (it is fitted to the paper in share.tsx)
    and leaves the shell nothing to spill onto extra pages. */
 @media print {
-    .app-mobile-menu {
-        display: none !important;
-    }
-    .app-layout:has(.share-poster) {
-        height: 0;
-        min-height: 0;
-        overflow: hidden;
-    }
+  .app-mobile-menu {
+    display: none !important;
+  }
+  .app-layout:has(.share-poster) {
+    height: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
 }

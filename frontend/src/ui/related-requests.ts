@@ -1,4 +1,4 @@
-import { useList } from './resources';
+import { useList } from "./resources";
 
 // History views (a user's, department's, inventory type's or label's requests)
 // ask the request list endpoints, which see every request. The dashboard only
@@ -7,24 +7,26 @@ import { useList } from './resources';
 // pass `filters: null` to stay idle until something is selected.
 export const RELATED_REQUEST_LIMIT = 25;
 
-export function useRelatedRequests<T extends InventoryRequestDTO | ProgramRequestDTO>(
-    resource: 'inventory-requests' | 'program-requests',
-    filters: Record<string, string> | null,
+export function useRelatedRequests<
+  T extends InventoryRequestDTO | ProgramRequestDTO,
+>(
+  resource: "inventory-requests" | "program-requests",
+  filters: Record<string, string> | null,
 ): { items: T[]; total: number; loading: boolean } {
-    const { result, query } = useList<T>({
-        resource,
-        pagination: { currentPage: 1, pageSize: RELATED_REQUEST_LIMIT },
-        filters: Object.entries(filters || {}).map(([field, value]) => ({
-            field,
-            operator: 'eq' as const,
-            value,
-        })),
-        queryOptions: { enabled: filters !== null },
-    });
-    if (filters === null) return { items: [], total: 0, loading: false };
-    return {
-        items: result.data,
-        total: result.total ?? result.data.length,
-        loading: query.isLoading,
-    };
+  const { result, query } = useList<T>({
+    resource,
+    pagination: { currentPage: 1, pageSize: RELATED_REQUEST_LIMIT },
+    filters: Object.entries(filters || {}).map(([field, value]) => ({
+      field,
+      operator: "eq" as const,
+      value,
+    })),
+    queryOptions: { enabled: filters !== null },
+  });
+  if (filters === null) return { items: [], total: 0, loading: false };
+  return {
+    items: result.data,
+    total: result.total ?? result.data.length,
+    loading: query.isLoading,
+  };
 }

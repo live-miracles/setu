@@ -1,49 +1,55 @@
 {
-    "name": "setu",
-    "version": "2.0.3",
-    "description": "Setu — an internal operations app built on Supabase and Vercel.",
-    "private": true,
-    "engines": {
-        "node": "26.x"
-    },
-    "type": "module",
-    "scripts": {
-        "dev": "node --env-file-if-exists=.env.local build-tools/dev.mjs",
-        "demo": "node build-tools/demo.mjs",
-        "demo:gif": "node build-tools/demo-gif.mjs",
-        "test": "node --test build-tools/*.test.mjs",
-        "build:vercel": "node build-tools/vercel.mjs",
-        "typecheck": "tsc --noEmit -p frontend/tsconfig.json && tsc --noEmit -p supabase/functions/tsconfig.json",
-        "format": "prettier --write .",
-        "format:check": "prettier --check ."
-    },
-    "devDependencies": {
-        "@electric-sql/pglite": "^0.5.16",
-        "@tailwindcss/cli": "^4.0.0",
-        "@types/qrcode": "^1.5.6",
-        "@types/react": "^19.3.0",
-        "@types/react-dom": "^19.3.0",
-        "esbuild": "^0.25.0",
-        "prettier": "^3.3.3",
-        "supabase": "^2.116.0",
-        "tailwindcss": "^4.0.0",
-        "typescript": "^5.5.4",
-        "zod": "^4.6.7"
-    },
-    "dependencies": {
-        "@supabase/supabase-js": "^2.115.0",
-        "@tanstack/react-query": "^5.81.5",
-        "qr-scanner": "^1.4.2",
-        "qrcode": "^1.5.4",
-        "react": "^19.2.8",
-        "react-dom": "^19.2.8",
-        "react-hook-form": "^7.85.0",
-        "react-markdown": "^6.0.3",
-        "react-router-dom": "^7.18.3",
-        "remark-gfm": "^1.0.0"
-    },
-    "overrides": {
-        "path-to-regexp": "8.4.2",
-        "qs": "6.17.1"
-    }
+  "name": "setu",
+  "version": "2.0.3",
+  "description": "Setu — an internal operations app built on Supabase and Vercel.",
+  "private": true,
+  "engines": {
+    "node": "26.x"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env.local build-tools/dev.mjs",
+    "demo": "node build-tools/demo.mjs",
+    "demo:gif": "node build-tools/demo-gif.mjs",
+    "test": "node --test build-tools/*.test.mjs",
+    "build:vercel": "node build-tools/vercel.mjs",
+    "typecheck": "tsc --noEmit -p frontend/tsconfig.json && tsc --noEmit -p supabase/functions/tsconfig.json",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "oxlint",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.4",
+    "@electric-sql/pglite": "^0.5.16",
+    "@tailwindcss/cli": "^4.0.0",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.25.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.2",
+    "oxlint": "1.90.0",
+    "oxlint-tsgolint": "7.0.2005",
+    "supabase": "^2.116.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.5.4",
+    "zod": "^4.6.7"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.115.0",
+    "@tanstack/react-query": "^5.81.5",
+    "qr-scanner": "^1.4.2",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-hook-form": "^7.85.0",
+    "react-markdown": "^6.0.3",
+    "react-router-dom": "^7.18.3",
+    "remark-gfm": "^1.0.0"
+  },
+  "overrides": {
+    "path-to-regexp": "8.4.2",
+    "qs": "6.17.1"
+  }
 }

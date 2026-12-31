@@ -1,0 +1,56 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "promise",
+    "node"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "options": {
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "web/**",
+    "site/**",
+    ".claude/**",
+    "node_modules/**",
+    "**/*.min.js"
+  ],
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+
+    // Off: style, not bugs.
+    "promise/always-return": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "eslint/no-underscore-dangle": "off",
+    // Off: IPC messages, saved JSON and DOM events arrive untyped and are
+    // narrowed by assertion on purpose.
+    "typescript/no-unsafe-type-assertion": "off",
+    // Off: the UI targets ES2020, which has no toSorted(); every sort here is
+    // on a fresh array.
+    "unicorn/no-array-sort": "off",
+    // Off: one handler per element is the intent where on<event> is assigned.
+    "unicorn/prefer-add-event-listener": "off",
+    // Off: side-effect imports (such as the theme setup) are deliberate.
+    "import/no-unassigned-import": "off"
+  },
+  "overrides": [
+    {
+      // node:test's test() returns a promise the runner awaits itself.
+      "files": ["**/*.test.ts", "**/*.test.mjs"],
+      "rules": {
+        "typescript/no-floating-promises": "off"
+      }
+    }
+  ]
+}

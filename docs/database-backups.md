@@ -35,28 +35,28 @@ and archiving cover everyday mistakes.
 3. Add a minimal `supabase/config.toml`. The CLI expects a `supabase/` directory
    but needs nothing else from it:
 
-    ```toml
-    project_id = "setu-backups"
-    ```
+   ```toml
+   project_id = "setu-backups"
+   ```
 
 4. Create the encryption key pair once, outside any repository. It prints the
    public key and writes the private key to `setu-backup-key.txt`. Keep that file
    in a password manager plus one offline copy. If it is lost, the backups cannot
    be restored.
 
-    ```bash
-    age-keygen -o setu-backup-key.txt
-    ```
+   ```bash
+   age-keygen -o setu-backup-key.txt
+   ```
 
 5. Add these repository secrets under **Settings → Secrets and variables →
    Actions**:
-    - `BACKUP_AGE_PUBLIC_KEY`: the public key printed above, starting with `age1`
-    - `SUPABASE_ACCESS_TOKEN`: a Supabase access token with access to the
-      production project
-    - `SUPABASE_PROJECT_REF_PROD`: the production project ref
+   - `BACKUP_AGE_PUBLIC_KEY`: the public key printed above, starting with `age1`
+   - `SUPABASE_ACCESS_TOKEN`: a Supabase access token with access to the
+     production project
+   - `SUPABASE_PROJECT_REF_PROD`: the production project ref
 
-    No database password is needed. When none is set, the Supabase CLI signs in
-    to Postgres with a temporary role created through the access token.
+   No database password is needed. When none is set, the Supabase CLI signs in
+   to Postgres with a temporary role created through the access token.
 
 6. Run **Actions → Back up Supabase → Run workflow** once to confirm it works.
    Backups are downloaded from the workflow run page.

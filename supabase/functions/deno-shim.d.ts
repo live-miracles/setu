@@ -3,8 +3,8 @@
 // Hono type they import is the request context.
 declare const Deno: { env: { get(name: string): string | undefined } };
 
-declare module 'npm:hono@4' {
-    export interface Context {
-        req: { raw: Request };
-    }
+declare module "npm:hono@4" {
+  export interface Context {
+    req: { raw: Request };
+  }
 }

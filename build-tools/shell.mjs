@@ -2,22 +2,25 @@
 // `npm run dev` (dev.mjs) both render frontend/shell.html — one copy of the
 // page chrome, rather than a template per target that has to be kept
 // identical by hand.
-import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import path from 'node:path';
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 
-export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const distDir = path.join(root, 'frontend/dist');
+export const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
+export const distDir = path.join(root, "frontend/dist");
 
-const TITLE = 'Setu';
+const TITLE = "Setu";
 
 /** The app's web fonts by URL path, for the local servers (vercel.mjs copies the folder). */
 export const FONT_FILES = new Map(
-    readdirSync(path.join(root, 'frontend/fonts'))
-        .filter((name) => name.endsWith('.woff2'))
-        .map((name) => [`/fonts/${name}`, path.join(root, 'frontend/fonts', name)]),
+  readdirSync(path.join(root, "frontend/fonts"))
+    .filter((name) => name.endsWith(".woff2"))
+    .map((name) => [`/fonts/${name}`, path.join(root, "frontend/fonts", name)]),
 );
 
 /**
@@ -31,11 +34,13 @@ export const FONT_FILES = new Map(
  * renderShell instead (see vercel.mjs) — this tag is dev-only.
  */
 export function devFaviconTag() {
-    const png = readFileSync(path.join(root, 'frontend/icons/icon-64.png')).toString('base64');
-    return `<link rel="icon" type="image/png" href="data:image/png;base64,${png}" />`;
+  const png = readFileSync(
+    path.join(root, "frontend/icons/icon-64.png"),
+  ).toString("base64");
+  return `<link rel="icon" type="image/png" href="data:image/png;base64,${png}" />`;
 }
 
-export const SW_BUILD_ID_PLACEHOLDER = '__SETU_BUILD_ID__';
+export const SW_BUILD_ID_PLACEHOLDER = "__SETU_BUILD_ID__";
 
 /**
  * A short id that changes whenever any of the given built files change. Chrome
@@ -46,9 +51,9 @@ export const SW_BUILD_ID_PLACEHOLDER = '__SETU_BUILD_ID__';
  * @param {string[]} files
  */
 export function contentBuildId(files) {
-    const hash = createHash('sha256');
-    for (const file of files) hash.update(readFileSync(file));
-    return hash.digest('hex').slice(0, 12);
+  const hash = createHash("sha256");
+  for (const file of files) hash.update(readFileSync(file));
+  return hash.digest("hex").slice(0, 12);
 }
 
 /**
@@ -57,21 +62,23 @@ export function contentBuildId(files) {
  * @param {string} buildId
  */
 export function stampServiceWorker(source, buildId) {
-    if (!source.includes(SW_BUILD_ID_PLACEHOLDER)) {
-        throw new Error(`sw.js is missing the ${SW_BUILD_ID_PLACEHOLDER} placeholder.`);
-    }
-    return source.replaceAll(SW_BUILD_ID_PLACEHOLDER, buildId);
+  if (!source.includes(SW_BUILD_ID_PLACEHOLDER)) {
+    throw new Error(
+      `sw.js is missing the ${SW_BUILD_ID_PLACEHOLDER} placeholder.`,
+    );
+  }
+  return source.replaceAll(SW_BUILD_ID_PLACEHOLDER, buildId);
 }
 
 /**
  * @param {{ title: string, favicon: string, head: string, body: string }} slots
  */
 export function renderShell({ title, favicon, head, body }) {
-    return readFileSync(path.join(root, 'frontend/shell.html'), 'utf8')
-        .replaceAll('<!--#TITLE#-->', title)
-        .replace('<!--#FAVICON#-->', () => favicon)
-        .replace('<!--#HEAD#-->', () => head)
-        .replace('<!--#BODY#-->', () => body);
+  return readFileSync(path.join(root, "frontend/shell.html"), "utf8")
+    .replaceAll("<!--#TITLE#-->", title)
+    .replace("<!--#FAVICON#-->", () => favicon)
+    .replace("<!--#HEAD#-->", () => head)
+    .replace("<!--#BODY#-->", () => body);
 }
 
 /**
@@ -83,46 +90,47 @@ export function renderShell({ title, favicon, head, body }) {
  * @param {string} supabaseUrl
  */
 export function supabaseCspMeta(supabaseUrl) {
-    if (!supabaseUrl) return '';
-    const url = new URL(supabaseUrl);
-    if (url.protocol !== 'https:') throw new Error('SETU_SUPABASE_URL must be an https URL.');
-    const host = url.origin;
-    return `<meta http-equiv="Content-Security-Policy" content="connect-src 'self' ${host}; img-src 'self' data: blob: ${host}" />`;
+  if (!supabaseUrl) return "";
+  const url = new URL(supabaseUrl);
+  if (url.protocol !== "https:")
+    throw new Error("SETU_SUPABASE_URL must be an https URL.");
+  const host = url.origin;
+  return `<meta http-equiv="Content-Security-Policy" content="connect-src 'self' ${host}; img-src 'self' data: blob: ${host}" />`;
 }
 
 function inlineScript(script) {
-    // The browser parses the HTML before this inline JavaScript. Escape
-    // script/template delimiters and raw control characters that can be
-    // accepted by Node but rejected by the browser in HTML.
-    return script
-        .replace(/<\/script/gi, '<\\/script')
-        .replaceAll('<!--', '\\x3c!--')
-        .replaceAll('-->', '--\\x3e')
-        .replaceAll('?>', '?\\x3e')
-        .replace(
-            /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,
-            (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
-        );
+  // The browser parses the HTML before this inline JavaScript. Escape
+  // script/template delimiters and raw control characters that can be
+  // accepted by Node but rejected by the browser in HTML.
+  return script
+    .replace(/<\/script/gi, "<\\/script")
+    .replaceAll("<!--", "\\x3c!--")
+    .replaceAll("-->", "--\\x3e")
+    .replaceAll("?>", "?\\x3e")
+    .replace(
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,
+      (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    );
 }
 
 /** The page the local dev server serves out of frontend/dist. */
 export function renderDevShell() {
-    return renderShell({
-        title: TITLE,
-        favicon: devFaviconTag(),
-        head: '<link rel="stylesheet" href="app.css" />',
-        body: '<script src="app.js"></script>',
-    });
+  return renderShell({
+    title: TITLE,
+    favicon: devFaviconTag(),
+    head: '<link rel="stylesheet" href="app.css" />',
+    body: '<script src="app.js"></script>',
+  });
 }
 
 /** The local dev page with the watcher outputs embedded in the response. */
 export function renderInlineDevShell({ script, style }) {
-    return renderShell({
-        title: TITLE,
-        favicon: devFaviconTag(),
-        head: `<style>${style}</style>`,
-        body: `<script>${inlineScript(script)}</script>`,
-    });
+  return renderShell({
+    title: TITLE,
+    favicon: devFaviconTag(),
+    head: `<style>${style}</style>`,
+    body: `<script>${inlineScript(script)}</script>`,
+  });
 }
 
 /**
@@ -137,43 +145,43 @@ export function renderInlineDevShell({ script, style }) {
  * @param {'dev' | 'prod'} mode
  */
 export function esbuildOptions(mode) {
-    const optimized = mode !== 'dev';
-    return {
-        entryPoints: [path.join(root, 'frontend/src/main.ts')],
-        bundle: true,
-        // The bundle runs as one external script tag, so it must declare
-        // nothing and leak nothing to global scope.
-        format: 'iife',
-        target: 'es2019',
-        charset: 'utf8',
-        logLevel: 'info',
-        minify: optimized,
-        loader: { '.png': 'dataurl' },
-        // Minified output still carries readable function names, so a stack
-        // trace from the deployed app stays diagnosable. Costs ~1% of size.
-        keepNames: optimized,
-        sourcemap: optimized ? false : 'inline',
-        ...(mode === 'prod'
-            ? { write: false, outfile: 'app.js' }
-            : { outfile: path.join(distDir, 'app.js') }),
-    };
+  const optimized = mode !== "dev";
+  return {
+    entryPoints: [path.join(root, "frontend/src/main.ts")],
+    bundle: true,
+    // The bundle runs as one external script tag, so it must declare
+    // nothing and leak nothing to global scope.
+    format: "iife",
+    target: "es2019",
+    charset: "utf8",
+    logLevel: "info",
+    minify: optimized,
+    loader: { ".png": "dataurl" },
+    // Minified output still carries readable function names, so a stack
+    // trace from the deployed app stays diagnosable. Costs ~1% of size.
+    keepNames: optimized,
+    sourcemap: optimized ? false : "inline",
+    ...(mode === "prod"
+      ? { write: false, outfile: "app.js" }
+      : { outfile: path.join(distDir, "app.js") }),
+  };
 }
 
 // The local binary rather than `npx @tailwindcss/cli`: npx wraps the real
 // process in two extra shells, which swallow the signals that are supposed
 // to shut a watcher down and leave it orphaned holding its output file.
 export const TAILWIND_BIN = path.join(
-    root,
-    'node_modules/.bin',
-    process.platform === 'win32' ? 'tailwindcss.cmd' : 'tailwindcss',
+  root,
+  "node_modules/.bin",
+  process.platform === "win32" ? "tailwindcss.cmd" : "tailwindcss",
 );
 
 export const TAILWIND_ARGS = (out, extra = []) => [
-    '-i',
-    path.join(root, 'frontend/input.css'),
-    '-o',
-    out,
-    ...extra,
+  "-i",
+  path.join(root, "frontend/input.css"),
+  "-o",
+  out,
+  ...extra,
 ];
 
 // TAILWIND_BIN is a .cmd shim on Windows; spawning it without a shell throws
@@ -182,9 +190,15 @@ export const TAILWIND_ARGS = (out, extra = []) => [
 // escape those args for cmd.exe. Folding known-safe args (no untrusted input,
 // none contain shell metacharacters) into one command string sidesteps both.
 export function tailwindCommand(args) {
-    if (process.platform !== 'win32') return { command: TAILWIND_BIN, args, shell: false };
-    const quote = (arg) => (/[\s"^&|<>]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg);
-    return { command: [TAILWIND_BIN, ...args].map(quote).join(' '), args: [], shell: true };
+  if (process.platform !== "win32")
+    return { command: TAILWIND_BIN, args, shell: false };
+  const quote = (arg) =>
+    /[\s"^&|<>]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg;
+  return {
+    command: [TAILWIND_BIN, ...args].map(quote).join(" "),
+    args: [],
+    shell: true,
+  };
 }
 
 /**
@@ -193,6 +207,8 @@ export function tailwindCommand(args) {
  * long-lived child process to hold on to and kill, not a return value.
  */
 export function compileCss(outFile) {
-    const { command, args, shell } = tailwindCommand(TAILWIND_ARGS(outFile, ['--minify']));
-    execFileSync(command, args, { cwd: root, stdio: 'inherit', shell });
+  const { command, args, shell } = tailwindCommand(
+    TAILWIND_ARGS(outFile, ["--minify"]),
+  );
+  execFileSync(command, args, { cwd: root, stdio: "inherit", shell });
 }

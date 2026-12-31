@@ -1,20 +1,20 @@
-import test from 'node:test';
-import { build } from 'esbuild';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import test from "node:test";
+import { build } from "esbuild";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-test('frontend utility and table assertions', async () => {
-    const bundle = await build({
-        bundle: true,
-        format: 'esm',
-        platform: 'node',
-        write: false,
-        stdin: {
-            resolveDir: root,
-            sourcefile: 'frontend-assertions.ts',
-            contents: `
+test("frontend utility and table assertions", async () => {
+  const bundle = await build({
+    bundle: true,
+    format: "esm",
+    platform: "node",
+    write: false,
+    stdin: {
+      resolveDir: root,
+      sourcefile: "frontend-assertions.ts",
+      contents: `
                 import { runActivityEventAssertions } from './frontend/src/ui/activity-events.test.ts';
                 import { runHomeRequestsAssertions } from './frontend/src/ui/home-requests.test.ts';
                 import { runArchiveAssertions } from './frontend/src/ui/archive.test.ts';
@@ -63,10 +63,10 @@ test('frontend utility and table assertions', async () => {
                 runFormUtilsAssertions();
                 runRequestDetailAssertions();
             `,
-        },
-    });
+    },
+  });
 
-    await import(
-        `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`
-    );
+  await import(
+    `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`
+  );
 });

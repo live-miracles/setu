@@ -1,98 +1,98 @@
 name: Deploy Supabase
 
 on:
-    push:
-        branches:
-            - master
-        paths:
-            - 'supabase/migrations/**'
-            - 'supabase/functions/**'
-            - 'supabase/config.toml'
-    workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "supabase/config.toml"
+  workflow_dispatch:
 
 permissions:
-    contents: read
+  contents: read
 
 concurrency:
-    group: supabase-deploy-${{ github.ref }}
-    cancel-in-progress: false
+  group: supabase-deploy-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-    deploy:
-        runs-on: ubuntu-latest
+  deploy:
+    runs-on: ubuntu-latest
 
-        steps:
-            - name: Check out repository
-              uses: actions/checkout@v7
-              with:
-                  fetch-depth: 0
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-            - name: Set up Node.js
-              uses: actions/setup-node@v7
-              with:
-                  node-version: 26
-                  cache: npm
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
 
-            - name: Install dependencies
-              run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-            - name: Detect deployment changes
-              id: changes
-              shell: bash
-              run: |
-                  if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-                    echo "migrations=true" >> "$GITHUB_OUTPUT"
-                    echo "functions=true" >> "$GITHUB_OUTPUT"
-                    exit 0
-                  fi
+      - name: Detect deployment changes
+        id: changes
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "migrations=true" >> "$GITHUB_OUTPUT"
+            echo "functions=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
 
-                  if [[ "${{ github.event.before }}" == "0000000000000000000000000000000000000000" ]]; then
-                    files=$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA")
-                  else
-                    files=$(git diff --name-only "${{ github.event.before }}" "$GITHUB_SHA")
-                  fi
+          if [[ "${{ github.event.before }}" == "0000000000000000000000000000000000000000" ]]; then
+            files=$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA")
+          else
+            files=$(git diff --name-only "${{ github.event.before }}" "$GITHUB_SHA")
+          fi
 
-                  if grep -Eq '^(supabase/migrations/|supabase/config.toml$)' <<< "$files"; then
-                    echo "migrations=true" >> "$GITHUB_OUTPUT"
-                  else
-                    echo "migrations=false" >> "$GITHUB_OUTPUT"
-                  fi
+          if grep -Eq '^(supabase/migrations/|supabase/config.toml$)' <<< "$files"; then
+            echo "migrations=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "migrations=false" >> "$GITHUB_OUTPUT"
+          fi
 
-                  if grep -Eq '^supabase/functions/' <<< "$files"; then
-                    echo "functions=true" >> "$GITHUB_OUTPUT"
-                  else
-                    echo "functions=false" >> "$GITHUB_OUTPUT"
-                  fi
+          if grep -Eq '^supabase/functions/' <<< "$files"; then
+            echo "functions=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "functions=false" >> "$GITHUB_OUTPUT"
+          fi
 
-            # GitHub-hosted runners have no IPv6 route, and Supabase's direct
-            # database host is IPv6-only, so `db push --project-ref` (which
-            # connects directly) fails here. Linking first connects through
-            # Supabase's IPv4-compatible connection pooler instead, which
-            # `db push` then reuses when run without `--project-ref`.
-            - name: Link Supabase project
-              if: steps.changes.outputs.migrations == 'true'
-              env:
-                  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-                  SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
-                  PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
-              run: npx supabase link --project-ref "$PROJECT_REF"
+      # GitHub-hosted runners have no IPv6 route, and Supabase's direct
+      # database host is IPv6-only, so `db push --project-ref` (which
+      # connects directly) fails here. Linking first connects through
+      # Supabase's IPv4-compatible connection pooler instead, which
+      # `db push` then reuses when run without `--project-ref`.
+      - name: Link Supabase project
+        if: steps.changes.outputs.migrations == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
+        run: npx supabase link --project-ref "$PROJECT_REF"
 
-            - name: Apply database migrations
-              if: steps.changes.outputs.migrations == 'true'
-              env:
-                  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-              run: npx supabase db push
+      - name: Apply database migrations
+        if: steps.changes.outputs.migrations == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: npx supabase db push
 
-            - name: Deploy API Edge Function
-              if: steps.changes.outputs.functions == 'true'
-              env:
-                  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-                  PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
-              run: npx supabase functions deploy api --project-ref "$PROJECT_REF"
+      - name: Deploy API Edge Function
+        if: steps.changes.outputs.functions == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
+        run: npx supabase functions deploy api --project-ref "$PROJECT_REF"
 
-            - name: Deploy email dispatcher Edge Function
-              if: steps.changes.outputs.functions == 'true'
-              env:
-                  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-                  PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
-              run: npx supabase functions deploy email-dispatcher --no-verify-jwt --project-ref "$PROJECT_REF"
+      - name: Deploy email dispatcher Edge Function
+        if: steps.changes.outputs.functions == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF_PROD }}
+        run: npx supabase functions deploy email-dispatcher --no-verify-jwt --project-ref "$PROJECT_REF"

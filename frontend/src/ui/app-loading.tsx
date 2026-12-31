@@ -1,11 +1,11 @@
-import { Spinner, Typography } from './kit';
-import { useState } from 'react';
-import { getRandomQuote } from './quotes';
+import { Spinner, Typography } from "./kit";
+import { useState } from "react";
+import { getRandomQuote } from "./quotes";
 
-const APP_LOADING_EVENT = 'setu:app-loading';
+const APP_LOADING_EVENT = "setu:app-loading";
 
 export function setAppLoading(loading: boolean): void {
-    window.dispatchEvent(new CustomEvent(APP_LOADING_EVENT, { detail: loading }));
+  window.dispatchEvent(new CustomEvent(APP_LOADING_EVENT, { detail: loading }));
 }
 
 export { APP_LOADING_EVENT };
@@ -15,15 +15,16 @@ export { APP_LOADING_EVENT };
 // fixed full-viewport overlay `main.ts` uses before that page exists at all,
 // so the page's own title/action bar around it stays visible.
 export function AppLoading({ inline = false }: { inline?: boolean } = {}) {
-    const [quote] = useState(getRandomQuote);
+  const [quote] = useState(getRandomQuote);
 
-    return (
-        <div
-            className={`app-loading${inline ? ' app-loading-inline' : ''}`}
-            role="status"
-            aria-live="polite">
-            <Spinner className="size-8 text-accent" />
-            <Typography.Text className="app-loading-quote">“{quote}”</Typography.Text>
-        </div>
-    );
+  return (
+    <div
+      className={`app-loading${inline ? " app-loading-inline" : ""}`}
+      role="status"
+      aria-live="polite"
+    >
+      <Spinner className="size-8 text-accent" />
+      <Typography.Text className="app-loading-quote">“{quote}”</Typography.Text>
+    </div>
+  );
 }

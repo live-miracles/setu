@@ -1,407 +1,448 @@
-import { useEffect, useState } from 'react';
-import { withoutArchived } from '../ui/archive';
-import { useCreate, useDelete, useInvalidate, useList, useUpdate } from '../ui/resources';
-import { Select, Field } from '../ui/form-kit';
-import { ArchiveViewSelect, ListHeading, SearchBox } from '../ui/list-heading';
-import { inArchiveView, type ArchiveView } from '../ui/archive';
-import { api } from '../api';
-import { showErrorAlert } from '../ui/feedback';
-import { Button, Empty, Space, Typography } from '../ui/kit';
-import { Controller, useForm } from 'react-hook-form';
-import { Icon } from '../ui/icons';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useDepartments, useMe } from '../ui/reference';
+import { useEffect, useState } from "react";
+import { withoutArchived } from "../ui/archive";
 import {
-    departmentPath,
-    inventoryRequestPath,
-    programRequestPath,
-    userPath,
-    usersPath,
-} from '../paths';
-import { matchesSearch } from '../ui/search';
-import { roleLabel } from '../ui/styles';
-import { RelatedRequestBlocks } from '../ui/related-request-blocks';
-import { useRelatedRequests } from '../ui/related-requests';
-import { DetailSection, DetailSections } from '../ui/detail-layout';
-import { DetailBackButton, DetailHeading, MasterDetail } from '../ui/master-detail';
-import { UserBlock, UserList } from '../ui/user-block';
-import { DetailFields, DetailLink } from './detail-shared';
-import { canManageConfig } from '../workflows';
-import { Modal } from '../ui/overlay-kit';
-import { ActionConfirmation } from './action-confirmation';
-import { ArchiveButton } from './archive-button';
-import { ContactFields } from './contact-fields';
-import { SaveFooter, TextField } from './form-fields';
-import { useRHFSave } from './save-hooks';
+  useCreate,
+  useDelete,
+  useInvalidate,
+  useList,
+  useUpdate,
+} from "../ui/resources";
+import { Select, Field } from "../ui/form-kit";
+import { ArchiveViewSelect, ListHeading, SearchBox } from "../ui/list-heading";
+import { inArchiveView, type ArchiveView } from "../ui/archive";
+import { api } from "../api";
+import { showErrorAlert } from "../ui/feedback";
+import { Button, Empty, Space, Typography } from "../ui/kit";
+import { Controller, useForm } from "react-hook-form";
+import { Icon } from "../ui/icons";
+import { useNavigate, useParams } from "react-router-dom";
+import { useDepartments, useMe } from "../ui/reference";
 import {
-    defaultNameFromEmail,
-    isValidInternationalPhone,
-    INTERNATIONAL_PHONE_TITLE,
-    whatsappFollowsPhone,
-    withSameWhatsapp,
-} from './form-utils';
+  departmentPath,
+  inventoryRequestPath,
+  programRequestPath,
+  userPath,
+  usersPath,
+} from "../paths";
+import { matchesSearch } from "../ui/search";
+import { roleLabel } from "../ui/styles";
+import { RelatedRequestBlocks } from "../ui/related-request-blocks";
+import { useRelatedRequests } from "../ui/related-requests";
+import { DetailSection, DetailSections } from "../ui/detail-layout";
+import {
+  DetailBackButton,
+  DetailHeading,
+  MasterDetail,
+} from "../ui/master-detail";
+import { UserBlock, UserList } from "../ui/user-block";
+import { DetailFields, DetailLink } from "./detail-shared";
+import { canManageConfig } from "../workflows";
+import { Modal } from "../ui/overlay-kit";
+import { ActionConfirmation } from "./action-confirmation";
+import { ArchiveButton } from "./archive-button";
+import { ContactFields } from "./contact-fields";
+import { SaveFooter, TextField } from "./form-fields";
+import { useRHFSave } from "./save-hooks";
+import {
+  defaultNameFromEmail,
+  isValidInternationalPhone,
+  INTERNATIONAL_PHONE_TITLE,
+  whatsappFollowsPhone,
+  withSameWhatsapp,
+} from "./form-utils";
 
 type UserFormValues = {
-    email: string;
-    name: string;
-    role: UserRole;
-    departmentId: string;
-    phone: string;
-    whatsapp: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  departmentId: string;
+  phone: string;
+  whatsapp: string;
 };
 
 const USER_ROLE_ORDER: Record<UserRole, number> = {
-    admin: 0,
-    approver: 1,
-    viewer: 2,
-    user: 3,
+  admin: 0,
+  approver: 1,
+  viewer: 2,
+  user: 3,
 };
 
 // Without `user` the form adds a member who has no organisation email yet.
 // Such a member (SignInBlocked) can be given their work email later, which
 // lets them sign in with Google and keeps everything already linked to them.
-export function UserForm({ user, close }: { user?: UserDTO; close: () => void }) {
-    const departments = useDepartments();
-    const form = useForm<UserFormValues>({
-        defaultValues: {
-            email: user?.Email ?? '',
-            name: user?.Name ?? '',
-            role: user?.Role ?? 'user',
-            departmentId: user?.DepartmentId ?? '',
-            phone: user?.Phone ?? '',
-            whatsapp: user?.Whatsapp ?? '',
-        },
-    });
-    const [samePhone, setSamePhone] = useState(() =>
-        whatsappFollowsPhone(user?.Phone ?? '', user?.Whatsapp ?? ''),
-    );
-    const { mutateAsync: createUser } = useCreate();
-    const { mutateAsync: updateUser } = useUpdate();
-    const editableEmail = !user || user.SignInBlocked;
-    // A new member's name starts as a guess from the email, until someone edits it.
-    const typedEmail = form.watch('email');
-    const nameEdited = Boolean(form.formState.dirtyFields.name);
-    useEffect(() => {
-        if (user || nameEdited) return;
-        form.setValue('name', defaultNameFromEmail(typedEmail));
-    }, [typedEmail]);
-    const save = useRHFSave(form, async (input) => {
-        const values = withSameWhatsapp(input, samePhone);
-        if (
-            !isValidInternationalPhone(values.phone) ||
-            !isValidInternationalPhone(values.whatsapp)
-        ) {
-            throw new Error(INTERNATIONAL_PHONE_TITLE);
-        }
-        if (user) {
-            const { email, ...rest } = values;
-            await updateUser({
-                resource: 'users',
-                id: user.Email,
-                values: editableEmail ? { ...rest, email } : rest,
-            });
-        } else {
-            await createUser({ resource: 'users', values });
-        }
-        close();
-    });
-    return (
-        <Modal title={user ? 'Edit user' : 'Add member'} close={close}>
-            <form className="grid gap-3" noValidate onSubmit={save.onSubmit}>
-                {!user && (
-                    <Typography.Text type="secondary">
-                        Add a member who has no organisation email yet so they can be rostered. They
-                        cannot sign in until you set their work email.
-                    </Typography.Text>
+export function UserForm({
+  user,
+  close,
+}: {
+  user?: UserDTO;
+  close: () => void;
+}) {
+  const departments = useDepartments();
+  const form = useForm<UserFormValues>({
+    defaultValues: {
+      email: user?.Email ?? "",
+      name: user?.Name ?? "",
+      role: user?.Role ?? "user",
+      departmentId: user?.DepartmentId ?? "",
+      phone: user?.Phone ?? "",
+      whatsapp: user?.Whatsapp ?? "",
+    },
+  });
+  const [samePhone, setSamePhone] = useState(() =>
+    whatsappFollowsPhone(user?.Phone ?? "", user?.Whatsapp ?? ""),
+  );
+  const { mutateAsync: createUser } = useCreate();
+  const { mutateAsync: updateUser } = useUpdate();
+  const editableEmail = !user || user.SignInBlocked;
+  // A new member's name starts as a guess from the email, until someone edits it.
+  const typedEmail = form.watch("email");
+  const nameEdited = Boolean(form.formState.dirtyFields.name);
+  useEffect(() => {
+    if (user || nameEdited) return;
+    form.setValue("name", defaultNameFromEmail(typedEmail));
+  }, [typedEmail]);
+  const save = useRHFSave(form, async (input) => {
+    const values = withSameWhatsapp(input, samePhone);
+    if (
+      !isValidInternationalPhone(values.phone) ||
+      !isValidInternationalPhone(values.whatsapp)
+    ) {
+      throw new Error(INTERNATIONAL_PHONE_TITLE);
+    }
+    if (user) {
+      const { email, ...rest } = values;
+      await updateUser({
+        resource: "users",
+        id: user.Email,
+        values: editableEmail ? { ...rest, email } : rest,
+      });
+    } else {
+      await createUser({ resource: "users", values });
+    }
+    close();
+  });
+  return (
+    <Modal title={user ? "Edit user" : "Add member"} close={close}>
+      <form className="grid gap-3" noValidate onSubmit={save.onSubmit}>
+        {!user && (
+          <Typography.Text type="secondary">
+            Add a member who has no organisation email yet so they can be
+            rostered. They cannot sign in until you set their work email.
+          </Typography.Text>
+        )}
+        {editableEmail && (
+          <TextField
+            name="email"
+            label={user ? "Work email" : "Email"}
+            value={user?.Email}
+            type="email"
+            required
+            registration={form.register("email", {
+              required: "Email is required",
+            })}
+            error={form.formState.errors.email?.message}
+          />
+        )}
+        <TextField
+          name="name"
+          label="Name"
+          value={user?.Name}
+          required
+          registration={form.register("name", { required: "Name is required" })}
+          error={form.formState.errors.name?.message}
+        />
+        <Field label="Role" required>
+          <Controller
+            name="role"
+            control={form.control}
+            rules={{ required: "Role is required" }}
+            render={({ field }) => (
+              <Select {...field} className="w-full">
+                {(["admin", "approver", "viewer", "user"] as UserRole[]).map(
+                  (r) => (
+                    <Select.Option key={r} value={r}>
+                      {roleLabel(r)}
+                    </Select.Option>
+                  ),
                 )}
-                {editableEmail && (
-                    <TextField
-                        name="email"
-                        label={user ? 'Work email' : 'Email'}
-                        value={user?.Email}
-                        type="email"
-                        required
-                        registration={form.register('email', { required: 'Email is required' })}
-                        error={form.formState.errors.email?.message}
-                    />
+              </Select>
+            )}
+          />
+        </Field>
+        <Field label="Department" required>
+          <Controller
+            name="departmentId"
+            control={form.control}
+            rules={{ required: "Department is required" }}
+            render={({ field }) => (
+              <Select {...field} className="w-full" showSearch>
+                <Select.Option value="" disabled>
+                  Select a department
+                </Select.Option>
+                {withoutArchived(departments, (d) => d.Id === field.value).map(
+                  (d) => (
+                    <Select.Option key={d.Id} value={d.Id}>
+                      {d.Name}
+                    </Select.Option>
+                  ),
                 )}
-                <TextField
-                    name="name"
-                    label="Name"
-                    value={user?.Name}
-                    required
-                    registration={form.register('name', { required: 'Name is required' })}
-                    error={form.formState.errors.name?.message}
-                />
-                <Field label="Role" required>
-                    <Controller
-                        name="role"
-                        control={form.control}
-                        rules={{ required: 'Role is required' }}
-                        render={({ field }) => (
-                            <Select {...field} className="w-full">
-                                {(['admin', 'approver', 'viewer', 'user'] as UserRole[]).map(
-                                    (r) => (
-                                        <Select.Option key={r} value={r}>
-                                            {roleLabel(r)}
-                                        </Select.Option>
-                                    ),
-                                )}
-                            </Select>
-                        )}
-                    />
-                </Field>
-                <Field label="Department" required>
-                    <Controller
-                        name="departmentId"
-                        control={form.control}
-                        rules={{ required: 'Department is required' }}
-                        render={({ field }) => (
-                            <Select {...field} className="w-full" showSearch>
-                                <Select.Option value="" disabled>
-                                    Select a department
-                                </Select.Option>
-                                {withoutArchived(departments, (d) => d.Id === field.value).map(
-                                    (d) => (
-                                        <Select.Option key={d.Id} value={d.Id}>
-                                            {d.Name}
-                                        </Select.Option>
-                                    ),
-                                )}
-                            </Select>
-                        )}
-                    />
-                </Field>
-                <ContactFields form={form} samePhone={samePhone} onSamePhoneChange={setSamePhone} />
-                <div>
-                    <SaveFooter label="Save" busy={save.busy} errorMessage={save.errorMessage} />
-                </div>
-            </form>
-        </Modal>
-    );
+              </Select>
+            )}
+          />
+        </Field>
+        <ContactFields
+          form={form}
+          samePhone={samePhone}
+          onSamePhoneChange={setSamePhone}
+        />
+        <div>
+          <SaveFooter
+            label="Save"
+            busy={save.busy}
+            errorMessage={save.errorMessage}
+          />
+        </div>
+      </form>
+    </Modal>
+  );
 }
 export function Users() {
-    const navigate = useNavigate();
-    const canManage = canManageConfig(useMe());
-    const { email: selectedUserId = null } = useParams<{ email: string }>();
-    const [editing, setEditing] = useState<UserDTO | undefined>();
-    const [creating, setCreating] = useState(false);
-    const [deleting, setDeleting] = useState<UserDTO | null>(null);
-    const [archiveView, setArchiveView] = useState<ArchiveView>('active');
-    const invalidate = useInvalidate();
-    const { mutateAsync: deleteUser } = useDelete();
-    const { result } = useList({ resource: 'users', pagination: { mode: 'off' } });
-    const users = result.data as UserDTO[];
-    const selectedUser = selectedUserId
-        ? users.find((user) => user.Email === selectedUserId) || null
-        : null;
-    const [search, setSearch] = useState('');
-    const [appliedSearch, setAppliedSearch] = useState('');
-    const shown = [...users].sort(
-        (left, right) =>
-            USER_ROLE_ORDER[left.Role] - USER_ROLE_ORDER[right.Role] ||
-            left.Name.localeCompare(right.Name, undefined, { sensitivity: 'base' }),
-    );
-    // People who have left are archived; the list shows either them or the rest.
-    const filteredUsers = shown.filter(
-        (user) =>
-            inArchiveView(user, archiveView) &&
-            matchesSearch(appliedSearch, [
-                user.Name,
-                user.Email,
-                user.departmentName,
-                user.Role,
-                user.Phone,
-                user.Whatsapp,
-            ]),
-    );
-    const userFilter = selectedUser ? { requesterEmail: selectedUser.Email } : null;
-    const userPrograms = useRelatedRequests<ProgramRequestDTO>('program-requests', userFilter);
-    const userInventoryRequests = useRelatedRequests<InventoryRequestDTO>(
-        'inventory-requests',
-        userFilter,
-    );
-    const userHeader = (
-        <ListHeading
-            title="Users"
-            create={
-                canManage && (
-                    <Button
-                        type="primary"
-                        icon={<Icon name="plus" />}
-                        onClick={() => setCreating(true)}
-                        aria-label="Add member"
-                        title="Add member">
-                        Add member
-                    </Button>
-                )
-            }>
-            <SearchBox
-                noun="users"
-                value={search}
-                onChange={setSearch}
-                onSubmit={() => setAppliedSearch(search)}
+  const navigate = useNavigate();
+  const canManage = canManageConfig(useMe());
+  const { email: selectedUserId = null } = useParams<{ email: string }>();
+  const [editing, setEditing] = useState<UserDTO | undefined>();
+  const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<UserDTO | null>(null);
+  const [archiveView, setArchiveView] = useState<ArchiveView>("active");
+  const invalidate = useInvalidate();
+  const { mutateAsync: deleteUser } = useDelete();
+  const { result } = useList({
+    resource: "users",
+    pagination: { mode: "off" },
+  });
+  const users = result.data as UserDTO[];
+  const selectedUser = selectedUserId
+    ? users.find((user) => user.Email === selectedUserId) || null
+    : null;
+  const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
+  const shown = [...users].sort(
+    (left, right) =>
+      USER_ROLE_ORDER[left.Role] - USER_ROLE_ORDER[right.Role] ||
+      left.Name.localeCompare(right.Name, undefined, { sensitivity: "base" }),
+  );
+  // People who have left are archived; the list shows either them or the rest.
+  const filteredUsers = shown.filter(
+    (user) =>
+      inArchiveView(user, archiveView) &&
+      matchesSearch(appliedSearch, [
+        user.Name,
+        user.Email,
+        user.departmentName,
+        user.Role,
+        user.Phone,
+        user.Whatsapp,
+      ]),
+  );
+  const userFilter = selectedUser
+    ? { requesterEmail: selectedUser.Email }
+    : null;
+  const userPrograms = useRelatedRequests<ProgramRequestDTO>(
+    "program-requests",
+    userFilter,
+  );
+  const userInventoryRequests = useRelatedRequests<InventoryRequestDTO>(
+    "inventory-requests",
+    userFilter,
+  );
+  const userHeader = (
+    <ListHeading
+      title="Users"
+      create={
+        canManage && (
+          <Button
+            type="primary"
+            icon={<Icon name="plus" />}
+            onClick={() => setCreating(true)}
+            aria-label="Add member"
+            title="Add member"
+          >
+            Add member
+          </Button>
+        )
+      }
+    >
+      <SearchBox
+        noun="users"
+        value={search}
+        onChange={setSearch}
+        onSubmit={() => setAppliedSearch(search)}
+      />
+      <ArchiveViewSelect value={archiveView} onChange={setArchiveView} />
+    </ListHeading>
+  );
+  const userDetail = selectedUser && (
+    <>
+      <DetailHeading
+        title={selectedUser.Name}
+        actions={
+          <Space>
+            <DetailBackButton
+              label="Users"
+              onClick={() => navigate(usersPath, { replace: true })}
             />
-            <ArchiveViewSelect value={archiveView} onChange={setArchiveView} />
-        </ListHeading>
-    );
-    const userDetail = selectedUser && (
-        <>
-            <DetailHeading
-                title={selectedUser.Name}
-                actions={
-                    <Space>
-                        <DetailBackButton
-                            label="Users"
-                            onClick={() => navigate(usersPath, { replace: true })}
-                        />
-                        {canManage && (
-                            <ArchiveButton
-                                type="primary"
-                                archived={Boolean(selectedUser.Archived)}
-                                subject="user"
-                                archiveDescription={`Archive ${selectedUser.Name}? They will no longer be able to sign in and are hidden from pickers. Their requests, comments and shifts stay as they are, and you can unarchive them at any time.`}
-                                unarchiveDescription={`Unarchive ${selectedUser.Name}? They can sign in again and are offered in pickers.`}
-                                onConfirm={async (archive) => {
-                                    try {
-                                        await api.setUserArchived(selectedUser.Email, archive);
-                                        await invalidate({ resource: 'users' });
-                                    } catch (error) {
-                                        showErrorAlert(error);
-                                    }
-                                }}
-                            />
-                        )}
-                        {/* Someone with requests is archived instead; the API
-                            also refuses anyone with comments or shifts. */}
-                        {canManage &&
-                            !userPrograms.loading &&
-                            !userInventoryRequests.loading &&
-                            userPrograms.total === 0 &&
-                            userInventoryRequests.total === 0 && (
-                                <Button
-                                    type="primary"
-                                    danger
-                                    icon={<Icon name="trash" />}
-                                    onClick={() => setDeleting(selectedUser)}
-                                    aria-label="Delete user"
-                                    title="Delete user"
-                                />
-                            )}
-                    </Space>
-                }
-            />
-            <DetailSections>
-                <DetailSection
-                    title="Details"
-                    action={
-                        canManage ? (
-                            <Button
-                                type="primary"
-                                icon={<Icon name="edit" />}
-                                onClick={() => setEditing(selectedUser)}
-                                aria-label="Edit user"
-                                title="Edit user"
-                            />
-                        ) : null
-                    }>
-                    <DetailFields
-                        fields={[
-                            ...(selectedUser.Archived
-                                ? [['Status', 'Archived (cannot sign in)'] as [string, string]]
-                                : []),
-                            [
-                                'Email',
-                                selectedUser.SignInBlocked
-                                    ? `${selectedUser.Email} (cannot sign in until a work email is set)`
-                                    : selectedUser.Email,
-                            ],
-                            [
-                                'Department',
-                                selectedUser.DepartmentId ? (
-                                    <DetailLink to={departmentPath(selectedUser.DepartmentId)}>
-                                        {selectedUser.departmentName}
-                                    </DetailLink>
-                                ) : (
-                                    'No department'
-                                ),
-                            ],
-                            ['Role', roleLabel(selectedUser.Role)],
-                            ['Phone', selectedUser.Phone || '—'],
-                            ['WhatsApp', selectedUser.Whatsapp || '—'],
-                        ]}
-                    />
-                </DetailSection>
-                {userPrograms.total > 0 && (
-                    <DetailSection span="full">
-                        <RelatedRequestBlocks
-                            title="Programs"
-                            kind="program"
-                            items={userPrograms.items}
-                            total={userPrograms.total}
-                            hrefFor={programRequestPath}
-                            onOpen={(id) => navigate(programRequestPath(id))}
-                        />
-                    </DetailSection>
-                )}
-                {userInventoryRequests.total > 0 && (
-                    <DetailSection span="full">
-                        <RelatedRequestBlocks
-                            title="Inventory requests"
-                            kind="inventory"
-                            items={userInventoryRequests.items}
-                            total={userInventoryRequests.total}
-                            hrefFor={inventoryRequestPath}
-                            onOpen={(id) => navigate(inventoryRequestPath(id))}
-                        />
-                    </DetailSection>
-                )}
-            </DetailSections>
-        </>
-    );
-    const userList = filteredUsers.length ? (
-        <UserList>
-            {filteredUsers.map((user) => (
-                <UserBlock
-                    key={user.Email}
-                    user={user}
-                    href={userPath(user.Email)}
-                    selected={user.Email === selectedUserId}
-                    onClick={() => navigate(userPath(user.Email))}
-                />
-            ))}
-        </UserList>
-    ) : (
-        <Empty>{archiveView === 'archived' ? 'No archived users.' : 'No users yet.'}</Empty>
-    );
-    return (
-        <>
-            <MasterDetail
-                heading={userHeader}
-                list={userList}
-                detail={userDetail}
-                detailKey={selectedUser?.Email}
-            />
-            {deleting && (
-                <ActionConfirmation
-                    action="delete"
-                    description={`Are you sure you want to delete ${deleting.Name}? An administrator can restore them from the Trash page for 30 days.`}
-                    onCancel={() => setDeleting(null)}
-                    onConfirm={async () => {
-                        try {
-                            await deleteUser({
-                                resource: 'users',
-                                id: deleting.Email,
-                            });
-                        } catch (error) {
-                            showErrorAlert(error);
-                        }
-                        setDeleting(null);
-                    }}
-                />
+            {canManage && (
+              <ArchiveButton
+                type="primary"
+                archived={Boolean(selectedUser.Archived)}
+                subject="user"
+                archiveDescription={`Archive ${selectedUser.Name}? They will no longer be able to sign in and are hidden from pickers. Their requests, comments and shifts stay as they are, and you can unarchive them at any time.`}
+                unarchiveDescription={`Unarchive ${selectedUser.Name}? They can sign in again and are offered in pickers.`}
+                onConfirm={async (archive) => {
+                  try {
+                    await api.setUserArchived(selectedUser.Email, archive);
+                    await invalidate({ resource: "users" });
+                  } catch (error) {
+                    showErrorAlert(error);
+                  }
+                }}
+              />
             )}
-            {creating && <UserForm close={() => setCreating(false)} />}
-            {editing && <UserForm user={editing} close={() => setEditing(undefined)} />}
-        </>
-    );
+            {/* Someone with requests is archived instead; the API
+                            also refuses anyone with comments or shifts. */}
+            {canManage &&
+              !userPrograms.loading &&
+              !userInventoryRequests.loading &&
+              userPrograms.total === 0 &&
+              userInventoryRequests.total === 0 && (
+                <Button
+                  type="primary"
+                  danger
+                  icon={<Icon name="trash" />}
+                  onClick={() => setDeleting(selectedUser)}
+                  aria-label="Delete user"
+                  title="Delete user"
+                />
+              )}
+          </Space>
+        }
+      />
+      <DetailSections>
+        <DetailSection
+          title="Details"
+          action={
+            canManage ? (
+              <Button
+                type="primary"
+                icon={<Icon name="edit" />}
+                onClick={() => setEditing(selectedUser)}
+                aria-label="Edit user"
+                title="Edit user"
+              />
+            ) : null
+          }
+        >
+          <DetailFields
+            fields={[
+              ...(selectedUser.Archived
+                ? [["Status", "Archived (cannot sign in)"] as [string, string]]
+                : []),
+              [
+                "Email",
+                selectedUser.SignInBlocked
+                  ? `${selectedUser.Email} (cannot sign in until a work email is set)`
+                  : selectedUser.Email,
+              ],
+              [
+                "Department",
+                selectedUser.DepartmentId ? (
+                  <DetailLink to={departmentPath(selectedUser.DepartmentId)}>
+                    {selectedUser.departmentName}
+                  </DetailLink>
+                ) : (
+                  "No department"
+                ),
+              ],
+              ["Role", roleLabel(selectedUser.Role)],
+              ["Phone", selectedUser.Phone || "—"],
+              ["WhatsApp", selectedUser.Whatsapp || "—"],
+            ]}
+          />
+        </DetailSection>
+        {userPrograms.total > 0 && (
+          <DetailSection span="full">
+            <RelatedRequestBlocks
+              title="Programs"
+              kind="program"
+              items={userPrograms.items}
+              total={userPrograms.total}
+              hrefFor={programRequestPath}
+              onOpen={(id) => navigate(programRequestPath(id))}
+            />
+          </DetailSection>
+        )}
+        {userInventoryRequests.total > 0 && (
+          <DetailSection span="full">
+            <RelatedRequestBlocks
+              title="Inventory requests"
+              kind="inventory"
+              items={userInventoryRequests.items}
+              total={userInventoryRequests.total}
+              hrefFor={inventoryRequestPath}
+              onOpen={(id) => navigate(inventoryRequestPath(id))}
+            />
+          </DetailSection>
+        )}
+      </DetailSections>
+    </>
+  );
+  const userList = filteredUsers.length ? (
+    <UserList>
+      {filteredUsers.map((user) => (
+        <UserBlock
+          key={user.Email}
+          user={user}
+          href={userPath(user.Email)}
+          selected={user.Email === selectedUserId}
+          onClick={() => navigate(userPath(user.Email))}
+        />
+      ))}
+    </UserList>
+  ) : (
+    <Empty>
+      {archiveView === "archived" ? "No archived users." : "No users yet."}
+    </Empty>
+  );
+  return (
+    <>
+      <MasterDetail
+        heading={userHeader}
+        list={userList}
+        detail={userDetail}
+        detailKey={selectedUser?.Email}
+      />
+      {deleting && (
+        <ActionConfirmation
+          action="delete"
+          description={`Are you sure you want to delete ${deleting.Name}? An administrator can restore them from the Trash page for 30 days.`}
+          onCancel={() => setDeleting(null)}
+          onConfirm={async () => {
+            try {
+              await deleteUser({
+                resource: "users",
+                id: deleting.Email,
+              });
+            } catch (error) {
+              showErrorAlert(error);
+            }
+            setDeleting(null);
+          }}
+        />
+      )}
+      {creating && <UserForm close={() => setCreating(false)} />}
+      {editing && (
+        <UserForm user={editing} close={() => setEditing(undefined)} />
+      )}
+    </>
+  );
 }

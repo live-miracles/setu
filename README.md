@@ -1,4 +1,4 @@
-<img src="design/logo/setu-logo.svg" alt="Setu logo" width="96" align="right" />
+<img src="design/logo/setu-logo.svg" alt="Setu logo" width="96" align="right">
 
 # Setu
 
@@ -18,13 +18,21 @@ It is also a compact, working reference for a **React + Supabase + Vercel** app 
 **Programs:** request a program, add its sessions, submit it, approve it, then see it on the calendar.
 
 <p align="center">
-  <img src="docs/images/demo-programs.gif" alt="Walkthrough: fill in a new program request, add a session, submit it, choose a place and approve it, then see it on the calendar and browse the roster" width="760" />
+  <img
+    src="docs/images/demo-programs.gif"
+    alt="Walkthrough: fill in a new program request, add a session, submit it, choose a place and approve it, then see it on the calendar and browse the roster"
+    width="760"
+  >
 </p>
 
 **Inventory:** request equipment, submit it, scan each unit's QR code and issue it, then look through the equipment and its units.
 
 <p align="center">
-  <img src="docs/images/demo-inventory.gif" alt="Walkthrough: fill in a new equipment request, add a microphone and a camera, submit it, scan each unit's QR code with the camera and issue it, then browse the equipment list, one item's units and the Units view" width="760" />
+  <img
+    src="docs/images/demo-inventory.gif"
+    alt="Walkthrough: fill in a new equipment request, add a microphone and a camera, submit it, scan each unit's QR code with the camera and issue it, then browse the equipment list, one item's units and the Units view"
+    width="760"
+  >
 </p>
 
 The GIFs use made-up data and drawings from the built-in demo, not a real organisation.

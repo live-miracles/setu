@@ -3,18 +3,20 @@
 // API's lengths. Does not connect to hosted data. Runs as part of `npm test`
 // (db-checks.test.mjs); to run it alone:
 // node build-tools/direct-write-limits-db-check.mjs /absolute/path/to/pglite/dist/index.js
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 
 const { PGlite } = await import(pathToFileURL(process.argv[2]).href);
 const db = new PGlite();
-const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const asUser = (id) =>
-    db.exec(`reset role; set role authenticated; set request.jwt.claim.sub = '${id}'`);
+  db.exec(
+    `reset role; set role authenticated; set request.jwt.claim.sub = '${id}'`,
+  );
 
 try {
-    await db.exec(`
+  await db.exec(`
         create role anon; create role authenticated; create role service_role;
         create schema auth;
         create function auth.uid() returns uuid language sql stable
@@ -42,56 +44,62 @@ try {
           for insert to authenticated with check (requester_id = auth.uid() and status = 'draft');
         create policy "requesters create program drafts" on public.program_requests
           for insert to authenticated with check (requester_id = auth.uid() and status = 'draft');
-        insert into public.profiles (id, name) values ('${uuid(1)}', 'Asha'), ('${uuid(2)}', '${'x'.repeat(250)}');
+        insert into public.profiles (id, name) values ('${uuid(1)}', 'Asha'), ('${uuid(2)}', '${"x".repeat(250)}');
     `);
-    await db.exec(
-        await readFile(
-            new URL(
-                '../supabase/migrations/20261202030000_direct_write_limits.sql',
-                import.meta.url,
-            ),
-            'utf8',
-        ),
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/20261202030000_direct_write_limits.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+
+  // No direct request inserts any more.
+  await asUser(uuid(1));
+  for (const table of ["inventory_requests", "program_requests"]) {
+    await assert.rejects(
+      db.exec(
+        `insert into public.${table} (requester_id) values ('${uuid(1)}')`,
+      ),
+      /row-level security/,
+      table,
     );
+  }
 
-    // No direct request inserts any more.
-    await asUser(uuid(1));
-    for (const table of ['inventory_requests', 'program_requests']) {
-        await assert.rejects(
-            db.exec(`insert into public.${table} (requester_id) values ('${uuid(1)}')`),
-            /row-level security/,
-            table,
-        );
-    }
-
-    // Own profile edits within the limits pass; longer values are refused.
-    await db.exec(
-        `update public.profiles set name = 'Asha Rao', phone = '+1 202 555 0100' where id = '${uuid(1)}'`,
+  // Own profile edits within the limits pass; longer values are refused.
+  await db.exec(
+    `update public.profiles set name = 'Asha Rao', phone = '+1 202 555 0100' where id = '${uuid(1)}'`,
+  );
+  for (const [column, length] of [
+    ["name", 201],
+    ["phone", 51],
+    ["whatsapp", 51],
+  ]) {
+    await assert.rejects(
+      db.exec(
+        `update public.profiles set ${column} = '${"9".repeat(length)}' where id = '${uuid(1)}'`,
+      ),
+      /at most/,
+      column,
     );
-    for (const [column, length] of [
-        ['name', 201],
-        ['phone', 51],
-        ['whatsapp', 51],
-    ]) {
-        await assert.rejects(
-            db.exec(
-                `update public.profiles set ${column} = '${'9'.repeat(length)}' where id = '${uuid(1)}'`,
-            ),
-            /at most/,
-            column,
-        );
-    }
+  }
 
-    // An older long name does not block changing another field.
-    await asUser(uuid(2));
-    await db.exec(`update public.profiles set phone = '12345' where id = '${uuid(2)}'`);
+  // An older long name does not block changing another field.
+  await asUser(uuid(2));
+  await db.exec(
+    `update public.profiles set phone = '12345' where id = '${uuid(2)}'`,
+  );
 
-    // The service role (administrator edits) is not limited by the trigger.
-    await db.exec('reset role; set role service_role');
-    await db.exec(`update public.profiles set name = '${'y'.repeat(300)}' where id = '${uuid(1)}'`);
-    await db.exec('reset role');
+  // The service role (administrator edits) is not limited by the trigger.
+  await db.exec("reset role; set role service_role");
+  await db.exec(
+    `update public.profiles set name = '${"y".repeat(300)}' where id = '${uuid(1)}'`,
+  );
+  await db.exec("reset role");
 
-    console.log('direct write limits check passed');
+  console.log("direct write limits check passed");
 } finally {
-    await db.close();
+  await db.close();
 }

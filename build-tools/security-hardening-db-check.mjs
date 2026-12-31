@@ -1,18 +1,20 @@
 // Isolated PostgreSQL authorization regression check. It uses fictional rows
 // and never connects to a hosted Supabase project.
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 
 const { PGlite } = await import(pathToFileURL(process.argv[2]).href);
 const db = new PGlite();
-const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const asUser = async (id) => {
-    await db.exec(`reset role; set role authenticated; set request.jwt.claim.sub = '${id}'`);
+  await db.exec(
+    `reset role; set role authenticated; set request.jwt.claim.sub = '${id}'`,
+  );
 };
 
 try {
-    await db.exec(`
+  await db.exec(`
         create role authenticated;
         create role service_role bypassrls;
         create schema auth;
@@ -76,120 +78,136 @@ try {
         grant all on all tables in schema public to service_role;
     `);
 
-    for (const [n, role] of [
-        [1, 'user'],
-        [2, 'viewer'],
-        [3, 'approver'],
-        [4, 'admin'],
-        [5, 'user'],
-    ]) {
-        await db.query('insert into profiles (id, email, name, role) values ($1, $2, $3, $4)', [
-            uuid(n),
-            `user${n}@example.test`,
-            `User ${n}`,
-            role,
-        ]);
-    }
-    await db.query('insert into inventory_requests values ($1, $2)', [uuid(10), uuid(1)]);
-    await db.query('insert into program_requests values ($1, $2)', [uuid(11), uuid(5)]);
-    await db.query('insert into program_request_participants values ($1, $2)', [uuid(11), uuid(1)]);
-
-    await db.exec(
-        await readFile(
-            new URL(
-                '../supabase/migrations/20261001000000_security_authorization_hardening.sql',
-                import.meta.url,
-            ),
-            'utf8',
-        ),
-    );
-
-    await asUser(uuid(1));
-    assert.deepEqual((await db.query('select auth.uid() as id, current_user as role')).rows[0], {
-        id: uuid(1),
-        role: 'authenticated',
-    });
-    await assert.rejects(
-        db.query("update profiles set role = 'admin' where id = $1", [uuid(1)]),
-        /only be changed by an administrator/i,
-    );
-    await assert.rejects(
-        db.query("update profiles set email = 'changed@example.test' where id = $1", [uuid(1)]),
-        /only be changed by an administrator/i,
-    );
-    await db.query("update profiles set name = 'Updated' where id = $1", [uuid(1)]);
-
-    await asUser(uuid(3));
-    await assert.rejects(
-        db.query("insert into allowed_email_domains values ('approver.example')"),
-        /row-level security/i,
-    );
-    await asUser(uuid(4));
-    await db.query("insert into allowed_email_domains values ('admin.example')");
-
-    await asUser(uuid(2));
-    await assert.rejects(
-        db.query('insert into comments values ($1, $2, null, $3, null, $4)', [
-            uuid(20),
-            uuid(10),
-            uuid(2),
-            'Viewer bypass',
-        ]),
-        /row-level security/i,
-    );
-    await asUser(uuid(1));
-    await db.query('insert into comments values ($1, $2, null, $3, null, $4)', [
-        uuid(21),
-        uuid(10),
-        uuid(1),
-        'Requester comment',
-    ]);
-    await db.query('insert into comments values ($1, null, $2, $3, null, $4)', [
-        uuid(22),
-        uuid(11),
-        uuid(1),
-        'Participant comment',
-    ]);
-    await assert.rejects(
-        db.query('insert into comments values ($1, $2, null, $3, $4, $5)', [
-            uuid(23),
-            uuid(10),
-            uuid(1),
-            'Spoofed author',
-            'Spoof attempt',
-        ]),
-        /row-level security/i,
-    );
-    await asUser(uuid(3));
-    await db.query('insert into comments values ($1, $2, null, $3, null, $4)', [
-        uuid(24),
-        uuid(10),
-        uuid(3),
-        'Approver comment',
-    ]);
-
-    await db.exec('reset role; set role service_role');
-    await db.query("update profiles set role = 'viewer' where id = $1", [uuid(1)]);
+  for (const [n, role] of [
+    [1, "user"],
+    [2, "viewer"],
+    [3, "approver"],
+    [4, "admin"],
+    [5, "user"],
+  ]) {
     await db.query(
-        'insert into idempotency_keys (actor_id, scope, request_id) values ($1, $2, $3)',
-        [uuid(1), 'request:create', 'same-request-id'],
+      "insert into profiles (id, email, name, role) values ($1, $2, $3, $4)",
+      [uuid(n), `user${n}@example.test`, `User ${n}`, role],
     );
-    await db.query(
-        'insert into idempotency_keys (actor_id, scope, request_id) values ($1, $2, $3)',
-        [uuid(2), 'request:create', 'same-request-id'],
-    );
-    await assert.rejects(
-        db.query('insert into idempotency_keys (actor_id, scope, request_id) values ($1, $2, $3)', [
-            uuid(1),
-            'request:create',
-            'same-request-id',
-        ]),
-        /duplicate key/i,
-    );
+  }
+  await db.query("insert into inventory_requests values ($1, $2)", [
+    uuid(10),
+    uuid(1),
+  ]);
+  await db.query("insert into program_requests values ($1, $2)", [
+    uuid(11),
+    uuid(5),
+  ]);
+  await db.query("insert into program_request_participants values ($1, $2)", [
+    uuid(11),
+    uuid(1),
+  ]);
 
-    console.log(
-        'profile fields, admin-only domains, comment roles, author identity and actor-scoped idempotency passed',
-    );
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/20261001000000_security_authorization_hardening.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+
+  await asUser(uuid(1));
+  assert.deepEqual(
+    (await db.query("select auth.uid() as id, current_user as role")).rows[0],
+    {
+      id: uuid(1),
+      role: "authenticated",
+    },
+  );
+  await assert.rejects(
+    db.query("update profiles set role = 'admin' where id = $1", [uuid(1)]),
+    /only be changed by an administrator/i,
+  );
+  await assert.rejects(
+    db.query(
+      "update profiles set email = 'changed@example.test' where id = $1",
+      [uuid(1)],
+    ),
+    /only be changed by an administrator/i,
+  );
+  await db.query("update profiles set name = 'Updated' where id = $1", [
+    uuid(1),
+  ]);
+
+  await asUser(uuid(3));
+  await assert.rejects(
+    db.query("insert into allowed_email_domains values ('approver.example')"),
+    /row-level security/i,
+  );
+  await asUser(uuid(4));
+  await db.query("insert into allowed_email_domains values ('admin.example')");
+
+  await asUser(uuid(2));
+  await assert.rejects(
+    db.query("insert into comments values ($1, $2, null, $3, null, $4)", [
+      uuid(20),
+      uuid(10),
+      uuid(2),
+      "Viewer bypass",
+    ]),
+    /row-level security/i,
+  );
+  await asUser(uuid(1));
+  await db.query("insert into comments values ($1, $2, null, $3, null, $4)", [
+    uuid(21),
+    uuid(10),
+    uuid(1),
+    "Requester comment",
+  ]);
+  await db.query("insert into comments values ($1, null, $2, $3, null, $4)", [
+    uuid(22),
+    uuid(11),
+    uuid(1),
+    "Participant comment",
+  ]);
+  await assert.rejects(
+    db.query("insert into comments values ($1, $2, null, $3, $4, $5)", [
+      uuid(23),
+      uuid(10),
+      uuid(1),
+      "Spoofed author",
+      "Spoof attempt",
+    ]),
+    /row-level security/i,
+  );
+  await asUser(uuid(3));
+  await db.query("insert into comments values ($1, $2, null, $3, null, $4)", [
+    uuid(24),
+    uuid(10),
+    uuid(3),
+    "Approver comment",
+  ]);
+
+  await db.exec("reset role; set role service_role");
+  await db.query("update profiles set role = 'viewer' where id = $1", [
+    uuid(1),
+  ]);
+  await db.query(
+    "insert into idempotency_keys (actor_id, scope, request_id) values ($1, $2, $3)",
+    [uuid(1), "request:create", "same-request-id"],
+  );
+  await db.query(
+    "insert into idempotency_keys (actor_id, scope, request_id) values ($1, $2, $3)",
+    [uuid(2), "request:create", "same-request-id"],
+  );
+  await assert.rejects(
+    db.query(
+      "insert into idempotency_keys (actor_id, scope, request_id) values ($1, $2, $3)",
+      [uuid(1), "request:create", "same-request-id"],
+    ),
+    /duplicate key/i,
+  );
+
+  console.log(
+    "profile fields, admin-only domains, comment roles, author identity and actor-scoped idempotency passed",
+  );
 } finally {
-    await db.close();
+  await db.close();
 }
