@@ -177,13 +177,14 @@ plain-text body is included as a fallback.
 
 ## Google Cloud instances
 
-Optional. Admins see the Compute Engine instances that are on, with their
+Optional. Admins see the Compute Engine instances, on and off, with their
 configuration and load, on the **Cloud** page. Every night at 23:00 India time
 (`setu-idle-instance-check`, 17:30 UTC) Setu emails about instances that are
 idle: on for at least an hour and sending under 1 Mbps on average over the last
 hour. Egress counts all traffic an instance sends, internal traffic included, so
 one that only renders or receives can look idle. The check is tried once a night;
-a failure is in the `email-dispatcher` logs. It uses the Gmail sender above.
+a failure is in the `email-dispatcher` logs. It uses the Gmail sender above, and
+the nightly emails form one conversation.
 
 1. In the Google Cloud project to watch, enable the **Compute Engine**, **Cloud
    Monitoring** and **Cloud Logging** APIs.

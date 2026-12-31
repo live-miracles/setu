@@ -43,6 +43,7 @@ function fakeGoogle(t, overrides = {}) {
                   {
                     id: "1",
                     name: "alpha",
+                    status: "RUNNING",
                     zone,
                     machineType: `${zone}/machineTypes/n2d-highcpu-4`,
                     lastStartTimestamp: hoursAgo(5),
@@ -62,6 +63,7 @@ function fakeGoogle(t, overrides = {}) {
                   {
                     id: "2",
                     name: "beta",
+                    status: "RUNNING",
                     zone,
                     machineType: `${zone}/machineTypes/n2d-highcpu-4`,
                     lastStartTimestamp: hoursAgo(5),
@@ -108,7 +110,7 @@ function fakeGoogle(t, overrides = {}) {
 
 test("running instances are read with their configuration and load", async (t) => {
   const calls = fakeGoogle(t);
-  const [alpha, beta, ...rest] = await gcp.listRunningInstances(
+  const [alpha, beta, ...rest] = await gcp.listInstances(
     gcp.readGcpConfig(key),
   );
   assert.equal(rest.length, 0);
@@ -137,9 +139,44 @@ test("running instances are read with their configuration and load", async (t) =
   );
 });
 
+test("instances that are off are listed after those on, without load lookups", async (t) => {
+  const zone = "https://www.googleapis.com/compute/v1/projects/p/zones/zone-a";
+  const make = (id, name, status) => ({
+    id,
+    name,
+    status,
+    zone,
+    machineType: `${zone}/machineTypes/n2d-highcpu-4`,
+    lastStartTimestamp: hoursAgo(9),
+    lastStopTimestamp: hoursAgo(7),
+  });
+  const list = (...instances) => ({
+    "aggregated/instances": () => ({ items: { z: { instances } } }),
+  });
+  let calls = fakeGoogle(
+    t,
+    list(make("3", "aaa", "TERMINATED"), make("1", "zzz", "RUNNING")),
+  );
+  const [on, off] = await gcp.listInstances(gcp.readGcpConfig(key));
+  assert.equal(on.name, "zzz");
+  assert.equal(off.status, "TERMINATED");
+  assert.equal(off.cpus, 4);
+  assert.ok(Date.parse(off.stoppedAt));
+  assert.equal(off.startedBy, "");
+  const logReads = () =>
+    calls.filter(({ url }) => url.href.includes("entries:list")).length;
+  assert.equal(logReads(), 1);
+
+  t.mock.reset();
+  calls = fakeGoogle(t, list(make("3", "aaa", "TERMINATED")));
+  await gcp.listInstances(gcp.readGcpConfig(key));
+  assert.equal(logReads(), 0);
+  assert.ok(!calls.some(({ url }) => url.hostname.startsWith("monitoring")));
+});
+
 test("sign-in uses a correctly signed token request with read-only scopes", async (t) => {
   const calls = fakeGoogle(t);
-  await gcp.listRunningInstances(gcp.readGcpConfig(key));
+  await gcp.listInstances(gcp.readGcpConfig(key));
   const [header, claims, signature] = calls[0].init.body
     .get("assertion")
     .split(".");
@@ -155,7 +192,7 @@ test("sign-in uses a correctly signed token request with read-only scopes", asyn
 test("a missing starter keeps the instance; a failed egress read is an error", async (t) => {
   t.mock.method(console, "error", () => {});
   fakeGoogle(t, { "entries:list": () => [403, {}] });
-  const [alpha] = await gcp.listRunningInstances(gcp.readGcpConfig(key));
+  const [alpha] = await gcp.listInstances(gcp.readGcpConfig(key));
   assert.equal(alpha.startedBy, "");
 
   t.mock.reset();
@@ -163,7 +200,7 @@ test("a missing starter keeps the instance; a failed egress read is an error", a
     sent_bytes: () => [403, { error: { message: "Permission denied" } }],
   });
   await assert.rejects(
-    gcp.listRunningInstances(gcp.readGcpConfig(key)),
+    gcp.listInstances(gcp.readGcpConfig(key)),
     /HTTP 403: Permission denied/,
   );
 });
@@ -181,12 +218,14 @@ const reading = (value) => ({ latest: value, average: value });
 const instance = (over = {}) => ({
   id: "1",
   name: "alpha",
+  status: "RUNNING",
   zone: "zone-a",
   machineType: "n2d-highcpu-4",
   cpus: 4,
   memoryMb: 4096,
   externalIp: "",
   startedAt: hoursAgo(5),
+  stoppedAt: "",
   startedBy: "Starter@example.org",
   cpuPercent: reading(3),
   memoryPercent: reading(null),
@@ -205,6 +244,8 @@ test("idle means on for an hour and averaging under 1 Mbps out", () => {
     false,
   );
   assert.equal(gcp.isIdle(instance({ startedAt: hoursAgo(1) })), false);
+  // Off is not idle: there is nothing to remind anyone about.
+  assert.equal(gcp.isIdle(instance({ status: "TERMINATED" })), false);
   assert.equal(gcp.isIdle(instance({ egressBps: reading(null) })), true);
 });
 
@@ -249,6 +290,27 @@ test("the reminder lists only idle instances and goes to their starters too", ()
   assert.match(text, /https:\/\/setu\.example\.test\/cloud/);
   assert.doesNotMatch(text, /busy/);
   assert.match(html, /&lt;gamma&gt;/);
+});
+
+test("every night's reminder joins one conversation, whichever instances are idle", () => {
+  const headers = ["alpha", "beta"].map(
+    (name) =>
+      decode(
+        email.buildIdleInstancesEmail(
+          [instance({ name })],
+          "ops@example.org",
+          settings,
+        ),
+      ).headers,
+  );
+  const line = (text, name) =>
+    new RegExp(`^${name}: (.+?)\\r?$`, "m").exec(text)[1];
+  for (const name of ["Subject", "In-Reply-To", "References"])
+    assert.equal(line(headers[0], name), line(headers[1], name));
+  assert.notEqual(
+    line(headers[0], "Message-ID"),
+    line(headers[1], "Message-ID"),
+  );
 });
 
 test("no reminder when nothing is idle or nobody can receive it", () => {

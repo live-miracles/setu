@@ -1,9 +1,10 @@
 import { formatBitRate, formatUptime } from "../_shared/cloud-format.ts";
-import { isIdle, type RunningInstance } from "../_shared/gcp.ts";
+import { isIdle, type CloudInstance } from "../_shared/gcp.ts";
 import {
   buildMimeMessage,
   type EmailSettings,
   escapeHtml,
+  threadingFor,
   toBase64Url,
 } from "./format.ts";
 
@@ -13,7 +14,7 @@ import {
  * to whoever started an idle instance, since they can turn it off.
  */
 export function buildIdleInstancesEmail(
-  instances: RunningInstance[],
+  instances: CloudInstance[],
   configuredRecipients: string,
   settings: Pick<
     EmailSettings,
@@ -35,6 +36,8 @@ export function buildIdleInstancesEmail(
   ];
   if (!idle.length || !recipients.length) return null;
 
+  // Named first, so the inbox preview shows them: the subject cannot.
+  const names = idle.map(({ name }) => name).join(", ");
   const intro =
     "These Google Cloud instances are on but sent less than 1 Mbps on average over the last hour. Please shut them down if you are not using them.";
   const blocks = idle.map((instance) => ({
@@ -55,8 +58,20 @@ export function buildIdleInstancesEmail(
       to: recipients[0],
       cc: recipients.slice(1),
       replyTo: settings.replyTo,
-      subject: `Idle cloud instances: ${idle.map(({ name }) => name).join(", ")}`,
+      // Gmail keeps the nightly emails in one conversation only while the subject
+      // never changes and they all reference the same id, as for a request.
+      subject: "Cloud instances left on",
+      threading: threadingFor(
+        {
+          id: crypto.randomUUID(),
+          recipient: recipients[0],
+          payload: { targetId: "idle-instances" },
+          attempts: 0,
+        },
+        settings.senderEmail,
+      ),
       text: [
+        `Left on: ${names}`,
         "Namaskaram,",
         intro,
         ...blocks.map(({ name, lines }) => [name, ...lines].join("\n")),
@@ -65,7 +80,7 @@ export function buildIdleInstancesEmail(
       ].join("\n\n"),
       html:
         `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:22px;color:#1a1a1a;">` +
-        `<p>Namaskaram,</p><p>${intro}</p>` +
+        `<p><strong>Left on: ${escapeHtml(names)}</strong></p><p>Namaskaram,</p><p>${intro}</p>` +
         blocks
           .map(
             ({ name, lines }) =>

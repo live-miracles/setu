@@ -641,16 +641,18 @@ export const allowedEmailDomains = [{ domain: "example.org", enabled: true }];
 
 export const emailCcAddresses = [{ email: "ops@example.org" }];
 
-// Two Google Cloud instances: one streaming, one left on.
+// Three Google Cloud instances: one streaming, one left on, one off.
 const cloudInstance = (n, name, hoursOn, Idle, [cpu, egress, ingress]) => ({
   Id: `${n}`,
   Name: name,
+  Status: "RUNNING",
   Zone: "asia-south1-a",
   MachineType: "n2d-highcpu-4",
   Cpus: 4,
   MemoryMb: 4096,
   ExternalIp: `203.0.113.${n}`,
   StartedAt: new Date(Date.now() - hoursOn * 3_600_000).toISOString(),
+  StoppedAt: "",
   StartedBy: "asha@example.org",
   Idle,
   CpuPercent: { latest: cpu, average: cpu * 0.9 },
@@ -666,6 +668,17 @@ export const cloudInstances = {
   Instances: [
     cloudInstance(11, "stream-main", 3, false, [64, 18_400_000, 6_200_000]),
     cloudInstance(12, "stream-spare", 29, true, [2, 41_000, 12_000]),
+    {
+      ...cloudInstance(13, "encoder-test", 200, false, [null, null, null]),
+      Status: "TERMINATED",
+      ExternalIp: "",
+      StoppedAt: new Date(Date.now() - 150 * 3_600_000).toISOString(),
+      StartedBy: "",
+      CpuPercent: { latest: null, average: null },
+      MemoryPercent: { latest: null, average: null },
+      EgressBps: { latest: null, average: null },
+      IngressBps: { latest: null, average: null },
+    },
   ],
 };
 

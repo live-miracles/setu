@@ -301,7 +301,7 @@ interface TrashItemDTO {
   PurgeAt: string;
 }
 
-// A Google Cloud instance that is on. A reading is null when Google has no data:
+// A Google Cloud instance, on or off. A reading is null when Google has no data:
 // `latest` is the newest five minutes, `average` the last hour.
 interface CloudReading {
   latest: number | null;
@@ -311,12 +311,15 @@ interface CloudReading {
 interface CloudInstanceDTO {
   Id: string;
   Name: string;
+  // RUNNING, TERMINATED (off), SUSPENDED, STOPPING...
+  Status: string;
   Zone: string;
   MachineType: string;
   Cpus: number | null;
   MemoryMb: number | null;
   ExternalIp: string;
   StartedAt: string;
+  StoppedAt: string;
   StartedBy: string;
   // On for an hour or more and sending under 1 Mbps on average.
   Idle: boolean;

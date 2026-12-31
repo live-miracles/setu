@@ -1,5 +1,5 @@
-// Reads the running Compute Engine instances of one Google Cloud project, with
-// their configuration and last hour of load. Read-only: the token asks for
+// Reads the Compute Engine instances of one Google Cloud project, on or off, with
+// their configuration and, for those that are on, their last hour of load. Read-only: the token asks for
 // read scopes only. Used by the Cloud page (api) and the nightly idle check
 // (email-dispatcher).
 
@@ -13,16 +13,20 @@ export type GcpConfig = {
 // when Google has no data for the instance.
 export type Reading = { latest: number | null; average: number | null };
 
-export type RunningInstance = {
+export type CloudInstance = {
   id: string;
   name: string;
+  // Google's own word: RUNNING, TERMINATED (off), SUSPENDED, STOPPING...
+  status: string;
   zone: string;
   machineType: string;
   cpus: number | null;
   memoryMb: number | null;
   externalIp: string;
   startedAt: string;
-  // Who started it, from the audit log; empty when that cannot be read.
+  // When it was last turned off; empty if it never was.
+  stoppedAt: string;
+  // Who started it, from the audit log; empty when it is off or unreadable.
   startedBy: string;
   cpuPercent: Reading;
   // Compute Engine cannot see inside the machine: needs the Ops Agent on it.
@@ -71,36 +75,35 @@ export function readGcpConfig(
  * On for at least an hour and sending almost nothing. No egress data counts as
  * idle: a reminder too many beats an instance left on unnoticed.
  */
-export function isIdle(instance: RunningInstance, now = Date.now()): boolean {
+export function isIdle(instance: CloudInstance, now = Date.now()): boolean {
+  if (instance.status !== "RUNNING") return false;
   if (now - Date.parse(instance.startedAt) < WINDOW_MS + METRIC_DELAY_MS)
     return false;
   const { average } = instance.egressBps;
   return average === null || average < IDLE_EGRESS_BPS;
 }
 
-export async function listRunningInstances(
+export async function listInstances(
   config: GcpConfig,
-): Promise<RunningInstance[]> {
+): Promise<CloudInstance[]> {
   const get = await authorizedClient(config);
   const compute = `https://compute.googleapis.com/compute/v1/projects/${config.projectId}`;
 
-  const running: Json[] = [];
+  const found: Json[] = [];
   let pageToken = "";
   do {
     const page = await get(
-      `${compute}/aggregated/instances?${new URLSearchParams({
-        filter: "status = RUNNING",
-        ...(pageToken ? { pageToken } : {}),
-      })}`,
+      `${compute}/aggregated/instances?${new URLSearchParams(pageToken ? { pageToken } : {})}`,
     );
     for (const zone of Object.values<Json>(page.items || {}))
-      running.push(...(zone.instances || []));
+      found.push(...(zone.instances || []));
     pageToken = page.nextPageToken || "";
   } while (pageToken);
-  if (!running.length) return [];
+  if (!found.length) return [];
+  const isOn = (instance: Json) => instance.status === "RUNNING";
 
   const machineTypes = new Map<string, Promise<Json>>();
-  for (const { machineType } of running) {
+  for (const { machineType } of found) {
     if (!machineTypes.has(machineType)) {
       const path = String(machineType).split("/zones/")[1];
       machineTypes.set(
@@ -111,28 +114,34 @@ export async function listRunningInstances(
     }
   }
 
-  const [cpu, memory, egress, ingress] = await Promise.all([
-    readMetric(get, config, "compute.googleapis.com/instance/cpu/utilization"),
-    readMetric(
-      get,
-      config,
-      "agent.googleapis.com/memory/percent_used",
-      'metric.labels.state = "used"',
-    ),
-    readMetric(
-      get,
-      config,
-      "compute.googleapis.com/instance/network/sent_bytes_count",
-    ),
-    readMetric(
-      get,
-      config,
-      "compute.googleapis.com/instance/network/received_bytes_count",
-    ),
-  ]);
+  const [cpu, memory, egress, ingress] = !found.some(isOn)
+    ? Array.from({ length: 4 }, () => new Map<string, Reading>())
+    : await Promise.all([
+        readMetric(
+          get,
+          config,
+          "compute.googleapis.com/instance/cpu/utilization",
+        ),
+        readMetric(
+          get,
+          config,
+          "agent.googleapis.com/memory/percent_used",
+          'metric.labels.state = "used"',
+        ),
+        readMetric(
+          get,
+          config,
+          "compute.googleapis.com/instance/network/sent_bytes_count",
+        ),
+        readMetric(
+          get,
+          config,
+          "compute.googleapis.com/instance/network/received_bytes_count",
+        ),
+      ]);
 
   return Promise.all(
-    running.map(async (instance): Promise<RunningInstance> => {
+    found.map(async (instance): Promise<CloudInstance> => {
       const id = String(instance.id);
       const startedAt = String(
         instance.lastStartTimestamp || instance.creationTimestamp || "",
@@ -141,6 +150,7 @@ export async function listRunningInstances(
       return {
         id,
         name: String(instance.name),
+        status: String(instance.status),
         zone: lastSegment(instance.zone),
         machineType: lastSegment(instance.machineType),
         cpus: type?.guestCpus ?? null,
@@ -148,14 +158,28 @@ export async function listRunningInstances(
         externalIp:
           instance.networkInterfaces?.[0]?.accessConfigs?.[0]?.natIP || "",
         startedAt,
-        startedBy: await findStarter(get, config, id, startedAt),
+        stoppedAt: String(
+          (instance.status === "SUSPENDED" &&
+            instance.lastSuspendedTimestamp) ||
+            instance.lastStopTimestamp ||
+            "",
+        ),
+        startedBy: isOn(instance)
+          ? await findStarter(get, config, id, startedAt)
+          : "",
         cpuPercent: scaled(cpu.get(id), 100),
         memoryPercent: scaled(memory.get(id), 1),
         egressBps: scaled(egress.get(id), 8),
         ingressBps: scaled(ingress.get(id), 8),
       };
     }),
-  ).then((rows) => rows.sort((a, b) => a.name.localeCompare(b.name)));
+  ).then((rows) =>
+    // Those that are on first.
+    rows.sort(
+      (a, b) =>
+        Number(isOn(b)) - Number(isOn(a)) || a.name.localeCompare(b.name),
+    ),
+  );
 }
 
 type Json = Record<string, any>;

@@ -11,7 +11,7 @@ import {
   threadingFor,
   withRequestDetails,
 } from "./format.ts";
-import { listRunningInstances, readGcpConfig } from "../_shared/gcp.ts";
+import { listInstances, readGcpConfig } from "../_shared/gcp.ts";
 import { buildIdleInstancesEmail } from "./idle-instances.ts";
 import { secretsMatch } from "./secret.ts";
 
@@ -235,7 +235,7 @@ async function sendIdleInstancesEmail(
     );
     if (!config) return Response.json({ sent: 0, configured: false });
     const raw = buildIdleInstancesEmail(
-      await listRunningInstances(config),
+      await listInstances(config),
       env("GCP_ALERT_RECIPIENTS"),
       settings,
     );
