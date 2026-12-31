@@ -100,11 +100,11 @@ export function DepartmentsPage() {
   const departmentFilter = selectedDepartment
     ? { departmentId: String(selectedDepartment.Id) }
     : null;
-  const departmentPrograms = useRelatedRequests<ProgramRequestDTO>(
+  const departmentPrograms = useRelatedRequests(
     "program-requests",
     departmentFilter,
   );
-  const departmentInventoryRequests = useRelatedRequests<InventoryRequestDTO>(
+  const departmentInventoryRequests = useRelatedRequests(
     "inventory-requests",
     departmentFilter,
   );
@@ -133,7 +133,7 @@ export function DepartmentsPage() {
           key={row.Id}
           href={departmentPath(String(row.Id))}
           selected={row.Id === detailId}
-          onClick={() => navigate(departmentPath(String(row.Id)))}
+          onClick={() => void navigate(departmentPath(String(row.Id)))}
           title={String(row.Name || "Unnamed department")}
           details={[String(row.ShortName || ""), String(row.LeadEmail || "")]}
           status={row.Archived && <Tag>Archived</Tag>}
@@ -190,7 +190,7 @@ export function DepartmentsPage() {
           <Space>
             <DetailBackButton
               label={config.title}
-              onClick={() => navigate(departmentsPath, { replace: true })}
+              onClick={() => void navigate(departmentsPath, { replace: true })}
             />
             {canEdit && (
               <ArchiveButton
@@ -262,7 +262,7 @@ export function DepartmentsPage() {
                     key={user.Email}
                     user={user}
                     href={userPath(user.Email)}
-                    onClick={() => navigate(userPath(user.Email))}
+                    onClick={() => void navigate(userPath(user.Email))}
                   />
                 ))}
               </UserList>
@@ -277,7 +277,7 @@ export function DepartmentsPage() {
               items={departmentPrograms.items}
               total={departmentPrograms.total}
               hrefFor={programRequestPath}
-              onOpen={(id) => navigate(programRequestPath(id))}
+              onOpen={(id) => void navigate(programRequestPath(id))}
             />
           </DetailSection>
         )}
@@ -289,7 +289,7 @@ export function DepartmentsPage() {
               items={departmentInventoryRequests.items}
               total={departmentInventoryRequests.total}
               hrefFor={inventoryRequestPath}
-              onOpen={(id) => navigate(inventoryRequestPath(id))}
+              onOpen={(id) => void navigate(inventoryRequestPath(id))}
             />
           </DetailSection>
         )}
@@ -313,7 +313,7 @@ export function DepartmentsPage() {
             const removed = await remove(deleting);
             setDeleting(null);
             if (!removed) return;
-            navigate(departmentsPath, { replace: true });
+            void navigate(departmentsPath, { replace: true });
           }}
         />
       )}

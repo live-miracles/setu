@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { compileFunction } from "node:vm";
 import { build } from "esbuild";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -19,7 +20,7 @@ const bundle = await build({
   },
 });
 const module = { exports: {} };
-new Function("require", "module", "exports", bundle.outputFiles[0].text)(
+compileFunction(bundle.outputFiles[0].text, ["require", "module", "exports"])(
   createRequire(import.meta.url),
   module,
   module.exports,

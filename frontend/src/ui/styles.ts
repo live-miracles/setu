@@ -22,7 +22,7 @@ export const USER_ROLE_SUMMARIES: Record<UserRole, string> = {
 };
 
 export function roleLabel(role: UserRole): string {
-  return USER_ROLE_LABELS[role] || String(role);
+  return USER_ROLE_LABELS[role] || role;
 }
 
 export function stockLevelTextClass(available: number, total: number): string {

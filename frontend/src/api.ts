@@ -19,25 +19,21 @@ function callBackend<K extends keyof Api>(
     .then(async ({ data: sessionData, error: sessionError }) => {
       if (sessionError) throw sessionError;
       const token = sessionData.session?.access_token;
-      if (!token)
-        throw new Error(`${String(fnName)}: authentication is required`);
+      if (!token) throw new Error(`${fnName}: authentication is required`);
       const { url, publishableKey } = supabaseHttpConfig();
-      const response = await fetch(
-        `${url}/functions/v1/api/${String(fnName)}`,
-        {
-          method: "POST",
-          headers: {
-            apikey: publishableKey,
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ args }),
+      const response = await fetch(`${url}/functions/v1/api/${fnName}`, {
+        method: "POST",
+        headers: {
+          apikey: publishableKey,
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({ args }),
+      });
       const data = await response.json().catch(() => null);
       if (!response.ok)
         throw new Error(
-          `${String(fnName)} (HTTP ${response.status}): ${data?.error || "Unable to complete the request."}`,
+          `${fnName} (HTTP ${response.status}): ${data?.error || "Unable to complete the request."}`,
         );
       return data as ReturnType<Api[K]>;
     });

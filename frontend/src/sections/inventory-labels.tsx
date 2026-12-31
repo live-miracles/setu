@@ -111,20 +111,20 @@ export function InventoryLabelCards({
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2">
             {group.rows.map(({ type, label }) => {
-              const ownLocation = String(label.Location || "").trim();
-              const typeLocation = String(type.Location || "").trim();
-              const path = inventoryLabelPath(String(type.Id), label.Id);
+              const ownLocation = (label.Location || "").trim();
+              const typeLocation = (type.Location || "").trim();
+              const path = inventoryLabelPath(type.Id, label.Id);
               return (
                 <BlockCard
                   key={label.Id}
                   href={path}
                   selected={label.Id === selectedLabelId}
-                  onClick={() => navigate(path)}
+                  onClick={() => void navigate(path)}
                 >
                   <div className="flex items-center gap-3 p-2.5">
                     <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-ink/5 text-steel">
                       <RequestImage
-                        imageId={String(type.ImageId || "")}
+                        imageId={type.ImageId || ""}
                         alt={inventoryTypeDisplayName(type)}
                         className="size-full object-cover"
                         fallback={<Icon name="box" />}

@@ -123,14 +123,17 @@ export type EmailThreading = { messageId: string; inReplyTo?: string };
  * id. Returns undefined when the row has no request to thread on.
  */
 export function threadingFor(
-  row: EmailOutboxRow,
+  outboxRow: EmailOutboxRow,
   senderEmail: string,
 ): EmailThreading | undefined {
-  const targetId = (row.payload?.targetId || "").replace(/[^A-Za-z0-9-]/g, "");
+  const targetId = (outboxRow.payload?.targetId || "").replace(
+    /[^A-Za-z0-9-]/g,
+    "",
+  );
   const domain = senderEmail.split("@")[1]?.replace(/[^A-Za-z0-9.-]/g, "");
   if (!targetId || !domain) return undefined;
   const rootId = `<setu-thread-${targetId}@${domain}>`;
-  const rowId = row.id.replace(/[^A-Za-z0-9-]/g, "");
+  const rowId = outboxRow.id.replace(/[^A-Za-z0-9-]/g, "");
   return { messageId: `<setu-${rowId}@${domain}>`, inReplyTo: rootId };
 }
 
@@ -150,18 +153,22 @@ export function withAuthorName(
 
 /** Builds the base64url-encoded RFC 2822 message the Gmail API expects in `raw`. */
 export function buildRawEmail(
-  row: EmailOutboxRow,
+  outboxRow: EmailOutboxRow,
   settings: EmailSettings,
   boundary = `setu-${crypto.randomUUID()}`,
   threading?: EmailThreading,
 ): string {
-  const payload = withAuthorName(row.payload || {}, settings.senderName);
+  const payload = withAuthorName(outboxRow.payload || {}, settings.senderName);
   const message = payload.message || "";
   return toBase64Url(
     buildMimeMessage({
       from: { name: settings.senderName, email: settings.senderEmail },
-      to: row.recipient,
-      cc: mergeCcEmails(row.recipient, payload.cc || [], settings.ccEmails),
+      to: outboxRow.recipient,
+      cc: mergeCcEmails(
+        outboxRow.recipient,
+        payload.cc || [],
+        settings.ccEmails,
+      ),
       replyTo: settings.replyTo,
       subject: formatEmailSubject(payload),
       text: formatEmailBody(message, payload, settings),
@@ -465,7 +472,7 @@ export function imageUrlFor(
 ): string {
   const path = (imageId || "").trim();
   const base = (baseUrl || "").trim();
-  if (!path || !/^https:\/\//.test(base)) return "";
+  if (!path || !base.startsWith("https://")) return "";
   return (
     base.replace(/\/?$/, "/") +
     path.split("/").map(encodeURIComponent).join("/")

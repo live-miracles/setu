@@ -182,6 +182,7 @@ npm test                # Run the tests (migrations run against an in-memory Pos
 npm run typecheck       # Type-check backend and frontend
 npm run format:check    # Check formatting
 npm run format          # Fix formatting
+npm run lint            # Lint with oxlint
 npm run build:vercel    # Build the Vercel output in web/
 npx supabase db push   # Apply migrations to the linked project
 npx supabase functions deploy api

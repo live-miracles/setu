@@ -36,6 +36,9 @@
     // Off: IPC messages, saved JSON and DOM events arrive untyped and are
     // narrowed by assertion on purpose.
     "typescript/no-unsafe-type-assertion": "off",
+    // Off: `String(value ?? "")` on an unknown input (request JSON, FormData,
+    // table cells) is a deliberate coercion of untrusted values to text.
+    "typescript/no-base-to-string": "off",
     // Off: the UI targets ES2020, which has no toSorted(); every sort here is
     // on a fresh array.
     "unicorn/no-array-sort": "off",

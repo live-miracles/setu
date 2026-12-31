@@ -20,7 +20,7 @@ A small internal web app, sized for 500 users, 5 at a time, and 100,000 records 
 
 ## Before committing
 
-Review the whole diff and run `npm run format:check`. A change to app logic comes with a test, and runs `npm run typecheck` and `npm test`. Check authentication, persistence, integrations, shared state and mobile or installable behaviour more broadly, and report what you could not check.
+Review the whole diff and run `npm run format:check` and `npm run lint`. The pre-commit hook formats and lints staged files, and refuses partly staged ones. A change to app logic comes with a test, and runs `npm run typecheck` and `npm test`. Check authentication, persistence, integrations, shared state and mobile or installable behaviour more broadly, and report what you could not check.
 
 ## This repository is public
 

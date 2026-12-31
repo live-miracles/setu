@@ -13,6 +13,7 @@ import {
 } from "react";
 import {
   Link,
+  NavigationType,
   Outlet,
   useLocation,
   useNavigate,
@@ -258,7 +259,7 @@ export function Shell({ children }: { children?: ReactNode }) {
 
   useEffect(() => {
     const syncAppLoading = (event: Event) =>
-      setAppLoading((event as CustomEvent<boolean>).detail === true);
+      setAppLoading((event as CustomEvent<unknown>).detail === true);
     window.addEventListener(APP_LOADING_EVENT, syncAppLoading);
     // Shell only ever mounts once boot() has confirmed a Supabase session
     // exists, so this reflects who is signed in even when the call
@@ -277,7 +278,7 @@ export function Shell({ children }: { children?: ReactNode }) {
     const el = contentRef.current;
     if (!el) return;
     el.scrollTop =
-      navigationType === "PUSH"
+      navigationType === NavigationType.Push
         ? 0
         : (scrollPositions.current.get(location.pathname) ?? 0);
   }, [location.key, location.pathname, navigationType]);
@@ -416,7 +417,7 @@ export function Shell({ children }: { children?: ReactNode }) {
       onSelect={(key) => {
         if (key === "logout") void signOutAndReload();
         else if (key === "theme") toggleTheme();
-        else navigate(key);
+        else void navigate(key);
       }}
     >
       <button
@@ -538,7 +539,7 @@ export function Shell({ children }: { children?: ReactNode }) {
               className="flex min-w-0 flex-1"
               placement="top"
               items={buildMoreMenu(dockMoreItems)}
-              onSelect={navigate}
+              onSelect={(key) => void navigate(key)}
             >
               <button
                 type="button"

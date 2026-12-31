@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
   type QueryClient,
+  type UseQueryResult,
 } from "@tanstack/react-query";
 import { api } from "../api";
 
@@ -42,9 +43,9 @@ interface ResourceConfig {
 // object each paginated list operation expects (InventoryRequestQuery,
 // ProgramRequestQuery). Filters are passed through by field name verbatim
 // (only plain equality is supported — Setu's backend queries don't need more).
-function queryFromParams<TQuery extends object>(
+function queryFromParams(
   params: ListParams,
-): TQuery | undefined {
+): Record<string, unknown> | undefined {
   const query: Record<string, unknown> = {};
   for (const filter of params.filters || []) {
     if (filter.field) query[filter.field] = filter.value;
@@ -54,7 +55,7 @@ function queryFromParams<TQuery extends object>(
     query.sortBy = sorter.field;
     query.sortDirection = sorter.order;
   }
-  return Object.keys(query).length ? (query as TQuery) : undefined;
+  return Object.keys(query).length ? query : undefined;
 }
 
 function pageFromParams(params: ListParams): number {
@@ -159,35 +160,31 @@ const RESOURCES: Record<string, ResourceConfig> = {
     // Most users self-register on first sign-in (handle_new_user trigger);
     // create adds a member who has no organisation email yet.
     create: (v) => api.createUser(v as unknown as CreateUserInput),
-    update: (id, v) => api.updateUser(id, v as unknown as UpdateUserInput),
+    update: (id, v) => api.updateUser(id, v),
     deleteOne: (id) => api.deleteUser(id),
   },
   "shift-types": namedOptionResource<CreateShiftTypeInput>(
-    (s) => s.shiftTypes as unknown as Row[],
-    (input) => api.createShiftType(input) as unknown as Promise<Row>,
-    (name, input) =>
-      api.updateShiftType(name, input) as unknown as Promise<Row>,
+    (s) => s.shiftTypes,
+    (input) => api.createShiftType(input),
+    (name, input) => api.updateShiftType(name, input),
     (name) => api.deleteShiftType(name),
   ),
   "program-types": namedOptionResource<CreateNamedOptionInput>(
-    (s) => s.programTypes as unknown as Row[],
-    (input) => api.createProgramType(input) as unknown as Promise<Row>,
-    (name, input) =>
-      api.updateProgramType(name, input) as unknown as Promise<Row>,
+    (s) => s.programTypes,
+    (input) => api.createProgramType(input),
+    (name, input) => api.updateProgramType(name, input),
     (name) => api.deleteProgramType(name),
   ),
   "program-languages": namedOptionResource<CreateNamedOptionInput>(
-    (s) => s.programLanguages as unknown as Row[],
-    (input) => api.createProgramLanguage(input) as unknown as Promise<Row>,
-    (name, input) =>
-      api.updateProgramLanguage(name, input) as unknown as Promise<Row>,
+    (s) => s.programLanguages,
+    (input) => api.createProgramLanguage(input),
+    (name, input) => api.updateProgramLanguage(name, input),
     (name) => api.deleteProgramLanguage(name),
   ),
   "session-types": namedOptionResource<CreateNamedOptionInput>(
-    (s) => s.sessionTypes as unknown as Row[],
-    (input) => api.createSessionType(input) as unknown as Promise<Row>,
-    (name, input) =>
-      api.updateSessionType(name, input) as unknown as Promise<Row>,
+    (s) => s.sessionTypes,
+    (input) => api.createSessionType(input),
+    (name, input) => api.updateSessionType(name, input),
     (name) => api.deleteSessionType(name),
   ),
   rosters: {
@@ -208,7 +205,7 @@ const RESOURCES: Record<string, ResourceConfig> = {
     list: async (params) => {
       const result = await api.listInventoryRequests(
         pageFromParams(params),
-        queryFromParams<InventoryRequestQuery>(params),
+        queryFromParams(params),
       );
       return {
         data: result.items as unknown as Row[],
@@ -216,7 +213,7 @@ const RESOURCES: Record<string, ResourceConfig> = {
         statusCounts: result.statusCounts,
       };
     },
-    getOne: (id) => api.getInventoryRequest(id) as unknown as Promise<Row>,
+    getOne: (id) => api.getInventoryRequest(id),
     create: (v) =>
       api.createInventoryRequest(
         v as unknown as CreateInventoryRequestInput,
@@ -234,14 +231,14 @@ const RESOURCES: Record<string, ResourceConfig> = {
     list: async (params) => {
       const result = await api.listProgramRequests(
         pageFromParams(params),
-        queryFromParams<ProgramRequestQuery>(params),
+        queryFromParams(params),
       );
       return {
         data: result.items as unknown as Row[],
         total: result.totalCount,
       };
     },
-    getOne: (id) => api.getProgramRequest(id) as unknown as Promise<Row>,
+    getOne: (id) => api.getProgramRequest(id),
     create: (v) =>
       api.createProgramRequest(
         v as unknown as CreateProgramRequestInput,
@@ -341,7 +338,7 @@ export function useOne<T = Row>({
 }: {
   resource: string;
   id: string;
-}) {
+}): { query: UseQueryResult<T>; result: T | undefined } {
   const query = useQuery({
     queryKey: [resource, "one", id],
     queryFn: () => getOneResource(resource, id) as Promise<T>,
@@ -429,7 +426,7 @@ export function useUpdate() {
       const config = requireResource(resource);
       if (!config.update)
         throw new Error(`Resource ${resource} does not support update.`);
-      return { data: withId(config, await config.update(String(id), values)) };
+      return { data: withId(config, await config.update(id, values)) };
     },
     onSuccess: (_result, { resource }) => invalidateResource(client, resource),
   });
@@ -442,7 +439,7 @@ export function useDelete() {
       const config = requireResource(resource);
       if (!config.deleteOne)
         throw new Error(`Resource ${resource} does not support delete.`);
-      await config.deleteOne(String(id));
+      await config.deleteOne(id);
       return { data: { id } };
     },
     onSuccess: (_result, { resource }) => invalidateResource(client, resource),

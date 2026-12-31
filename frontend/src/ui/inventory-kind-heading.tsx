@@ -36,7 +36,7 @@ export function InventoryKindSwitch({
         value,
         label: inventoryKindLabel(value),
       }))}
-      onChange={(value) => navigate(inventoryKindPath(value))}
+      onChange={(value) => void navigate(inventoryKindPath(value))}
     />
   );
 }

@@ -116,7 +116,7 @@ OAuth setup, applying the schema, and making yourself an admin.
 
 ## Contributing and security
 
-Run `npm test`, `npm run typecheck`, and `npm run format:check` before opening a pull
+Run `npm test`, `npm run typecheck`, `npm run format:check` and `npm run lint` before opening a pull
 request; the same checks run in CI. Repository conventions are in
 [AGENTS.md](AGENTS.md). To report a vulnerability, follow [SECURITY.md](SECURITY.md)
 and contact the repository owner privately instead of opening a public issue.

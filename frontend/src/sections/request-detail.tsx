@@ -30,7 +30,7 @@ export function RequestDetail({
     // shown inline below rather than as an error toast.
   });
   const back = () =>
-    navigate(kind === "inventory" ? inventoryPath : programsPath, {
+    void navigate(kind === "inventory" ? inventoryPath : programsPath, {
       replace: true,
     });
   const listLabel = kind === "inventory" ? "Inventory requests" : "Programs";

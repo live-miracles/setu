@@ -151,7 +151,7 @@ export function App() {
           element={
             <CreateRecordPage
               kind="inventory"
-              onClose={() => navigate(inventoryPath)}
+              onClose={() => void navigate(inventoryPath)}
             />
           }
         />
@@ -162,7 +162,7 @@ export function App() {
           element={
             <CreateRecordPage
               kind="programs"
-              onClose={() => navigate(programsPath)}
+              onClose={() => void navigate(programsPath)}
             />
           }
         />

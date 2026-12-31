@@ -9,7 +9,7 @@ import {
 // that adds a member ("live.stream@example.org" becomes "Live Stream"). It is only a
 // starting point that the person filling in the form can change.
 export function defaultNameFromEmail(email: string): string {
-  return String(email || "")
+  return (email || "")
     .split("@")[0]
     .split("+")[0]
     .split(/[._-]+/)

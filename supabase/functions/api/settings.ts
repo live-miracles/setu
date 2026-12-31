@@ -2,7 +2,6 @@ import { type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
   emailDomainAllowed,
   inventoryLabelDto,
-  locationFields,
   optionalInventoryPlaceId,
   requireInventoryBrand,
   requireAdmin,
@@ -583,9 +582,9 @@ export async function createUser(
     await admin.auth.admin.deleteUser(authUserId);
     throw new Error(updated.error?.message || "Unable to add this member.");
   }
-  const departments = (
-    result(await admin.from("departments").select("*")) as Row[]
-  ).map((x) => [x.id, x] as [string, Row]);
+  const departments = result(await admin.from("departments").select("*")).map(
+    (x) => [x.id, x] as [string, Row],
+  );
   return userDto(updated.data, new Map(departments));
 }
 
@@ -699,10 +698,7 @@ export async function updateUser(
   }
   const updated = result(saved) as Row;
   const departmentsById = new Map(
-    (result(await client.from("departments").select("*")) as Row[]).map((x) => [
-      x.id,
-      x,
-    ]),
+    result(await client.from("departments").select("*")).map((x) => [x.id, x]),
   );
   return userDto(updated, departmentsById);
 }
@@ -1105,11 +1101,14 @@ const MAX_SENDER_NAME_LENGTH = 60;
 // A display name for the From header: one line, no control characters or the
 // characters that delimit an address, at most MAX_SENDER_NAME_LENGTH long.
 function normalizeSenderName(value: unknown): string {
-  return String(value ?? "")
-    .replace(/[\u0000-\u001f\u007f<>"]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, MAX_SENDER_NAME_LENGTH);
+  return (
+    String(value ?? "")
+      // oxlint-disable-next-line eslint/no-control-regex -- stripping control characters is the point
+      .replace(/[\u0000-\u001f\u007f<>"]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, MAX_SENDER_NAME_LENGTH)
+  );
 }
 
 export async function updateHomeContent(

@@ -87,9 +87,9 @@ export async function dashboard(
   const inventory = result(ongoingInventory) as Row[];
   const programComments = result(recentProgramComments) as Row[];
   const inventoryComments = result(recentInventoryComments) as Row[];
-  const rosterRows = result(rosters) as Row[];
+  const rosterRows = result(rosters);
   const shiftTypesById = new Map<string, Row>(
-    (result(shiftTypes) as Row[]).map((x) => [x.id, x]),
+    result(shiftTypes).map((x) => [x.id, x]),
   );
 
   // Page and chunk every dependent lookup: PostgREST truncates a response at

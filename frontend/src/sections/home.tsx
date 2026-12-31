@@ -209,7 +209,9 @@ function HomeRequestList({ entries }: { entries: HomeRequest[] }) {
       items={entries}
       getKey={({ kind, request }) => `${kind}-${request.Id}`}
       getHref={({ kind, request }) => requestPath(kind, request.Id)}
-      onOpen={({ kind, request }) => navigate(requestPath(kind, request.Id))}
+      onOpen={({ kind, request }) =>
+        void navigate(requestPath(kind, request.Id))
+      }
       render={(entry) => {
         const overdue = entry.kind === "inventory" && entry.overdue;
         return (
@@ -318,8 +320,12 @@ function HomeCards({ dashboard }: { dashboard: DashboardPayload }) {
       key="out"
       title={sectionTitle("Equipment out", countOf(out))}
       className="home-list-card"
-      extra={sectionAction("Equipment out", () =>
-        navigate(`${inventoryPath}?${WORKBENCH_STATUS_QUERY_PARAM}=issued`),
+      extra={sectionAction(
+        "Equipment out",
+        () =>
+          void navigate(
+            `${inventoryPath}?${WORKBENCH_STATUS_QUERY_PARAM}=issued`,
+          ),
       )}
     >
       <HomeRequestList entries={out} />
@@ -339,20 +345,20 @@ function HomeCards({ dashboard }: { dashboard: DashboardPayload }) {
       key="shifts"
       title="Shifts"
       className="home-list-card"
-      extra={sectionAction("Roster", () => navigate(rosterPath))}
+      extra={sectionAction("Roster", () => void navigate(rosterPath))}
     >
       <ShiftsHeading day="Today" date={shortDate(todayIso)} />
       <ShiftList
         shifts={shiftsForDate(todayIso)}
         shiftColors={shiftColors}
-        onOpen={() => navigate(rosterPath)}
+        onOpen={() => void navigate(rosterPath)}
       />
       <div className="-mx-5 mt-1 border-t border-line max-md:-mx-4" />
       <ShiftsHeading day="Tomorrow" date={shortDate(tomorrowIso)} />
       <ShiftList
         shifts={shiftsForDate(tomorrowIso)}
         shiftColors={shiftColors}
-        onOpen={() => navigate(rosterPath)}
+        onOpen={() => void navigate(rosterPath)}
       />
     </Card>
   );
@@ -366,7 +372,9 @@ function HomeCards({ dashboard }: { dashboard: DashboardPayload }) {
         items={recentComments}
         getKey={({ comment }) => comment.Id}
         getHref={({ request, kind }) => requestPath(kind, request.Id)}
-        onOpen={({ request, kind }) => navigate(requestPath(kind, request.Id))}
+        onOpen={({ request, kind }) =>
+          void navigate(requestPath(kind, request.Id))
+        }
         render={({ comment, request, kind }) => (
           <div className="home-comment-row">
             <RequestTitle kind={kind} request={request} />

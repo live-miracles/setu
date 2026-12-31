@@ -110,6 +110,7 @@ export function fakeClient(tables, calls = []) {
           query.then((res) => ({ data: res.data?.[0] ?? null, error: null })),
         maybeSingle: () =>
           query.then((res) => ({ data: res.data?.[0] ?? null, error: null })),
+        // oxlint-disable-next-line unicorn/no-thenable -- fakes Supabase's thenable query builder
         then(resolve, reject) {
           let rows = tables[table] || [];
           for (const [relation, foreignKey] of Object.entries(

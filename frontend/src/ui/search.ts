@@ -2,7 +2,7 @@ export function matchesSearch(
   query: string | undefined,
   values: unknown[],
 ): boolean {
-  const keywords = String(query || "")
+  const keywords = (query || "")
     .trim()
     .toLocaleLowerCase()
     .split(/\s+/)

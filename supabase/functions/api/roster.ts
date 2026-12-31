@@ -1,6 +1,5 @@
 import { type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
-  fetchAll,
   profilesFor,
   requireApprover,
   requireNonEmpty,
@@ -89,7 +88,7 @@ export function combineDateTime(
   time: unknown,
   blank = "00:00:00",
 ): string {
-  return `${date}T${time ? `${time}:00` : blank}`;
+  return `${String(date)}T${time ? `${String(time)}:00` : blank}`;
 }
 
 function rosterTimestamps(input: Row): { startAt: string; endAt: string } {

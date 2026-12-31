@@ -531,7 +531,7 @@ export function HomeContentPage() {
         Other settings
       </Typography.Title>
       <Card title="Guidelines" className="settings-form-card">
-        <form onSubmit={saveGuidelines}>
+        <form onSubmit={(event) => void saveGuidelines(event)}>
           <Field>
             <TextArea
               name="guidelines"
@@ -616,7 +616,7 @@ function ViewsCard() {
 
   return (
     <Card title="Views" className="settings-form-card">
-      <form onSubmit={save}>
+      <form onSubmit={(event) => void save(event)}>
         <Typography.Paragraph type="secondary">
           Unchecked views are hidden from the menu and the home screen for
           everyone. Drag the handles to change the order of the menu and of the
@@ -808,7 +808,7 @@ function TagListCard({
             if (!saving) setEditorOpen(false);
           }}
         >
-          <form className="grid gap-3" onSubmit={add}>
+          <form className="grid gap-3" onSubmit={(event) => void add(event)}>
             <Field label={fieldLabel} required>
               <Input
                 type="text"
@@ -840,7 +840,7 @@ function useAdminList<T>(load: () => Promise<T[]>, canEdit: boolean) {
   const [rows, setRows] = useState<T[]>([]);
   const [loading, setLoading] = useState(canEdit);
   useEffect(() => {
-    if (!canEdit) return;
+    if (!canEdit) return undefined;
     let active = true;
     void load()
       .then((loaded) => {
@@ -854,7 +854,6 @@ function useAdminList<T>(load: () => Promise<T[]>, canEdit: boolean) {
       active = false;
     };
     // `load` is a stable api method; only the permission decides when to fetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canEdit]);
   return { rows, setRows, loading };
 }
@@ -932,7 +931,7 @@ function EmailSenderNameCard() {
 
   return (
     <Card title="Email sender name" className="settings-form-card">
-      <form onSubmit={save}>
+      <form onSubmit={(event) => void save(event)}>
         <Typography.Paragraph type="secondary">
           The name shown as the sender of comment, status and reminder emails.
           Leave it empty to use the default.

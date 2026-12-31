@@ -95,7 +95,7 @@ function RosterForm({
         id="roster-form"
         className="grid gap-3"
         noValidate
-        onSubmit={save.run}
+        onSubmit={(event) => void save.run(event)}
       >
         <Field label="Shift" required>
           <input

@@ -74,7 +74,7 @@ export function Profile({ registration = false }: { registration?: boolean }) {
           id={registration ? "registration-form" : "profile-form"}
           className="grid gap-3"
           noValidate
-          onSubmit={save.onSubmit}
+          onSubmit={(event) => void save.onSubmit(event)}
         >
           <TextField
             name="name"

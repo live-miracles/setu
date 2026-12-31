@@ -40,7 +40,8 @@ export function toneName(value: string): string | undefined {
 
 function hexToHsl(value: string): { h: number; s: number; l: number } {
   let hex = value.trim().slice(1);
-  if (hex.length === 3) hex = [...hex].map((digit) => digit + digit).join("");
+  if (hex.length === 3)
+    hex = Array.from(hex, (digit) => digit + digit).join("");
   const [r, g, b] = [0, 2, 4].map(
     (index) => parseInt(hex.slice(index, index + 2), 16) / 255,
   );

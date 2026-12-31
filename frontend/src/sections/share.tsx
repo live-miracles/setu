@@ -106,11 +106,11 @@ export function SharePage() {
             size="small"
             icon={<Icon name="download" />}
             disabled={!poster}
-            onClick={download}
+            onClick={() => void download()}
           >
             Download
           </Button>
-          <Button size="small" onClick={copyLink}>
+          <Button size="small" onClick={() => void copyLink()}>
             Copy link
           </Button>
         </div>

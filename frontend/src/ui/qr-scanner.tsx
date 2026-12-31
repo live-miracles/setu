@@ -93,7 +93,7 @@ export function QrScanner({
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) return undefined;
     let active = true;
 
     const handleScan = async (decodedValue: string) => {
@@ -118,7 +118,7 @@ export function QrScanner({
     // itself — the frame below only has to be the positioned parent.
     const current = new QrScannerLib(
       video,
-      (result) => handleScan(result.data),
+      (result) => void handleScan(result.data),
       {
         preferredCamera: "environment",
         maxScansPerSecond: 12,
@@ -283,7 +283,7 @@ export function QrScanner({
       {manualEntry && (
         <form
           className="grid gap-2"
-          onSubmit={submitManualEntry}
+          onSubmit={(event) => void submitManualEntry(event)}
           aria-label="Enter inventory QR numbers manually"
         >
           <div className="flex flex-wrap items-center justify-center gap-2">

@@ -180,7 +180,7 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
           values: buildDuplicateProgramInput(request, me.Email, nextSessions),
         }),
       );
-      navigate(
+      void navigate(
         programRequestPath((created.data as unknown as { Id: string }).Id),
       );
     } catch (e) {
@@ -332,7 +332,11 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
           )}
           {formValues && (
             <Modal title="Edit program" close={form.close}>
-              <form className="grid gap-3" noValidate onSubmit={form.save.run}>
+              <form
+                className="grid gap-3"
+                noValidate
+                onSubmit={(event) => void form.save.run(event)}
+              >
                 <Field label="Language" required>
                   <input
                     type="hidden"
@@ -469,7 +473,7 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
               <form
                 className="grid gap-3"
                 noValidate
-                onSubmit={rescheduleSave.run}
+                onSubmit={(event) => void rescheduleSave.run(event)}
               >
                 <Typography.Text type="secondary">
                   Moves every session together, keeping the gaps between them,
@@ -496,7 +500,11 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
               title="Duplicate program"
               close={() => setDuplicateOpen(false)}
             >
-              <form className="grid gap-3" noValidate onSubmit={duplicate}>
+              <form
+                className="grid gap-3"
+                noValidate
+                onSubmit={(event) => void duplicate(event)}
+              >
                 {sessions.length > 0 ? (
                   <>
                     <Typography.Text type="secondary">
@@ -539,7 +547,7 @@ export function ProgramDetail({ request }: { request: ProgramRequestDTO }) {
                 types={sessionTypes}
                 typeError={sessionTypeError}
                 clearTypeError={() => setSessionTypeError(false)}
-                onSubmit={saveSession}
+                onSubmit={(event) => void saveSession(event)}
                 busy={sessionSaving}
               />
             </Modal>

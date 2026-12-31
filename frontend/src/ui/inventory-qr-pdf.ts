@@ -117,7 +117,7 @@ function asciiText(value: string): string {
 }
 
 const textWidth = (text: string, size: number) =>
-  [...text].reduce((sum, char) => sum + charWidth(char, size), 0);
+  Array.from(text).reduce((sum, char) => sum + charWidth(char, size), 0);
 
 // Keeps only the first characters of the text that fit the width; a long
 // text is simply cut off.

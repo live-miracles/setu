@@ -154,7 +154,7 @@ test("inventory list loads items, labels and comments for the page and passes st
   const ids = requests
     .slice(-25)
     .map((request) => request.id)
-    .reverse();
+    .toReversed();
   const rpcCalls = withPageRpc(client, {
     ids,
     total: 1100,

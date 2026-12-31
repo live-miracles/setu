@@ -1,8 +1,6 @@
 import { type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
   fetchAll,
-  inventoryLabelDto,
-  locationFields,
   requireAdmin,
   requireNonEmpty,
   result,
@@ -10,7 +8,6 @@ import {
   WITH_LOCATION,
   type Row,
 } from "./core.ts";
-import { profilesFor } from "./core.ts";
 import { isApproverRole } from "../_shared/request-policy.ts";
 import { emailArg } from "./validation.ts";
 import {
@@ -247,15 +244,12 @@ export async function listUsers(
     await client.from("profiles").select("*").eq("id", userId).single(),
   ) as Row;
   const departmentsById = new Map(
-    (result(await client.from("departments").select("*")) as Row[]).map((x) => [
-      x.id,
-      x,
-    ]),
+    result(await client.from("departments").select("*")).map((x) => [x.id, x]),
   );
   // Mirrors dashboard()'s dashboardProfiles: admins/approvers see everyone,
   // everyone else sees only themselves.
   const profiles = isApproverRole(profile.role)
-    ? (result(await client.from("profiles").select("*")) as Row[])
+    ? result(await client.from("profiles").select("*"))
     : [profile];
   return profiles.map((x) => userDto(x, departmentsById));
 }

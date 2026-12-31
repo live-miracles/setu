@@ -23,7 +23,7 @@ function useReferenceList<T>(resource: string, enabled = true): T[] {
     resource,
     queryOptions: { enabled, ...REFERENCE },
   });
-  return query.data?.data ?? (NONE as T[]);
+  return query.data?.data ?? NONE;
 }
 
 // The signed-in person. The app waits for it before it draws anything (app.tsx),

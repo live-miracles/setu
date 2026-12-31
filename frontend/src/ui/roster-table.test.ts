@@ -9,20 +9,19 @@ function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
-const roster = (overrides: Partial<RosterDTO>): RosterDTO =>
-  ({
-    Id: "roster-test",
-    ShiftTypeId: "shift-morning",
-    ShiftName: "",
-    Name: "Morning",
-    StartDate: "2026-08-02",
-    EndDate: "2026-08-02",
-    StartTime: "04:00",
-    EndTime: "13:30",
-    UserId: "ana@example.com",
-    userName: "Ana",
-    ...overrides,
-  }) as RosterDTO;
+const roster = (overrides: Partial<RosterDTO>): RosterDTO => ({
+  Id: "roster-test",
+  ShiftTypeId: "shift-morning",
+  ShiftName: "",
+  Name: "Morning",
+  StartDate: "2026-08-02",
+  EndDate: "2026-08-02",
+  StartTime: "04:00",
+  EndTime: "13:30",
+  UserId: "ana@example.com",
+  userName: "Ana",
+  ...overrides,
+});
 
 export function runRosterTableAssertions(): void {
   const model = buildRosterTableModel(

@@ -183,7 +183,7 @@ export function buildCalendarTableModel(
   ) {
     const isoDate = toIsoDate(date);
     const rowPlaces = tablePlaces.map((place) => {
-      const blocks = approved
+      const placeBlocks = approved
         .map((program) => {
           const sessions = program.sessions
             .filter(
@@ -219,7 +219,7 @@ export function buildCalendarTableModel(
             `${b.sessions[0].startDateTime}|${b.programId}`,
           ),
         );
-      return { placeId: place.Id, name: place.Name, blocks };
+      return { placeId: place.Id, name: place.Name, blocks: placeBlocks };
     });
     rows.push({ isoDate, label: formatDate(isoDate), places: rowPlaces });
   }

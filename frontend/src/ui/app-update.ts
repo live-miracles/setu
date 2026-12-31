@@ -61,7 +61,7 @@ export interface UpdateReminder {
   markStale(): void;
   // Show the prompt again if the page is stale, it is not already on screen
   // and the snooze after the last dismissal has run out.
-  check(): void;
+  check: () => void;
 }
 
 export function createUpdateReminder(

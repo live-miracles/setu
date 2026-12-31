@@ -22,12 +22,6 @@ async function load(path, { prelude = "", from, to } = {}) {
   );
 }
 
-const validationPrelude = `const requiredStringArg = (value, message) => {
-    const text = typeof value === 'string' ? value.trim() : '';
-    if (!text) throw new Error(message);
-    return text;
-};\n`;
-
 test("email validation accepts one address and rejects multi-recipient or malformed values", async () => {
   const validation = await loadBundle(
     `export * from './supabase/functions/api/validation';`,
@@ -241,6 +235,7 @@ function memberFixture({
             eq: () => ({
               maybeSingle: async () => ({ data: { id: "dept-1" } }),
             }),
+            // oxlint-disable-next-line unicorn/no-thenable -- fakes Supabase's thenable query builder
             then: (resolve) => resolve({ data: [], error: null }),
           }),
         };
@@ -261,7 +256,7 @@ function memberFixture({
                   profileSaveFails
                     ? { data: null, error: { message: "profile save failed" } }
                     : {
-                        data: { id: "new-1", ...(target || {}), ...values },
+                        data: { id: "new-1", ...target, ...values },
                         error: null,
                       },
               }),

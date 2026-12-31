@@ -91,7 +91,10 @@ export function Activity({
           )}
         </div>
         {canComment ? (
-          <form className="flex items-end gap-2" onSubmit={submit}>
+          <form
+            className="flex items-end gap-2"
+            onSubmit={(event) => void submit(event)}
+          >
             <TextArea
               size="small"
               autoSize={{ minRows: 1, maxRows: 6 }}
@@ -155,8 +158,10 @@ export function ParticipantsEditor({
       await onSave([...normalizedParticipants, nextEmail]);
       setEmail("");
       setOpen(false);
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : String(error));
+    } catch (caught) {
+      setErrorMessage(
+        caught instanceof Error ? caught.message : String(caught),
+      );
     } finally {
       setBusy(false);
     }
@@ -168,8 +173,10 @@ export function ParticipantsEditor({
       await onSave(
         normalizedParticipants.filter((entry) => entry !== participant),
       );
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : String(error));
+    } catch (caught) {
+      setErrorMessage(
+        caught instanceof Error ? caught.message : String(caught),
+      );
     } finally {
       setBusy(false);
     }
@@ -212,7 +219,10 @@ export function ParticipantsEditor({
       )}
       {open && (
         <Modal title="Add participant" close={() => setOpen(false)}>
-          <form className="grid gap-3" onSubmit={addParticipant}>
+          <form
+            className="grid gap-3"
+            onSubmit={(event) => void addParticipant(event)}
+          >
             <TextField
               name="participantEmail"
               label="Email"

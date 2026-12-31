@@ -194,7 +194,7 @@ export function InventoryTypesPage({
     pagination: { mode: "off" },
   });
   const resourceLoading = query.isLoading;
-  const rows = config.sortRows!(result.data as Row[]);
+  const rows = config.sortRows!(result.data);
   const { result: inventoryPlacesResult } = useList({
     resource: "inventory-places",
     pagination: { mode: "off" },
@@ -252,13 +252,13 @@ export function InventoryTypesPage({
   };
   // History is read from the request list endpoint (which sees every
   // request) rather than the home screen's bounded sample.
-  const typeRequests = useRelatedRequests<InventoryRequestDTO>(
+  const typeRequests = useRelatedRequests(
     "inventory-requests",
     selectedInventoryType
       ? { inventoryTypeId: String(selectedInventoryType.Id) }
       : null,
   );
-  const historyLabelRequests = useRelatedRequests<InventoryRequestDTO>(
+  const historyLabelRequests = useRelatedRequests(
     "inventory-requests",
     historyLabel ? { labelId: historyLabel.Id } : null,
   );
@@ -304,7 +304,7 @@ export function InventoryTypesPage({
     }
     setScanError("");
     setScanOpen(false);
-    navigate(
+    void navigate(
       isLabels && scan.labelId
         ? inventoryLabelPath(scan.type.Id, scan.labelId)
         : inventoryTypePath(scan.type.Id),
@@ -486,7 +486,7 @@ export function InventoryTypesPage({
                 className="inventory-type-card"
                 href={inventoryTypePath(String(row.Id))}
                 selected={row.Id === detailId}
-                onClick={() => navigate(inventoryTypePath(String(row.Id)))}
+                onClick={() => void navigate(inventoryTypePath(String(row.Id)))}
               >
                 <div className="inventory-type-card-heading">
                   <strong>
@@ -661,7 +661,7 @@ export function InventoryTypesPage({
           <Space wrap>
             <DetailBackButton
               label={isLabels ? "Units" : config.title}
-              onClick={() => navigate(listPath, { replace: true })}
+              onClick={() => void navigate(listPath, { replace: true })}
             />
             <Space size="middle">
               {canEdit && (
@@ -934,7 +934,7 @@ export function InventoryTypesPage({
               items={typeRequests.items}
               total={typeRequests.total}
               hrefFor={inventoryRequestPath}
-              onOpen={(id) => navigate(inventoryRequestPath(id))}
+              onOpen={(id) => void navigate(inventoryRequestPath(id))}
             />
           </DetailSection>
         )}
@@ -997,7 +997,11 @@ export function InventoryTypesPage({
           title={labelEditor ? "Edit unit" : "Add unit"}
           close={closeInventoryLabelEditor}
         >
-          <form className="grid gap-3" noValidate onSubmit={saveInventoryLabel}>
+          <form
+            className="grid gap-3"
+            noValidate
+            onSubmit={(event) => void saveInventoryLabel(event)}
+          >
             <TextField
               name="labelName"
               label="Unit name (optional)"
@@ -1030,7 +1034,7 @@ export function InventoryTypesPage({
               items={historyLabelRequests.items}
               total={historyLabelRequests.total}
               hrefFor={inventoryRequestPath}
-              onOpen={(id) => navigate(inventoryRequestPath(id))}
+              onOpen={(id) => void navigate(inventoryRequestPath(id))}
             />
           ) : (
             <Empty description="This unit has not been used in any request." />
@@ -1047,7 +1051,7 @@ export function InventoryTypesPage({
             const removed = await remove(deleting);
             setDeleting(null);
             if (!removed) return;
-            navigate(listPath, { replace: true });
+            void navigate(listPath, { replace: true });
           }}
         />
       )}
@@ -1059,7 +1063,7 @@ export function InventoryTypesPage({
           onSaved={async (values) => {
             const created = await save(values, editing);
             if (created) {
-              navigate(
+              void navigate(
                 isLabels
                   ? `${inventoryLabelsPath}/${encodeURIComponent(rowKeyOf(config, created))}`
                   : inventoryTypePath(rowKeyOf(config, created)),

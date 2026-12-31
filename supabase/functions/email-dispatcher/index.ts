@@ -22,7 +22,9 @@ const DISPATCH_BATCH_SIZE = 50;
 const DEFAULT_SENDER_NAME = "Setu Team";
 
 const supabase = createClient(
+  // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- no tsconfig covers this file, so the linter sees Deno as untyped
   Deno.env.get("SUPABASE_URL")!,
+  // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- no tsconfig covers this file, so the linter sees Deno as untyped
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   { auth: { persistSession: false } },
 );

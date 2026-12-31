@@ -64,7 +64,7 @@ export function RequestDetailFrame({
         <Space wrap>
           <DetailBackButton
             label={kind.listLabel}
-            onClick={() => navigate(kind.listPath, { replace: true })}
+            onClick={() => void navigate(kind.listPath, { replace: true })}
           />
           {headerExtra}
           {actions.length > 0 && (

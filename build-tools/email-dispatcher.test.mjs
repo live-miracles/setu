@@ -451,7 +451,7 @@ test("a status change email names the old and new status instead of a comment", 
 
 test("a comment email names its author by their verified email as well as their name", async () => {
   const { formatEmailBody, formatEmailHtmlBody } = await loadFormat();
-  const settings = { appUrl: "https://setu.example", timeZone: "UTC" };
+  const mailSettings = { appUrl: "https://setu.example", timeZone: "UTC" };
   const payload = {
     message: "Hello",
     authorName: "Pat Doe",
@@ -459,11 +459,11 @@ test("a comment email names its author by their verified email as well as their 
     kind: "comment",
   };
   assert.match(
-    formatEmailBody("Hello", payload, settings),
+    formatEmailBody("Hello", payload, mailSettings),
     /^Pat Doe \(pat@org\.example\) commented:\n\nHello/,
   );
   assert.match(
-    formatEmailHtmlBody("Hello", payload, settings),
+    formatEmailHtmlBody("Hello", payload, mailSettings),
     /pat@org\.example · commented/,
   );
   // A status change names its author the same way, and an email queued before
@@ -475,12 +475,12 @@ test("a comment email names its author by their verified email as well as their 
     statusTo: "approved",
   };
   assert.match(
-    formatEmailBody("", status, settings),
+    formatEmailBody("", status, mailSettings),
     /^Pat Doe \(pat@org\.example\) changed the status/,
   );
-  const { authorEmail, ...older } = payload;
+  const { authorEmail: _authorEmail, ...older } = payload;
   assert.match(
-    formatEmailBody("Hello", older, settings),
+    formatEmailBody("Hello", older, mailSettings),
     /^Pat Doe commented:/,
   );
   // The address is escaped like any other text.
@@ -488,7 +488,7 @@ test("a comment email names its author by their verified email as well as their 
     formatEmailHtmlBody(
       "Hello",
       { ...payload, authorEmail: "a<b>@x.test" },
-      settings,
+      mailSettings,
     ).includes("a&lt;b&gt;@x.test"),
   );
 });

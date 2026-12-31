@@ -117,8 +117,6 @@ const CURSOR = `(() => {
 
 const byText = (selector, text) =>
   `[...document.querySelectorAll(${JSON.stringify(selector)})].find((e) => e.offsetParent && e.textContent.trim() === ${JSON.stringify(text)})`;
-const linkContaining = (text) =>
-  `[...document.querySelectorAll('a')].find((e) => e.offsetParent && e.textContent.includes(${JSON.stringify(text)}))`;
 const labelled = (label) =>
   `document.querySelector('[aria-label=${JSON.stringify(label)}]')`;
 // The control of a form field in the open dialog ("*" marks required ones).
@@ -292,7 +290,7 @@ async function stickerVideo(d, { art, name, code }) {
     modules: Array.from(modules.data),
   });
   const rgba = Buffer.from(
-    await d.evaluate(`(${drawScene})(${JSON.stringify(scene)})`),
+    await d.evaluate(`(${drawScene.toString()})(${JSON.stringify(scene)})`),
     "base64",
   );
 
@@ -477,9 +475,9 @@ function start(command, args, options) {
 }
 
 // Records one storyboard in its own browser on a fresh demo server, so neither
-// recording carries anything into the other. `stickers` are what its camera sees,
+// recording carries anything into the other. `seen` are the stickers its camera sees,
 // each when the storyboard shows it.
-async function record(name, storyboard, stickers = []) {
+async function record(name, storyboard, seen = []) {
   // "back" keeps the app from mirroring the picture, as it would a selfie camera.
   const camera = path.join(work, "back-camera.y4m");
   const stopServer = start(
@@ -525,7 +523,7 @@ async function record(name, storyboard, stickers = []) {
     );
     await d.evaluate(CURSOR);
     const videos = [];
-    for (const sticker of stickers) videos.push(await stickerVideo(d, sticker));
+    for (const sticker of seen) videos.push(await stickerVideo(d, sticker));
     cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
       frames.push({ time: metadata.timestamp, data });
       void cdp.send("Page.screencastFrameAck", { sessionId });

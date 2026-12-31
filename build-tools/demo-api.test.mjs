@@ -49,7 +49,8 @@ function typeErrors(answers) {
     target: ts.ScriptTarget.ES2022,
   };
   const host = ts.createCompilerHost(options);
-  const { getSourceFile, fileExists } = host;
+  const getSourceFile = host.getSourceFile.bind(host);
+  const fileExists = host.fileExists.bind(host);
   host.fileExists = (file) =>
     path.resolve(file) === ANSWERS || fileExists(file);
   host.getSourceFile = (file, ...rest) =>
@@ -199,7 +200,7 @@ test("demo workflow actions, comments and view settings return valid results", (
         assert.notEqual(
           result,
           undefined,
-          `${kind}: the demo cannot ${action}`,
+          `${String(kind)}: the demo cannot ${action}`,
         );
         assert.equal(request.Status, result);
         answers.push([operation, result]);

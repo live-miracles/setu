@@ -261,7 +261,7 @@ function textOf(node: ReactNode): string {
 interface SelectProps {
   value?: string | null;
   // Method syntax so callers may narrow `value` (e.g. to a string union).
-  onChange?(value: string): void;
+  onChange?(this: void, value: string): void;
   onBlur?: () => void;
   options?: SelectOption[];
   children?: ReactNode;
@@ -376,7 +376,7 @@ export function useDismiss(
   close: () => void,
 ) {
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
     const onPointer = (event: MouseEvent) => {
       if (ref.current && !ref.current.contains(event.target as Node)) close();
     };
@@ -416,7 +416,7 @@ export function useFloatingStyle(
   useLayoutEffect(() => {
     if (!open) {
       setStyle(undefined);
-      return;
+      return undefined;
     }
     const update = () => {
       const anchor = anchorRef.current;

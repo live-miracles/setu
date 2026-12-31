@@ -275,7 +275,7 @@ try {
     id,
     fields,
     sessions,
-    participants,
+    people,
     expected = "draft",
   ) =>
     db.query(
@@ -285,7 +285,7 @@ try {
         id,
         JSON.stringify(fields),
         JSON.stringify(sessions),
-        JSON.stringify(participants),
+        JSON.stringify(people),
         expected,
       ],
     );

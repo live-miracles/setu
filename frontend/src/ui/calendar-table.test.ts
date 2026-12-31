@@ -4,14 +4,13 @@ function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
-const session = (overrides: Partial<ProgramSession>): ProgramSession =>
-  ({
-    Name: "Evening show",
-    Type: "Live",
-    StartDateTime: "2026-08-11T18:00:00",
-    EndDateTime: "2026-08-11T21:00:00",
-    ...overrides,
-  }) as ProgramSession;
+const session = (overrides: Partial<ProgramSession>): ProgramSession => ({
+  Name: "Evening show",
+  Type: "Live",
+  StartDateTime: "2026-08-11T18:00:00",
+  EndDateTime: "2026-08-11T21:00:00",
+  ...overrides,
+});
 
 const program = (overrides: Partial<ProgramRequestDTO>): ProgramRequestDTO =>
   ({

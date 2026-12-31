@@ -261,7 +261,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
     .filter(
       (type) =>
         type.Id === itemDraft.InventoryTypeId ||
-        (!type.Archived && (approver || type.Requestable !== false)),
+        (!type.Archived && (approver || (type.Requestable ?? true))),
     )
     .map((type) => ({ value: type.Id, label: inventoryTypeDisplayName(type) }))
     .sort((a, b) => compareLabelNames(a.label, b.label));
@@ -286,6 +286,21 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (file) void uploadRequestImage(file);
+  };
+  const issueNow = async () => {
+    // Stays open, the button spinning, until issued.
+    setIssuing(true);
+    await detail.workflow.run("issue");
+    setIssuing(false);
+    setIssuePromptOpen(false);
+  };
+  const markReturned = async (index: number) => {
+    setReturningIndex(index);
+    try {
+      await persistItems((current) => markItemReturned(current, index), true);
+    } finally {
+      setReturningIndex(null);
+    }
   };
   const formValues = form.values;
   return (
@@ -328,7 +343,11 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
         <>
           {formValues && (
             <Modal title="Edit inventory request" close={form.close}>
-              <form className="grid gap-3" noValidate onSubmit={form.save.run}>
+              <form
+                className="grid gap-3"
+                noValidate
+                onSubmit={(event) => void form.save.run(event)}
+              >
                 <TextField
                   name="name"
                   label="Event / Purpose"
@@ -461,13 +480,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                     type="primary"
                     tone="green"
                     loading={issuing}
-                    onClick={async () => {
-                      // Stays open, the button spinning, until issued.
-                      setIssuing(true);
-                      await detail.workflow.run("issue");
-                      setIssuing(false);
-                      setIssuePromptOpen(false);
-                    }}
+                    onClick={() => void issueNow()}
                   >
                     Yes
                   </Button>
@@ -516,7 +529,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
               <form
                 className="inventory-item-form grid gap-3"
                 noValidate
-                onSubmit={saveItem}
+                onSubmit={(event) => void saveItem(event)}
               >
                 <Field label="Equipment" required>
                   <Select
@@ -728,12 +741,12 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                                 itself holds buttons, so it cannot be one link. */}
                       <ItemTypeLink
                         href={typeHref}
-                        onOpen={() => navigate(typeHref!)}
+                        onOpen={() => void navigate(typeHref!)}
                         className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-ink/5 text-steel"
                         tabIndex={-1}
                       >
                         <RequestImage
-                          imageId={String(type?.ImageId || "")}
+                          imageId={type?.ImageId || ""}
                           alt={item.itemName || "Unknown item"}
                           className="size-full object-cover"
                           fallback={<Icon name="box" />}
@@ -759,18 +772,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                                   icon={<Icon name="checkCircle" />}
                                   loading={returningIndex === index}
                                   disabled={returningIndex !== null}
-                                  onClick={async () => {
-                                    setReturningIndex(index);
-                                    try {
-                                      await persistItems(
-                                        (current) =>
-                                          markItemReturned(current, index),
-                                        true,
-                                      );
-                                    } finally {
-                                      setReturningIndex(null);
-                                    }
-                                  }}
+                                  onClick={() => void markReturned(index)}
                                   aria-label="Mark item returned"
                                   title="Mark item returned"
                                 >
@@ -809,7 +811,7 @@ export function InventoryDetail({ request }: { request: InventoryRequestDTO }) {
                           </Typography.Text>
                           <ItemTypeLink
                             href={typeHref}
-                            onOpen={() => navigate(typeHref!)}
+                            onOpen={() => void navigate(typeHref!)}
                             className="hover:underline"
                           >
                             <Typography.Text strong>

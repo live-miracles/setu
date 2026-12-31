@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { withoutArchived } from "../ui/archive";
 import { useCreate, useList } from "../ui/resources";
 import { Field, MultiSelect, Select } from "../ui/form-kit";
@@ -212,7 +218,9 @@ export function RequestBoard({
   const rows = result.data;
   const loading = query.isLoading;
   const open = (id: string) =>
-    navigate(isInventory ? inventoryRequestPath(id) : programRequestPath(id));
+    void navigate(
+      isInventory ? inventoryRequestPath(id) : programRequestPath(id),
+    );
   const hrefFor = (id: string) =>
     isInventory ? inventoryRequestPath(id) : programRequestPath(id);
   const title = requestKindLabel(kind);
@@ -280,7 +288,7 @@ export function RequestBoard({
                 <div className="flex items-center justify-between gap-2">
                   {option.label}
                   <CountBadge
-                    count={statusCounts[String(option.value)] || 0}
+                    count={statusCounts[option.value] || 0}
                     showZero
                     overflowCount={9999}
                   />
@@ -325,7 +333,7 @@ export function RequestBoard({
               value,
               label: requestKindLabel(value),
             }))}
-            onChange={(value) => navigate(requestKindPath(value))}
+            onChange={(value) => void navigate(requestKindPath(value))}
           />
         )
       }
@@ -528,53 +536,52 @@ export function CreateRecord({
     undefined,
     false,
   );
+  const submitForm = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    save.clearError();
+    const form = e.currentTarget;
+    if (!departmentId) {
+      setDepartmentError(true);
+      return;
+    }
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+    if (kind === "programs" && !language) {
+      setLanguageError(true);
+      return;
+    }
+    formData.current = new FormData(form);
+    try {
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
+      const created = await save.run();
+      if (!created) return;
+      if (onSubmitStart) onSubmitStart();
+      else {
+        setAppLoading(true);
+        onClose();
+      }
+      const id = createRecordDestination(kind, created.Id);
+      void navigate(
+        kind === "programs" ? programRequestPath(id) : inventoryRequestPath(id),
+      );
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => resolve()),
+      );
+    } finally {
+      if (onSubmitEnd) onSubmitEnd();
+      else setAppLoading(false);
+    }
+  };
   return (
     <form
       id="request-form"
       className="grid gap-3"
       noValidate
-      onSubmit={async (e) => {
-        e.preventDefault();
-        save.clearError();
-        const form = e.currentTarget;
-        if (!departmentId) {
-          setDepartmentError(true);
-          return;
-        }
-        if (!form.checkValidity()) {
-          form.reportValidity();
-          return;
-        }
-        if (kind === "programs" && !language) {
-          setLanguageError(true);
-          return;
-        }
-        formData.current = new FormData(form);
-        try {
-          await new Promise<void>((resolve) =>
-            requestAnimationFrame(() => resolve()),
-          );
-          const created = await save.run();
-          if (!created) return;
-          if (onSubmitStart) onSubmitStart();
-          else {
-            setAppLoading(true);
-            onClose();
-          }
-          const id = createRecordDestination(kind, created.Id);
-          navigate(
-            kind === "programs"
-              ? programRequestPath(id)
-              : inventoryRequestPath(id),
-          );
-          await new Promise<void>((resolve) =>
-            requestAnimationFrame(() => resolve()),
-          );
-        } finally {
-          if (onSubmitEnd) onSubmitEnd();
-          else setAppLoading(false);
-        }
-      }}
+      onSubmit={(e) => void submitForm(e)}
     >
       <Typography.Text type="secondary" className="text-sm">
         Step 1 of 2.{" "}
@@ -671,9 +678,9 @@ export function CreateRecord({
               className="w-full"
               placeholder="Select language"
             >
-              {withoutArchived(programLanguages).map((language) => (
-                <Select.Option key={language.Name} value={language.Name}>
-                  {language.Name}
+              {withoutArchived(programLanguages).map((entry) => (
+                <Select.Option key={entry.Name} value={entry.Name}>
+                  {entry.Name}
                 </Select.Option>
               ))}
             </Select>

@@ -392,9 +392,11 @@ function Title({
   className?: string;
   children?: ReactNode;
 }) {
-  const Tag = `h${level}` as const;
+  const Heading = `h${level}` as const;
   return (
-    <Tag className={cx("m-0", TITLE_LEVELS[level], className)}>{children}</Tag>
+    <Heading className={cx("m-0", TITLE_LEVELS[level], className)}>
+      {children}
+    </Heading>
   );
 }
 
@@ -729,7 +731,6 @@ export interface Column<T> {
   key?: string;
   className?: string;
   align?: "left" | "center" | "right";
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   render?: (value: any, row: T, index: number) => ReactNode;
 }
 

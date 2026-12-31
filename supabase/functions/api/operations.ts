@@ -122,7 +122,7 @@ function operation<const S extends readonly z.ZodType[]>(
   return {
     parse: (args) => {
       const parsed = schema.safeParse(args);
-      return parsed.success ? (parsed.data as unknown[]) : null;
+      return parsed.success ? parsed.data : null;
     },
     run: (context, args) => run(context, ...(args as Outputs<S>)),
   };

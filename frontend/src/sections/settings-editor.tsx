@@ -86,7 +86,7 @@ export function useResourceMutations(
           resource: resourceName,
           values: payload,
         });
-        created = response.data as Row;
+        created = response.data;
       } else {
         await updateRow({
           resource: resourceName,
@@ -238,7 +238,7 @@ function FieldSet({
     }
   }
   return (
-    <form noValidate onSubmit={submit}>
+    <form noValidate onSubmit={(event) => void submit(event)}>
       {config.fields.map((field, index) => {
         const defaultValue = row
           ? inputValue(field, row[field.field])

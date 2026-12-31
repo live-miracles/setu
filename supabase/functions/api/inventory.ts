@@ -1,7 +1,6 @@
 import { type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
   currentWriter,
-  fetchAll,
   fetchAllIn,
   idempotencyKey,
   inventoryLabelDto,

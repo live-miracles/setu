@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { compileFunction } from "node:vm";
 import { build } from "esbuild";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -26,7 +27,7 @@ const bundle = await build({
   plugins: [
     {
       name: "input-shell",
-      setup(build) {
+      setup(bundler) {
         const stubs = {
           "form-kit": `
                         export const captured = new Map();
@@ -43,19 +44,19 @@ const bundle = await build({
           "overlay-kit": "export const Modal = () => null;",
         };
         for (const [name, contents] of Object.entries(stubs)) {
-          build.onResolve({ filter: new RegExp(`/ui/${name}$`) }, () => ({
+          bundler.onResolve({ filter: new RegExp(`/ui/${name}$`) }, () => ({
             path: name,
             namespace: `stub-${name}`,
           }));
-          build.onLoad({ filter: /.*/, namespace: `stub-${name}` }, () => ({
+          bundler.onLoad({ filter: /.*/, namespace: `stub-${name}` }, () => ({
             contents,
           }));
         }
-        build.onResolve({ filter: /\/ui\/feedback$/ }, () => ({
+        bundler.onResolve({ filter: /\/ui\/feedback$/ }, () => ({
           path: "feedback",
           namespace: "feedback",
         }));
-        build.onLoad({ filter: /.*/, namespace: "feedback" }, () => ({
+        bundler.onLoad({ filter: /.*/, namespace: "feedback" }, () => ({
           contents: "export function showErrorAlert() {}",
         }));
       },
@@ -63,7 +64,7 @@ const bundle = await build({
   ],
 });
 const module = { exports: {} };
-new Function("require", "module", "exports", bundle.outputFiles[0].text)(
+compileFunction(bundle.outputFiles[0].text, ["require", "module", "exports"])(
   createRequire(import.meta.url),
   module,
   module.exports,

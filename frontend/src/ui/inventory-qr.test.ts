@@ -201,7 +201,7 @@ export function runInventoryQrAssertions(): void {
         located("X", 6, ""),
         { ...located("Y", 7, ""), Location: "" },
       ],
-    } as InventoryTypeDTO)
+    })
       .map((label) => label.Name)
       .join(",") === "A,X,Y,Z,A,B,C",
     "labels sort by location (their own, else the type’s), then by name",
@@ -214,7 +214,7 @@ export function runInventoryQrAssertions(): void {
         located("A", 2, "Studio 2"),
         located("A", 3, ""),
       ],
-    } as InventoryTypeDTO)
+    })
       .map((label) => label.DisplayId)
       .join(",") === "2,3,1",
     "labels with no location at all come last",

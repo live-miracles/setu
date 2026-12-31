@@ -123,7 +123,11 @@ export function UserForm({
   });
   return (
     <Modal title={user ? "Edit user" : "Add member"} close={close}>
-      <form className="grid gap-3" noValidate onSubmit={save.onSubmit}>
+      <form
+        className="grid gap-3"
+        noValidate
+        onSubmit={(event) => void save.onSubmit(event)}
+      >
         {!user && (
           <Typography.Text type="secondary">
             Add a member who has no organisation email yet so they can be
@@ -247,11 +251,8 @@ export function Users() {
   const userFilter = selectedUser
     ? { requesterEmail: selectedUser.Email }
     : null;
-  const userPrograms = useRelatedRequests<ProgramRequestDTO>(
-    "program-requests",
-    userFilter,
-  );
-  const userInventoryRequests = useRelatedRequests<InventoryRequestDTO>(
+  const userPrograms = useRelatedRequests("program-requests", userFilter);
+  const userInventoryRequests = useRelatedRequests(
     "inventory-requests",
     userFilter,
   );
@@ -289,7 +290,7 @@ export function Users() {
           <Space>
             <DetailBackButton
               label="Users"
-              onClick={() => navigate(usersPath, { replace: true })}
+              onClick={() => void navigate(usersPath, { replace: true })}
             />
             {canManage && (
               <ArchiveButton
@@ -377,7 +378,7 @@ export function Users() {
               items={userPrograms.items}
               total={userPrograms.total}
               hrefFor={programRequestPath}
-              onOpen={(id) => navigate(programRequestPath(id))}
+              onOpen={(id) => void navigate(programRequestPath(id))}
             />
           </DetailSection>
         )}
@@ -389,7 +390,7 @@ export function Users() {
               items={userInventoryRequests.items}
               total={userInventoryRequests.total}
               hrefFor={inventoryRequestPath}
-              onOpen={(id) => navigate(inventoryRequestPath(id))}
+              onOpen={(id) => void navigate(inventoryRequestPath(id))}
             />
           </DetailSection>
         )}
@@ -404,7 +405,7 @@ export function Users() {
           user={user}
           href={userPath(user.Email)}
           selected={user.Email === selectedUserId}
-          onClick={() => navigate(userPath(user.Email))}
+          onClick={() => void navigate(userPath(user.Email))}
         />
       ))}
     </UserList>

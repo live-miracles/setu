@@ -165,7 +165,7 @@ export function useRequestDetail<R extends RequestDTO, Values extends object>(
             deleteRequest({ resource: kind.resource, id: request.Id }),
           );
           setPendingDelete(false);
-          navigate(kind.listPath);
+          void navigate(kind.listPath);
         } catch (e) {
           showErrorAlert(e);
         }

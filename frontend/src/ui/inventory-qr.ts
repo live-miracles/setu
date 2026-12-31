@@ -126,7 +126,7 @@ export function inventoryUnitCountText(
   type: Pick<InventoryTypeDTO, "labels" | "TotalQuantity">,
 ): string {
   const units = (type.labels || []).length;
-  const total = type.TotalQuantity == null ? null : Number(type.TotalQuantity);
+  const total = type.TotalQuantity ?? null;
   return total == null || Number.isNaN(total)
     ? String(units)
     : `${units} of ${total}`;
@@ -254,9 +254,7 @@ export function groupInventoryLabels<
     );
   const groups = new Map<string, { title: string; rows: LabelledUnit<T>[] }>();
   types.forEach((type) =>
-    (
-      ((type as { labels?: InventoryLabel[] }).labels ?? []) as InventoryLabel[]
-    ).forEach((label) => {
+    ((type as { labels?: InventoryLabel[] }).labels ?? []).forEach((label) => {
       const key =
         groupBy === "type"
           ? String(type.Id)

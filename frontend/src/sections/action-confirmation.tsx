@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Button } from "../ui/kit";
 import { Modal } from "../ui/overlay-kit";
 import { requestActionTone } from "../ui/request-status";
@@ -26,23 +26,21 @@ export function ActionConfirmation({
   // is ignored. The ref closes the gap before React re-renders the busy button.
   const running = useRef(false);
   const [busy, setBusy] = useState(false);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      await onConfirm();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
   return (
     <Modal title={`Confirm ${label}`} close={onCancel}>
-      <form
-        className="grid gap-3"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (running.current) return;
-          running.current = true;
-          setBusy(true);
-          try {
-            await onConfirm();
-          } finally {
-            running.current = false;
-            setBusy(false);
-          }
-        }}
-      >
+      <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
         <p>
           {description ||
             ACTION_DESCRIPTIONS[action] ||

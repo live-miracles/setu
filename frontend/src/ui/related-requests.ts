@@ -7,13 +7,16 @@ import { useList } from "./resources";
 // pass `filters: null` to stay idle until something is selected.
 export const RELATED_REQUEST_LIMIT = 25;
 
-export function useRelatedRequests<
-  T extends InventoryRequestDTO | ProgramRequestDTO,
->(
-  resource: "inventory-requests" | "program-requests",
+interface RelatedRequestRows {
+  "inventory-requests": InventoryRequestDTO;
+  "program-requests": ProgramRequestDTO;
+}
+
+export function useRelatedRequests<R extends keyof RelatedRequestRows>(
+  resource: R,
   filters: Record<string, string> | null,
-): { items: T[]; total: number; loading: boolean } {
-  const { result, query } = useList<T>({
+): { items: RelatedRequestRows[R][]; total: number; loading: boolean } {
+  const { result, query } = useList<RelatedRequestRows[R]>({
     resource,
     pagination: { currentPage: 1, pageSize: RELATED_REQUEST_LIMIT },
     filters: Object.entries(filters || {}).map(([field, value]) => ({
