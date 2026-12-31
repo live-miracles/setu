@@ -18,6 +18,7 @@ export const inventoryLabelsPath = "/inventory-labels";
 export const blocksPath = "/blocks";
 export const homeContentPath = "/home-content";
 export const trashPath = "/trash";
+export const cloudPath = "/cloud";
 
 export function userPath(email: string): string {
   return `/users/${encodeURIComponent(email)}`;

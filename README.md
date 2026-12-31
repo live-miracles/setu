@@ -59,6 +59,8 @@ Run it yourself with `npm run demo`; see [Try it without Supabase](docs/getting-
   and program options are archived: hidden from pickers but kept on past
   requests. Anything deleted can
   be restored by an admin for 30 days before it is removed for good.
+- **Cloud instances.** Admins see which Google Cloud instances are on and how
+  busy they are, and a nightly email points out the idle ones (optional).
 - **Roles and access control.** `admin`, `approver`, `viewer`, and `user` roles, an
   email-domain allowlist, and Row Level Security in Postgres.
 - **Built for phones.** Installable PWA, a bottom dock on mobile, and a

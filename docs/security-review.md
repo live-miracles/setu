@@ -132,6 +132,14 @@ The Viewer role exists for oversight: it can read every program and inventory re
 
 The `email-dispatcher` Edge Function is deployed with JWT verification off (`verify_jwt = false`), because `pg_cron` calls it on a schedule, not a signed-in user. Every call must carry a shared secret (`x-dispatch-secret`), compared in constant time; the database reads its copy from Vault, and the function from its own secrets. A call without the secret gets a 401 and sends nothing, and a call made before the function is configured only learns that it is not configured. The function sends only what is already queued in the outbox, so a caller cannot choose recipients or content. Overdue-return reminders are queued there by a service-only scheduled function as emails; they are not posted as comments.
 
+The same endpoint, with the same secret, runs the nightly idle-instance check (`{"job": "idle-instances"}`, 20261231000000). Its recipients come from the function's secrets and from Google's audit log, never from the caller.
+
+### Google Cloud key with read-only access
+
+`GCP_SERVICE_ACCOUNT_KEY` is a long-lived service account key held only in the Edge Function secrets. The account needs only the Compute, Monitoring and Logs Viewer roles, and Setu requests read-only scopes, so Setu cannot start, stop or change anything. Only Admins can read the result (`getCloudInstances`): instance names, addresses, load and the email of whoever started each one. Nothing is stored in the database.
+
+The nightly email also goes to whoever started an idle instance, as named in the project's audit log, so it can reach an address outside the allowed domains if such an account has rights in that Google Cloud project.
+
 ### Database error text in API responses
 
 When a database or constraint error occurs, the API returns its message to the signed-in caller in the 400 response (and logs it on the server). The messages carry no secrets, keys or personal data from other users; they name constraints or tables and tell the user what to correct, such as a duplicate name or an item that is still in use. Callers are authenticated, allowed-domain users, and unauthenticated callers receive only a generic 401.

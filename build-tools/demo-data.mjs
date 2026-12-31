@@ -641,6 +641,34 @@ export const allowedEmailDomains = [{ domain: "example.org", enabled: true }];
 
 export const emailCcAddresses = [{ email: "ops@example.org" }];
 
+// Two Google Cloud instances: one streaming, one left on.
+const cloudInstance = (n, name, hoursOn, Idle, [cpu, egress, ingress]) => ({
+  Id: `${n}`,
+  Name: name,
+  Zone: "asia-south1-a",
+  MachineType: "n2d-highcpu-4",
+  Cpus: 4,
+  MemoryMb: 4096,
+  ExternalIp: `203.0.113.${n}`,
+  StartedAt: new Date(Date.now() - hoursOn * 3_600_000).toISOString(),
+  StartedBy: "asha@example.org",
+  Idle,
+  CpuPercent: { latest: cpu, average: cpu * 0.9 },
+  MemoryPercent: Idle
+    ? { latest: null, average: null }
+    : { latest: 58, average: 55 },
+  EgressBps: { latest: egress, average: egress * 0.95 },
+  IngressBps: { latest: ingress, average: ingress * 0.95 },
+});
+
+export const cloudInstances = {
+  Configured: true,
+  Instances: [
+    cloudInstance(11, "stream-main", 3, false, [64, 18_400_000, 6_200_000]),
+    cloudInstance(12, "stream-spare", 29, true, [2, 41_000, 12_000]),
+  ],
+};
+
 // Recently deleted items in the trash bin (restorable for 30 days).
 const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 const plus30 = (date) =>

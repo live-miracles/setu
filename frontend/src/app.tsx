@@ -24,6 +24,7 @@ import {
   programsPath,
   rosterPath,
   sharePath,
+  cloudPath,
   trashPath,
   usersPath,
 } from "./paths";
@@ -50,6 +51,7 @@ import {
   SettingsResourcePage,
 } from "./sections/settings-pages";
 import { SharePage } from "./sections/share";
+import { CloudPage } from "./sections/cloud";
 import { TrashPage } from "./sections/trash";
 
 export function App() {
@@ -209,6 +211,14 @@ export function App() {
           element={
             <RequireRole me={me} allow={canApprove}>
               <HomeContentPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path={cloudPath}
+          element={
+            <RequireRole me={me} allow={canManageConfig}>
+              <CloudPage />
             </RequireRole>
           }
         />

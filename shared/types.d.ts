@@ -301,6 +301,31 @@ interface TrashItemDTO {
   PurgeAt: string;
 }
 
+// A Google Cloud instance that is on. A reading is null when Google has no data:
+// `latest` is the newest five minutes, `average` the last hour.
+interface CloudReading {
+  latest: number | null;
+  average: number | null;
+}
+
+interface CloudInstanceDTO {
+  Id: string;
+  Name: string;
+  Zone: string;
+  MachineType: string;
+  Cpus: number | null;
+  MemoryMb: number | null;
+  ExternalIp: string;
+  StartedAt: string;
+  StartedBy: string;
+  // On for an hour or more and sending under 1 Mbps on average.
+  Idle: boolean;
+  CpuPercent: CloudReading;
+  MemoryPercent: CloudReading;
+  EgressBps: CloudReading;
+  IngressBps: CloudReading;
+}
+
 // ---------------------------------------------------------------------------
 // Joined/display DTOs returned to the frontend
 // ---------------------------------------------------------------------------
@@ -648,6 +673,7 @@ interface Api {
   deleteEmailCcAddress(email: string): void;
   listTrash(): TrashItemDTO[];
   restoreFromTrash(trashId: string): { kind: TrashKind; recordId: string };
+  getCloudInstances(): { Configured: boolean; Instances: CloudInstanceDTO[] };
   createShiftType(input: CreateShiftTypeInput): ShiftType;
   updateShiftType(name: string, input: CreateShiftTypeInput): ShiftType;
   deleteShiftType(name: string): void;

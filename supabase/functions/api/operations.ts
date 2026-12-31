@@ -2,6 +2,7 @@ import { type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@4";
 import { currentUser, updateOwnProfile } from "./core.ts";
 import { dashboard } from "./dashboard.ts";
+import { getCloudInstances } from "./cloud.ts";
 import { addComment } from "./comments.ts";
 import { createImageUploadUrl } from "./images.ts";
 import {
@@ -444,6 +445,11 @@ export const operations: Record<string, Operation> = {
   ),
   restoreFromTrash: operation([id], ({ client, admin, userId }, key) =>
     restoreFromTrash(client, admin, userId, key),
+  ),
+
+  // --- Google Cloud -------------------------------------------------------
+  getCloudInstances: operation([], ({ client, userId }) =>
+    getCloudInstances(client, userId),
   ),
 
   // --- rosters ------------------------------------------------------------

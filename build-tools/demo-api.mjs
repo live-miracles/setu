@@ -140,6 +140,7 @@ export const reads = {
   listAllowedEmailDomains: () => data.allowedEmailDomains,
   listEmailCcAddresses: () => data.emailCcAddresses,
   listTrash: () => data.trash,
+  getCloudInstances: () => data.cloudInstances,
   listRosters: (p = 1) => page(data.rosters, p),
   listInventoryRequests: inventoryList,
   getInventoryRequest: (id) => data.inventoryRequests.find((r) => r.Id === id),

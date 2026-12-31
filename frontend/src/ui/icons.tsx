@@ -21,6 +21,7 @@ export type IconName =
   | "chevronRight"
   | "pin"
   | "edit"
+  | "cloud"
   | "trash"
   | "search"
   | "mail"
@@ -77,6 +78,8 @@ const ICON_PATHS: Record<IconName, string> = {
   chevronRight: '<polyline points="9 6 15 12 9 18" />',
   pin: '<path d="M12 21s7-6.5 7-11.5A7 7 0 0 0 5 9.5C5 14.5 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.3" />',
   edit: '<path d="M4 20h4l10.5-10.5a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L4 16v4Z" /><line x1="13.5" y1="6.5" x2="17.5" y2="10.5" />',
+  cloud:
+    '<path d="M7 18.5a4 4 0 0 1-.5-7.97 5.5 5.5 0 0 1 10.7-1.03A4.5 4.5 0 0 1 17 18.5Z" />',
   trash:
     '<path d="M5 7h14" /><path d="M10 7V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2" /><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" />',
   search:

@@ -175,6 +175,39 @@ name and comment, renders the full session or inventory list as an HTML `<ul>`,
 and ends with a clickable “View request” link to the request in Setu. A
 plain-text body is included as a fallback.
 
+## Google Cloud instances
+
+Optional. Admins see the Compute Engine instances that are on, with their
+configuration and load, on the **Cloud** page. Every night at 23:00 India time
+(`setu-idle-instance-check`, 17:30 UTC) Setu emails about instances that are
+idle: on for at least an hour and sending under 1 Mbps on average over the last
+hour. Egress counts all traffic an instance sends, internal traffic included, so
+one that only renders or receives can look idle. The check is tried once a night;
+a failure is in the `email-dispatcher` logs. It uses the Gmail sender above.
+
+1. In the Google Cloud project to watch, enable the **Compute Engine**, **Cloud
+   Monitoring** and **Cloud Logging** APIs.
+2. Create a service account with only the **Compute Viewer**, **Monitoring
+   Viewer** and **Logs Viewer** roles, and create a JSON key for it.
+3. Put the secrets in a file outside the repository, with the key on one line,
+   load it, then delete the file and the downloaded key:
+
+```text
+GCP_SERVICE_ACCOUNT_KEY='<the JSON key on one line>'
+GCP_ALERT_RECIPIENTS=<address>,<address>
+```
+
+```bash
+npx supabase secrets set --env-file <path-to-file> --project-ref <project-ref>
+```
+
+Whoever started an idle instance gets the email as well. The project is the one
+in the key; set `GCP_PROJECT_ID` to watch another one the account can read.
+
+Google cannot see memory use from outside an instance, so RAM shows "No data"
+until the [Ops Agent](https://docs.cloud.google.com/stackdriver/docs/solutions/agents/ops-agent)
+is installed on it.
+
 ## Email-domain access control
 
 The Admin Settings page manages the allowed email domains. An empty list keeps

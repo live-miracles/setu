@@ -706,7 +706,7 @@ function requestUrlFor(payload: EmailPayload, appUrl: string): string {
   return payload.requestPath && origin ? `${origin}${payload.requestPath}` : "";
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -798,7 +798,7 @@ function toBase64(value: string): string {
   return btoa(binary);
 }
 
-function toBase64Url(value: string): string {
+export function toBase64Url(value: string): string {
   return toBase64(value)
     .replace(/\+/g, "-")
     .replace(/\//g, "_")

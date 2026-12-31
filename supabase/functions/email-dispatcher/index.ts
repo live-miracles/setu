@@ -11,6 +11,8 @@ import {
   threadingFor,
   withRequestDetails,
 } from "./format.ts";
+import { listRunningInstances, readGcpConfig } from "../_shared/gcp.ts";
+import { buildIdleInstancesEmail } from "./idle-instances.ts";
 import { secretsMatch } from "./secret.ts";
 
 // pg_cron calls this every ten minutes (see run_comment_email_dispatch). The
@@ -221,6 +223,33 @@ async function updateRow(
     console.error(`Could not update email row ${id}: ${error.message}`);
 }
 
+/** The nightly job (run_idle_instance_check): not queued, so tried once a night. */
+async function sendIdleInstancesEmail(
+  accessToken: string,
+  settings: EmailSettings,
+): Promise<Response> {
+  try {
+    const config = readGcpConfig(
+      Deno.env.get("GCP_SERVICE_ACCOUNT_KEY"),
+      Deno.env.get("GCP_PROJECT_ID"),
+    );
+    if (!config) return Response.json({ sent: 0, configured: false });
+    const raw = buildIdleInstancesEmail(
+      await listRunningInstances(config),
+      env("GCP_ALERT_RECIPIENTS"),
+      settings,
+    );
+    if (raw) await sendGmail(accessToken, raw);
+    return Response.json({ sent: raw ? 1 : 0 });
+  } catch (error) {
+    console.error(`Idle instance check failed: ${String(error)}`);
+    return Response.json(
+      { error: "Idle instance check failed" },
+      { status: 502 },
+    );
+  }
+}
+
 Deno.serve(async (request) => {
   const config = readConfig();
   if (!config) return Response.json({ processed: 0, configured: false });
@@ -251,6 +280,10 @@ Deno.serve(async (request) => {
     ccEmails: await loadCcEmails(),
     senderName: (await loadSenderName()) || config.settings.senderName,
   };
+
+  const body = await request.json().catch(() => ({}));
+  if (body?.job === "idle-instances")
+    return sendIdleInstancesEmail(accessToken, settings);
 
   const { data, error } = await supabase.rpc("claim_comment_email_batch", {
     batch_size: DISPATCH_BATCH_SIZE,

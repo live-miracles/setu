@@ -34,6 +34,7 @@ import {
   programsPath,
   rosterPath,
   sharePath,
+  cloudPath,
   trashPath,
   usersPath,
 } from "../paths";
@@ -131,6 +132,8 @@ const configNavItems: NavItem[] = [
     label: "Other settings",
     icon: <Icon name="settings" />,
   },
+  // Administrators only.
+  { key: "cloud", to: cloudPath, label: "Cloud", icon: <Icon name="cloud" /> },
   // Administrators only (restoring can bring back users and the catalogue).
   { key: "trash", to: trashPath, label: "Trash", icon: <Icon name="trash" /> },
 ];
@@ -149,7 +152,7 @@ const HOME_ITEM: NavItem = {
 };
 const navItems = [...primaryNavItems, ...configNavItems];
 const DOCK_SLOTS = 3;
-// For admins and approvers only (Trash for admins only). All but Blocks sit
+// For admins and approvers only (Cloud and Trash for admins only). All but Blocks sit
 // under a "Configuration" heading in the sidebar and the More menu; Blocks is a view, so it
 // follows the chosen order.
 const adminNavKeys = new Set([
@@ -157,12 +160,14 @@ const adminNavKeys = new Set([
   "departments",
   "blocks",
   "home-content",
+  "cloud",
   "trash",
 ]);
 const configNavKeys = new Set([
   "users",
   "departments",
   "home-content",
+  "cloud",
   "trash",
 ]);
 
@@ -193,6 +198,7 @@ function contentClassName(pathname: string): string {
     isInventoryTypes ||
     isPathSection(pathname, blocksPath) ||
     isPathSection(pathname, homeContentPath) ||
+    isPathSection(pathname, cloudPath) ||
     isPathSection(pathname, trashPath);
   const isEdgeToEdge = isWorkbench;
   return [
@@ -243,7 +249,11 @@ export function Shell({ children }: { children?: ReactNode }) {
   const visibleInventory = visibleInventoryKinds(homeContent);
   const isShown = (item: NavItem) => {
     if (adminNavKeys.has(item.key) && !canOpenConfig) return false;
-    if (item.key === "trash" && !(me && canManageConfig(me))) return false;
+    if (
+      (item.key === "trash" || item.key === "cloud") &&
+      !(me && canManageConfig(me))
+    )
+      return false;
     if (item.key === "inventory-types" && !(me && canSeeInventoryCatalog(me)))
       return false;
     if (item.key === "roster" && !(me && canSeeRoster(me))) return false;
