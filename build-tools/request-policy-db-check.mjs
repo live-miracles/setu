@@ -67,7 +67,8 @@ try {
         );
         create table public.inventory_requests (
             id uuid primary key, requester_id uuid not null references profiles(id),
-            status inventory_request_status not null, lead_email text not null default ''
+            status inventory_request_status not null, lead_email text not null default '',
+            display_id bigint not null default 1, name text not null default ''
         );
         create table public.inventory_request_participants (
             request_id uuid references inventory_requests(id), profile_id uuid references profiles(id),
@@ -79,7 +80,8 @@ try {
             return_condition return_condition
         );
         create table public.inventory_type_labels (
-            id uuid primary key, inventory_type_id uuid not null references inventory_types(id)
+            id uuid primary key, inventory_type_id uuid not null references inventory_types(id),
+            name text not null default '', display_id bigint not null default 1
         );
         create table public.inventory_request_item_labels (
             request_item_id uuid not null references inventory_request_items(id),
@@ -124,6 +126,8 @@ try {
     await db.exec(await migration('20261202040000_viewers_refused_in_request_actions.sql'));
     // ...and inventory requests skip approval: submitted goes straight to issue or reject.
     await db.exec(await migration('20261206000000_inventory_issue_without_approval.sql'));
+    // ...and a refused issue names each unit that is still out.
+    await db.exec(await migration('20261207000000_name_clashing_units_on_issue.sql'));
 
     await db.query(
         'insert into profiles values ($1, $2, $3), ($4, $5, $6), ($7, $8, $9), ($10, $11, $12), ($13, $14, $15), ($16, $17, $18), ($19, $20, $21)',
