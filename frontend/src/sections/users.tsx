@@ -24,7 +24,7 @@ import { RelatedRequestBlocks } from '../ui/related-request-blocks';
 import { useRelatedRequests } from '../ui/related-requests';
 import { DetailSection, DetailSections } from '../ui/detail-layout';
 import { DetailBackButton, DetailHeading, MasterDetail } from '../ui/master-detail';
-import { UserBlock } from '../ui/user-block';
+import { UserBlock, UserList } from '../ui/user-block';
 import { DetailFields, DetailLink } from './detail-shared';
 import { canManageConfig } from '../workflows';
 import { Modal } from '../ui/overlay-kit';
@@ -223,16 +223,17 @@ export function Users() {
     );
     const userHeader = (
         <ListHeading
-            title={<Typography.Title level={2}>Users</Typography.Title>}
-            actions={
+            title="Users"
+            create={
                 canManage && (
                     <Button
                         type="primary"
                         icon={<Icon name="plus" />}
                         onClick={() => setCreating(true)}
                         aria-label="Add member"
-                        title="Add member"
-                    />
+                        title="Add member">
+                        Add member
+                    </Button>
                 )
             }>
             <SearchBox
@@ -359,7 +360,7 @@ export function Users() {
         </>
     );
     const userList = filteredUsers.length ? (
-        <div className="user-card-list">
+        <UserList>
             {filteredUsers.map((user) => (
                 <UserBlock
                     key={user.Email}
@@ -369,7 +370,7 @@ export function Users() {
                     onClick={() => navigate(userPath(user.Email))}
                 />
             ))}
-        </div>
+        </UserList>
     ) : (
         <Empty>{archiveView === 'archived' ? 'No archived users.' : 'No users yet.'}</Empty>
     );

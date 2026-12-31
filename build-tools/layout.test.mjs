@@ -20,7 +20,7 @@ try {
     assert.match(appContentRule, /max-width:100%/, 'app-content must stay viewport-constrained');
     assert.match(
         settingsRule,
-        /max-width:50rem/,
+        /max-width:60rem/,
         'settings must have a more specific max-width constraint',
     );
     assert.match(detailSectionRule, /overflow:auto/, 'detail sections must scroll independently');

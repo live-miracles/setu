@@ -18,7 +18,7 @@ import { Icon } from './icons';
 
 // Form controls in the app's kit: Field (label + error), Input, TextArea,
 // Select (native, or a searchable combobox) and MultiSelect. Controls follow
-// the Notion tokens: 8px radius, hairline-strong border, saffron focus ring,
+// the kit's tokens: 6px radius, hairline-strong border, saffron focus ring,
 // and 44px height on touch viewports.
 
 // ----------------------------------------------------------------- Field
@@ -45,15 +45,15 @@ export function Field({
     const id = useId();
     return (
         <FieldContext.Provider value={{ id, invalid: Boolean(error) }}>
-            <div className={cx('mb-4 grid gap-1.5', className)}>
+            <div className={cx('mb-2 grid gap-1.5', className)}>
                 {label && (
-                    <label htmlFor={id} className="text-sm font-medium text-charcoal">
+                    <label htmlFor={id} className="text-[13px] font-medium text-charcoal">
+                        {label}
                         {required && (
-                            <span aria-hidden="true" className="mr-1 text-error-text">
+                            <span aria-hidden="true" className="ml-0.5 text-error-text">
                                 *
                             </span>
                         )}
-                        {label}
                     </label>
                 )}
                 {children}
@@ -75,12 +75,12 @@ type ControlSize = 'small' | 'middle' | 'large';
 
 const CONTROL_SIZES: Record<ControlSize, string> = {
     small: 'min-h-7 text-[13px] max-md:min-h-10',
-    middle: 'min-h-9 text-sm max-md:min-h-11 max-md:text-base',
+    middle: 'min-h-8 text-[13px] max-md:min-h-11 max-md:text-base',
     large: 'min-h-11 text-base',
 };
 
 const CONTROL_BASE =
-    'w-full rounded-lg border bg-surface px-3 text-ink transition-[color,border-color,box-shadow] outline-none placeholder:text-placeholder disabled:cursor-not-allowed disabled:bg-paper disabled:opacity-70';
+    'w-full rounded-md border bg-surface px-2.5 text-ink shadow-card max-md:rounded-lg transition-[color,border-color,box-shadow] outline-none placeholder:text-placeholder disabled:cursor-not-allowed disabled:bg-paper disabled:opacity-70';
 
 function controlBorder(invalid: boolean) {
     return invalid

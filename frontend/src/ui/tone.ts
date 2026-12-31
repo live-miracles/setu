@@ -82,12 +82,12 @@ export function snapToTone(value: string | undefined): string {
 
 // className and style for an element shown in a palette colour: it sets the
 // --tone custom property that the .tone-* classes in input.css read, and adds
-// them (`tint` the background, `accent` a coloured left edge, `ring` a thin
-// outline). A missing or invalid colour leaves the element's normal look.
+// them (`tint` the background, `accent` a coloured left edge). A missing or invalid
+// colour leaves the element's normal look.
 export function toneProps(
     color: string | undefined,
     base = '',
-    parts: ReadonlyArray<'accent' | 'ring'> = [],
+    parts: ReadonlyArray<'accent'> = [],
 ): { className: string; style?: CSSProperties } {
     const value = snapToTone(color);
     if (!value) return { className: base };

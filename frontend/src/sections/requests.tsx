@@ -36,7 +36,7 @@ import {
     type RequestKind,
 } from '../ui/request-kind';
 import { visibleRequestKinds } from '../ui/views';
-import { RequestBlock } from '../ui/request-block';
+import { RequestBlock, RequestList } from '../ui/request-block';
 import { MasterDetail } from '../ui/master-detail';
 import { AppLoading, setAppLoading } from '../ui/app-loading';
 import { addDays, formatDateTimeLocal, toIsoDate } from '../ui/date';
@@ -278,7 +278,7 @@ export function RequestBoard({
     );
     if (submitting) {
         return (
-            <Page className="app-page-board" title={title}>
+            <Page className="app-page-board" title={title} titleInNav>
                 <AppLoading inline />
             </Page>
         );
@@ -289,25 +289,29 @@ export function RequestBoard({
                list afresh at its plain path. A kind an admin hid is not
                offered, unless it is the one open (opened by a link). With a
                single kind left there is nothing to switch. */
-            title={
-                switchKinds.length > 1 ? (
-                    <>
-                        <h2 className="sr-only">Requests</h2>
-                        <SegmentedControl
-                            aria-label="Request type"
-                            value={kind}
-                            options={switchKinds.map((value) => ({
-                                value,
-                                label: requestKindLabel(value),
-                            }))}
-                            onChange={(value) => navigate(requestKindPath(value))}
-                        />
-                    </>
-                ) : (
-                    <Typography.Title level={2}>{title}</Typography.Title>
+            title={switchKinds.length > 1 ? 'Requests' : title}
+            tabs={
+                switchKinds.length > 1 && (
+                    <SegmentedControl
+                        aria-label="Request type"
+                        value={kind}
+                        options={switchKinds.map((value) => ({
+                            value,
+                            label: requestKindLabel(value),
+                        }))}
+                        onChange={(value) => navigate(requestKindPath(value))}
+                    />
                 )
             }
-            actions={
+            filtered={
+                Boolean(appliedSearch) ||
+                (isProgram && view !== 'active') ||
+                statuses.some(
+                    (status) =>
+                        selectedStatuses.includes(status) !== defaultStatuses.includes(status),
+                )
+            }
+            create={
                 canWrite(me) && (
                     <Button
                         type="primary"
@@ -327,26 +331,19 @@ export function RequestBoard({
             {/* Rows stay put while a refresh is in flight: every mutation
                 refetches the list, and blanking the board on each one flashed
                 an empty list between the two renders. */}
-            {rows.map((row) =>
-                isProgram ? (
-                    <RequestBlock
-                        key={row.Id}
-                        kind="program"
-                        row={row as ProgramRequestDTO}
-                        href={hrefFor(row.Id)}
-                        selected={row.Id === detailId}
-                        onClick={() => open(row.Id)}
-                    />
-                ) : (
-                    <RequestBlock
-                        key={row.Id}
-                        kind="inventory"
-                        row={row as InventoryRequestDTO}
-                        href={hrefFor(row.Id)}
-                        selected={row.Id === detailId}
-                        onClick={() => open(row.Id)}
-                    />
-                ),
+            {rows.length > 0 && (
+                <RequestList kind={isProgram ? 'program' : 'inventory'}>
+                    {rows.map((row) => (
+                        <RequestBlock
+                            key={row.Id}
+                            kind={isProgram ? 'program' : 'inventory'}
+                            row={row}
+                            href={hrefFor(row.Id)}
+                            selected={row.Id === detailId}
+                            onClick={() => open(row.Id)}
+                        />
+                    ))}
+                </RequestList>
             )}
             {!loading && !rows.length && <Empty description="No requests" />}
             {(result.total ?? 0) > pageSize && (

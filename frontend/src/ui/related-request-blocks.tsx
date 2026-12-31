@@ -1,6 +1,6 @@
 import { Pagination, Tag, Typography } from '../ui/kit';
 import { useEffect, useState } from 'react';
-import { RequestBlock } from './request-block';
+import { RequestBlock, RequestList } from './request-block';
 
 const PAGE_SIZE = 6;
 
@@ -41,7 +41,7 @@ export function RelatedRequestBlocks({
                     />
                 )}
             </div>
-            <div className="department-related-grid">
+            <RequestList kind={kind}>
                 {pageItems.map((item) => (
                     <RequestBlock
                         key={item.Id}
@@ -51,7 +51,7 @@ export function RelatedRequestBlocks({
                         onClick={() => onOpen(item.Id)}
                     />
                 ))}
-            </div>
+            </RequestList>
         </section>
     );
 }

@@ -105,11 +105,11 @@ function HomeLinkList<T>({
 }) {
     if (!items.length) return <EmptyState />;
     return items.map((item) => (
-        <div key={getKey(item)} className="-mx-2">
+        <div key={getKey(item)} className="home-row -mx-5 max-md:-mx-4">
             <Button
                 type="text"
                 block
-                className="home-list-button h-auto! px-2! py-2! text-left"
+                className="home-list-button h-auto! rounded-none! px-5! py-2.5! text-left max-md:px-4!"
                 href={getHref(item)}
                 onClick={(event) => {
                     if (!isPlainLeftClick(event)) return;
@@ -132,7 +132,7 @@ function ShiftsHeading({ label, count, date }: { label: string; count: number; d
                 <Typography.Title level={5}>{label}</Typography.Title>
                 <Tag>{count}</Tag>
             </Space>
-            <span className="text-sm text-steel">{date}</span>
+            <span className="text-[13px] text-steel">{date}</span>
         </div>
     );
 }
@@ -155,17 +155,16 @@ function ShiftList({
                 const tone = toneProps(
                     shiftColors.get(shift.ShiftTypeId),
                     'justify-center md:min-w-28',
-                    ['ring'],
                 );
                 const hours = [formatTimeOfDay(shift.StartTime), formatTimeOfDay(shift.EndTime)]
                     .filter(Boolean)
                     .join(' – ');
                 return (
-                    <div key={shift.Id} className="-mx-2">
+                    <div key={shift.Id} className="-mx-5 max-md:-mx-4">
                         <Button
                             type="text"
                             block
-                            className="home-list-button h-auto! px-2! py-2! text-left"
+                            className="home-list-button h-auto! rounded-none! px-5! py-2.5! text-left max-md:px-4!"
                             onClick={onOpen}>
                             <div className="home-list-row">
                                 <Tag className={tone.className} style={tone.style}>
@@ -179,7 +178,7 @@ function ShiftList({
                                     )}
                                 </span>
                                 {hours && (
-                                    <span className="shrink-0 text-sm font-normal text-steel tabular-nums">
+                                    <span className="shrink-0 text-[13px] font-normal text-steel tabular-nums">
                                         {hours}
                                     </span>
                                 )}
@@ -209,6 +208,7 @@ function HomeRequestList({ requests, kind }: { requests: HomeRequest[]; kind: Re
                     <div className="home-list-row">
                         <RequestTitle kind={kind} request={request} />
                         <Tag
+                            dot
                             color={requestStatusTagColor(
                                 request.Status,
                                 kind === 'inventory' &&
@@ -217,7 +217,7 @@ function HomeRequestList({ requests, kind }: { requests: HomeRequest[]; kind: Re
                             {statusLabel(request.Status)}
                         </Tag>
                     </div>
-                    <span className="truncate text-sm font-normal text-steel">
+                    <span className="truncate text-[13px] font-normal text-steel">
                         {[
                             request.userName || 'Unknown requester',
                             requestDates(kind, request),
@@ -398,6 +398,9 @@ function HomeCards({ dashboard }: { dashboard: DashboardPayload }) {
 
     return (
         <Page>
+            <Typography.Title level={2} className="home-section max-md:sr-only max-md:w-px!">
+                Home
+            </Typography.Title>
             {rows.map((row, index) => (
                 <div
                     key={index}

@@ -1,4 +1,6 @@
-import { Button, cx } from '../ui/kit';
+import { Button } from '../ui/kit';
+import { Avatar } from './avatar';
+import { useIsMobileViewport } from './viewport';
 import { DropdownMenu, type MenuItem } from '../ui/overlay-kit';
 import { Icon } from '../ui/icons';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,6 +30,7 @@ import { isViewVisible, sortByViewOrder, visibleRequestKinds, type HideableView 
 import { inventoryKindPath, readLastInventoryKind, visibleInventoryKinds } from './inventory-kind';
 import { currentUserEmail, signOutAndReload } from '../supabase';
 import { showErrorAlert } from './feedback';
+import { roleLabel } from './styles';
 import { isUpdatePending } from './app-update';
 import { toggleTheme, useTheme } from './theme';
 import { APP_LOADING_EVENT, AppLoading } from './app-loading';
@@ -108,75 +111,17 @@ const configNavItems: NavItem[] = [
 // Navigation. Every destination is one list in menu order: the views in the order
 // an admin chose (Other settings), then the pages only admins and approvers see.
 // Mobile (bottom dock) shows the first three destinations that are not hidden and
-// puts the rest behind "More". Desktop shows every destination as a top tab while
-// they fit, and only the ones that no longer fit move into "More" as the window
-// narrows (see useFittingCount). The account menu is only about the person.
+// puts the rest behind "More". Wider screens list every destination in a sidebar,
+// which narrows to a rail of icons below 1280px (see .app-sidebar in input.css).
+// Sidebar only: on a phone the logo opens the home page.
+const HOME_ITEM: NavItem = { key: 'home', to: homePath, label: 'Home', icon: <Icon name="home" /> };
 const navItems = [...primaryNavItems, ...configNavItems];
 const DOCK_SLOTS = 3;
 // For admins and approvers only (Trash for admins only). All but Blocks sit
-// under a "Configuration" heading in the More menu; Blocks is a view, so it
+// under a "Configuration" heading in the sidebar and the More menu; Blocks is a view, so it
 // follows the chosen order.
 const adminNavKeys = new Set(['users', 'departments', 'blocks', 'home-content', 'trash']);
 const configNavKeys = new Set(['users', 'departments', 'home-content', 'trash']);
-
-const NAV_TAB =
-    'inline-flex h-9 cursor-pointer items-center gap-2 self-center rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
-const navTabClass = (selected: boolean) =>
-    cx(
-        NAV_TAB,
-        selected
-            ? 'bg-accent/10 text-accent'
-            : 'bg-transparent text-steel hover:bg-ink/5 hover:text-ink',
-    );
-
-const NAV_GAP_PX = 4; // Tailwind gap-1, which the nav and the measurer share.
-
-// How many of the `count` desktop tabs fit in the nav. It measures a hidden copy
-// of every tab followed by the More button (so widths don't depend on what is
-// currently shown) and re-measures whenever the nav is resized. When everything
-// fits there is no More button; otherwise room is kept for it.
-function useFittingCount(count: number, enabled: boolean) {
-    const navRef = useRef<HTMLElement>(null);
-    const measureRef = useRef<HTMLDivElement>(null);
-    const [fit, setFit] = useState(count);
-    useLayoutEffect(() => {
-        const nav = navRef.current;
-        const measure = measureRef.current;
-        if (!enabled || !nav || !measure) return;
-        const update = () => {
-            const widths = Array.from(measure.children, (el) => (el as HTMLElement).offsetWidth);
-            const moreWidth = widths.pop() ?? 0;
-            const available = nav.clientWidth;
-            const total = widths.reduce((sum, width) => sum + width + NAV_GAP_PX, -NAV_GAP_PX);
-            if (total <= available) return setFit(widths.length);
-            let used = moreWidth;
-            let shown = 0;
-            while (shown < widths.length && used + NAV_GAP_PX + widths[shown] <= available) {
-                used += NAV_GAP_PX + widths[shown];
-                shown++;
-            }
-            setFit(shown);
-        };
-        update();
-        const observer = new ResizeObserver(update);
-        observer.observe(nav);
-        void document.fonts?.ready.then(update);
-        return () => observer.disconnect();
-    }, [count, enabled]);
-    return { navRef, measureRef, fit };
-}
-
-// Up to two initials from the display name, else the first letter of the email.
-function initialsOf(name: string | undefined, email: string | null): string {
-    const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
-    if (words.length)
-        return words
-            .slice(0, 2)
-            .map((word) => word[0])
-            .join('')
-            .toUpperCase();
-    return (email?.[0] ?? '?').toUpperCase();
-}
 
 // A plain pathname.startsWith(base) would also match e.g. /inventory-types
 // for base '/inventory' — this requires the match to land on a segment
@@ -233,8 +178,10 @@ export function Shell({ children }: { children?: ReactNode }) {
     const currentPathname = useRef(location.pathname);
     currentPathname.current = location.pathname;
     const [refreshing, setRefreshing] = useState(false);
+    const mobile = useIsMobileViewport();
     const theme = useTheme();
     const themeLabel = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+    const themeIcon = theme === 'dark' ? 'sun' : 'moon';
     const queryClient = useQueryClient();
     const [appLoading, setAppLoading] = useState(false);
     const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -254,14 +201,7 @@ export function Shell({ children }: { children?: ReactNode }) {
         if (item.key === 'roster' && !(me && canSeeRoster(me))) return false;
         return !item.views || item.views.some((view) => isViewVisible(homeContent, view));
     };
-    const desktopItems = sortByViewOrder(
-        homeContent,
-        navItems.filter(isShown),
-        (item) => item.views,
-    );
-    const { navRef, measureRef, fit } = useFittingCount(desktopItems.length, showPrimaryNav);
-    const visibleItems = desktopItems.slice(0, fit);
-    const overflowItems = desktopItems.slice(fit);
+    const shownItems = sortByViewOrder(homeContent, navItems.filter(isShown), (item) => item.views);
 
     useEffect(() => {
         const syncAppLoading = (event: Event) =>
@@ -307,10 +247,10 @@ export function Shell({ children }: { children?: ReactNode }) {
         const last = readLastRequestKind();
         return requestKindPath(visibleKinds.includes(last) ? last : (visibleKinds[0] ?? last));
     };
-    // desktopItems is every destination in menu order, so the dock takes the
+    // shownItems is every destination in menu order, so the dock takes the
     // first few of them and the rest go behind More.
-    const dockItems = desktopItems.slice(0, DOCK_SLOTS);
-    const dockMoreItems = desktopItems.slice(DOCK_SLOTS);
+    const dockItems = shownItems.slice(0, DOCK_SLOTS);
+    const dockMoreItems = shownItems.slice(DOCK_SLOTS);
     const dockSelectedKey = dockItems.find(isCurrent)?.key;
     const dockMoreSelected = dockMoreItems.some(isCurrent);
     // Menu rows for the given destinations; the admin-only ones sit under a
@@ -342,6 +282,8 @@ export function Shell({ children }: { children?: ReactNode }) {
         ...(isRegistered
             ? [{ key: sharePath, label: 'Share Setu', icon: <Icon name="external" /> }]
             : []),
+        // Wider screens have a button for it in the sidebar.
+        ...(mobile ? [{ key: 'theme', label: themeLabel, icon: <Icon name={themeIcon} /> }] : []),
         { key: 'logout', label: 'Log out', icon: <Icon name="logout" /> },
     ];
 
@@ -364,107 +306,127 @@ export function Shell({ children }: { children?: ReactNode }) {
         }
     };
 
-    return (
-        <div className="app-layout flex flex-col">
-            <header className="app-header print:hidden">
+    // On a phone the header names the open page, so pages do not spend a line on it.
+    const pageLabel = [HOME_ITEM, ...navItems].find(isCurrent)?.label ?? 'Setu';
+    const brand = (
+        <Link to={homePath} className="app-brand" aria-label="Setu home">
+            <img className="app-brand-logo" src={appLogo} alt="" />
+            {!mobile && <span className="app-nav-label">Setu</span>}
+        </Link>
+    );
+    const tools = (
+        <div className="app-tools">
+            {isRegistered && (
                 <Button
                     type="text"
-                    className="app-brand"
-                    onClick={() => navigate(homePath)}
-                    aria-label="Home">
-                    <img className="app-brand-logo" src={appLogo} alt="" />
-                    <span className="font-semibold">Setu</span>
-                </Button>
-                {showPrimaryNav && (
-                    <nav
-                        id="desktop-nav"
-                        aria-label="Primary"
-                        ref={navRef}
-                        className="app-main-menu relative flex items-stretch gap-1 self-stretch">
-                        {visibleItems.map((item) => (
-                            <Link
-                                key={item.key}
-                                to={navTarget(item)}
-                                aria-current={isCurrent(item) ? 'page' : undefined}
-                                className={navTabClass(isCurrent(item))}>
-                                {item.icon}
-                                {item.label}
-                            </Link>
-                        ))}
-                        {overflowItems.length > 0 && (
-                            <DropdownMenu
-                                className="flex items-stretch"
-                                align="start"
-                                items={buildMoreMenu(overflowItems)}
-                                onSelect={navigate}>
-                                <button
-                                    type="button"
-                                    aria-haspopup="menu"
-                                    className={navTabClass(overflowItems.some(isCurrent))}>
-                                    <Icon name="more" />
-                                    More
-                                    <Icon name="chevronDown" className="size-3.5" />
-                                </button>
-                            </DropdownMenu>
+                    icon={<Icon name="reload" spin={refreshing} />}
+                    onClick={() => void refresh()}
+                    aria-label="Refresh app"
+                    title="Refresh app"
+                />
+            )}
+            {!mobile && (
+                <Button
+                    type="text"
+                    icon={<Icon name={themeIcon} />}
+                    onClick={toggleTheme}
+                    aria-label={themeLabel}
+                    title={themeLabel}
+                />
+            )}
+        </div>
+    );
+    const profileMenu = userEmail && (
+        <DropdownMenu
+            className={mobile ? undefined : 'min-w-0'}
+            align={mobile ? 'end' : 'start'}
+            placement={mobile ? 'bottom' : 'top'}
+            items={profileMenuItems}
+            onSelect={(key) => {
+                if (key === 'logout') void signOutAndReload();
+                else if (key === 'theme') toggleTheme();
+                else navigate(key);
+            }}>
+            <button
+                type="button"
+                aria-haspopup="menu"
+                aria-label="Profile menu"
+                title={me?.Name || userEmail}
+                className="app-profile">
+                <Avatar
+                    name={me?.Name}
+                    email={userEmail}
+                    className="bg-accent/10 text-accent max-md:size-9"
+                />
+                {!mobile && (
+                    <span className="app-nav-label min-w-0 text-left">
+                        <span className="block truncate text-[13px] font-medium">
+                            {me?.Name || userEmail}
+                        </span>
+                        {me && (
+                            <span className="block truncate text-xs text-steel">
+                                {roleLabel(me.Role)}
+                            </span>
                         )}
-                        {/* Hidden copy of every tab and the More button, measured to
-                            decide how many tabs fit. */}
-                        <div
-                            ref={measureRef}
-                            aria-hidden="true"
-                            className="pointer-events-none invisible absolute flex h-0 w-max gap-1 overflow-hidden">
-                            {[
-                                ...desktopItems,
-                                { key: 'more', label: 'More', icon: <Icon name="more" /> },
-                            ].map((item) => (
-                                <span key={item.key} className={cx(navTabClass(false), 'shrink-0')}>
-                                    {item.icon}
-                                    {item.label}
-                                    {item.key === 'more' && (
-                                        <Icon name="chevronDown" className="size-3.5" />
-                                    )}
-                                </span>
-                            ))}
-                        </div>
-                    </nav>
+                    </span>
                 )}
-                <div className="app-actions inline-flex items-center gap-2">
-                    <div className="inline-flex items-center gap-0.5">
-                        {isRegistered && (
-                            <Button
-                                type="text"
-                                icon={<Icon name="reload" spin={refreshing} />}
-                                onClick={() => void refresh()}
-                                aria-label="Refresh app"
-                                title="Refresh app"
-                            />
-                        )}
-                        <Button
-                            type="text"
-                            icon={<Icon name={theme === 'dark' ? 'sun' : 'moon'} />}
-                            onClick={toggleTheme}
-                            aria-label={themeLabel}
-                            title={themeLabel}
-                        />
+            </button>
+        </DropdownMenu>
+    );
+    const sidebarLink = (item: NavItem, to: string, current: boolean) => (
+        <Link
+            key={item.key}
+            to={to}
+            title={item.label}
+            aria-current={current ? 'page' : undefined}
+            className="app-nav-item">
+            {item.icon}
+            <span className="app-nav-label">{item.label}</span>
+        </Link>
+    );
+    const sidebarItems = (configuration: boolean) =>
+        shownItems
+            .filter((item) => configNavKeys.has(item.key) === configuration)
+            .map((item) => sidebarLink(item, navTarget(item), isCurrent(item)));
+    const configLinks = sidebarItems(true);
+
+    return (
+        <div className="app-layout">
+            {mobile ? (
+                <header className="app-header print:hidden">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                        {brand}
+                        {/* Each page has this as its (visually hidden) heading. */}
+                        <span aria-hidden="true" className="truncate text-lg font-semibold">
+                            {pageLabel}
+                        </span>
                     </div>
-                    {userEmail && (
-                        <DropdownMenu
-                            items={profileMenuItems}
-                            onSelect={(key) =>
-                                key === 'logout' ? void signOutAndReload() : navigate(key)
-                            }>
-                            <button
-                                type="button"
-                                aria-haspopup="menu"
-                                aria-label="Profile menu"
-                                title={me?.Name || userEmail}
-                                className="inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-accent/10 text-[13px] font-semibold text-accent transition-colors select-none hover:bg-accent/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-md:size-11">
-                                {initialsOf(me?.Name, userEmail)}
-                            </button>
-                        </DropdownMenu>
+                    <div className="app-actions">
+                        {tools}
+                        {profileMenu}
+                    </div>
+                </header>
+            ) : (
+                <aside className="app-sidebar print:hidden">
+                    {brand}
+                    {showPrimaryNav && (
+                        <nav aria-label="Primary" className="app-nav">
+                            {sidebarLink(HOME_ITEM, homePath, location.pathname === homePath)}
+                            {sidebarItems(false)}
+                            {configLinks.length > 0 && (
+                                <div className="app-nav-heading">
+                                    <span className="app-nav-label">Configuration</span>
+                                </div>
+                            )}
+                            {configLinks}
+                        </nav>
                     )}
-                </div>
-            </header>
+                    <div className="app-sidebar-footer">
+                        {profileMenu}
+                        {tools}
+                    </div>
+                </aside>
+            )}
             <main
                 ref={contentRef}
                 className={contentClassName(location.pathname)}

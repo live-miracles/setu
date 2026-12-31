@@ -13,7 +13,7 @@ and the React 19 patch package was a standing workaround.
 
 - Components come from a small in-repo kit (`frontend/src/ui/kit.tsx`,
   `form-kit.tsx`, `overlay-kit.tsx`, `icons.tsx`) styled with Tailwind utilities
-  against the Notion-inspired tokens in `frontend/input.css`.
+  against the tokens in `frontend/input.css`.
 - Native elements are preferred: `<select>`, `<dialog>`, `<table>`, checkboxes.
   Only the searchable select (combobox), multi-select, popover, menu and toasts
   are hand-built.
@@ -28,6 +28,16 @@ and the React 19 patch package was a standing workaround.
 - The team owns the kit's accessibility and edge cases, so new controls should
   be added to the kit rather than styled ad hoc on a screen.
 - Forms use a vertical label-above-control layout everywhere.
+- Every page has the same frame: navigation in a sidebar (a rail of icons below
+  1280px, a header and dock on phones), a title with the page's main action at the
+  right, then the search and filters (`ListHeading`). On phones the header names the
+  page, search and filters fold behind a button where they would need a second line,
+  and the main action floats above the dock, so the list starts near the top.
+- Requests, users and departments are rows of a `RecordList`: a table when the list
+  has the page to itself, folded beside an open record and on phones. Things people
+  recognise by sight (equipment, units, sessions) stay cards.
+- The accent is for the one main action and the current selection. Other actions
+  are bordered and neutral; colour otherwise means status.
 - Light and dark themes are two blocks of the same tokens in `frontend/input.css`
   (`:root` and `:root[data-theme='dark']`). Screens use the token-backed Tailwind
   colours (`bg-surface`, `text-ink`, `bg-tag-green`...) and never a literal colour,

@@ -5,8 +5,8 @@ import { dropIndex, moveItem, type SlotRect } from './sortable';
 
 // The app's small UI kit: the handful of primitives every screen shares,
 // styled with Tailwind utilities against the theme tokens in input.css
-// (Notion-inspired: 8px rectangular controls, 12px hairline cards, tinted
-// tag chips). Props deliberately follow the names the screens already used
+// (32px controls with 6px corners, 10px hairline cards, tinted tag chips; the
+// accent is kept for the one main action and for what is selected). Props deliberately follow the names the screens already used
 // so call sites stay readable.
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
@@ -31,11 +31,11 @@ export function Spinner({ className }: { className?: string }) {
 type ButtonType = 'primary' | 'default' | 'text' | 'link';
 
 const BUTTON_BASE =
-    'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border font-medium transition-[color,background-color,border-color,scale] select-none not-aria-disabled:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
+    'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md border font-medium transition-[color,background-color,border-color] select-none max-md:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
 
 const BUTTON_TYPES: Record<ButtonType, { normal: string; danger: string }> = {
     primary: {
-        normal: 'border-accent bg-accent text-accent-content hover:border-accent-hover hover:bg-accent-hover',
+        normal: 'border-accent bg-accent text-accent-content shadow-card hover:border-accent-hover hover:bg-accent-hover',
         danger: 'border-error bg-error text-white hover:border-error-hover hover:bg-error-hover',
     },
     default: {
@@ -59,31 +59,31 @@ const BUTTON_TONES: Record<ButtonTone, string> = {
     green: 'border-transparent bg-tag-green text-tag-green-text hover:bg-tag-green-hover',
     red: 'border-transparent bg-error-bg text-error-text hover:bg-error-bg-hover',
     blue: 'border-transparent bg-tag-blue text-tag-blue-text hover:bg-tag-blue-hover',
-    default: 'border-transparent bg-tag-neutral text-charcoal hover:bg-tag-neutral-hover',
+    default: 'border-line-strong bg-surface text-ink shadow-card hover:bg-tag-neutral',
 };
 
 // A text button for a positive action (mark returned): green icon, green wash on
 // hover, like the delete button's red.
 const TEXT_SUCCESS = 'border-transparent bg-transparent text-tag-green-text hover:bg-tag-green';
 
-// Icon-only primary buttons (search, add, delete) are tinted instead of solid so
-// a row of them stays light; buttons with a text label keep the solid fill.
+// Icon-only primary buttons (edit, add, delete) are quiet bordered squares, so the
+// solid accent is left for the labelled main action of a page or form.
 const SOFT_PRIMARY = {
-    normal: 'border-transparent bg-accent/10 text-accent hover:bg-accent/20',
-    danger: 'border-transparent bg-error-bg text-error-text hover:bg-error-bg-hover',
+    normal: 'border-line-strong bg-surface text-charcoal shadow-card hover:bg-tag-neutral',
+    danger: 'border-line-strong bg-surface text-error-text shadow-card hover:border-error-border hover:bg-error-bg',
 };
 
-// Desktop controls are 36px, like the inputs beside them; touch controls are 44px.
+// Desktop controls are 32px, like the inputs beside them; touch controls are 44px.
 // `small` stays compact on every viewport.
 const BUTTON_SIZES = {
-    middle: 'h-9 text-sm max-md:h-11 max-md:text-base',
+    middle: 'h-8 text-[13px] max-md:h-11 max-md:text-base',
     // Small stays compact but never below a comfortable touch target on mobile.
     small: 'h-7 text-[13px] max-md:min-h-10 max-md:min-w-10',
 } as const;
 
 // Kept apart from the sizes: icon-only and link buttons have no side padding, and
 // two padding utilities on one element do not override each other by order.
-const BUTTON_PADDING = { middle: 'px-3.5 max-md:px-4', small: 'px-2.5' } as const;
+const BUTTON_PADDING = { middle: 'px-3 max-md:px-4', small: 'px-2.5' } as const;
 
 export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & {
     type?: ButtonType;
@@ -135,7 +135,7 @@ export function Button({
         iconOnly &&
             (size === 'small'
                 ? 'aspect-square [&>svg]:size-4'
-                : 'aspect-square [&>svg]:size-[1.125rem]'),
+                : 'aspect-square [&>svg]:size-4 max-md:[&>svg]:size-[1.125rem]'),
         block && 'w-full',
         className,
     );
@@ -195,7 +195,7 @@ export function SegmentedControl<T extends string>({
             role="group"
             aria-label={rest['aria-label']}
             className={cx(
-                'inline-flex shrink-0 gap-0.5 rounded-lg bg-tag-neutral p-0.5',
+                'inline-flex shrink-0 gap-0.5 rounded-md bg-tag-neutral p-0.5 max-md:rounded-lg',
                 className,
             )}>
             {options.map((option) => {
@@ -207,7 +207,7 @@ export function SegmentedControl<T extends string>({
                         aria-pressed={selected}
                         onClick={() => !selected && onChange(option.value)}
                         className={cx(
-                            'inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent max-md:h-10 max-md:px-4',
+                            'inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-[5px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent max-md:h-10 max-md:flex-1 max-md:rounded-md max-md:px-2 max-md:text-sm',
                             selected
                                 ? 'bg-surface text-ink shadow-sm'
                                 : 'text-steel hover:text-ink',
@@ -241,11 +241,14 @@ export function Tag({
     color = 'default',
     className,
     style,
+    dot = false,
     closable = false,
     onClose,
     children,
 }: {
     color?: string;
+    // A status rather than a label or a count: a dot in the text's colour leads it.
+    dot?: boolean;
     className?: string;
     // For colours that come from data (e.g. a shift type's configured colour).
     style?: React.CSSProperties;
@@ -256,11 +259,12 @@ export function Tag({
     return (
         <span
             className={cx(
-                'inline-flex shrink-0 items-center rounded-full px-2.5 text-xs leading-5 font-medium whitespace-nowrap',
+                'inline-flex shrink-0 items-center rounded-[5px] px-1.5 text-xs leading-5 font-medium whitespace-nowrap tabular-nums',
                 TAG_COLORS[color as TagColor] ?? TAG_COLORS.default,
                 className,
             )}
             style={style}>
+            {dot && <span aria-hidden="true" className="mr-1.5 size-1.5 rounded-full bg-current" />}
             {children}
             {closable && (
                 <button
@@ -336,10 +340,10 @@ function Paragraph({
 // caller's layout (flex gaps) rather than baked in.
 const TITLE_LEVELS = {
     1: 'text-4xl leading-tight font-semibold tracking-tight',
-    2: 'text-2xl leading-tight font-semibold tracking-tight max-md:text-xl',
-    3: 'text-lg leading-snug font-semibold tracking-tight',
+    2: 'text-xl leading-tight font-semibold tracking-tight',
+    3: 'text-[15px] leading-snug font-semibold',
     4: 'text-base leading-snug font-semibold',
-    5: 'text-[15px] leading-snug font-semibold',
+    5: 'text-sm leading-snug font-semibold',
 } as const;
 
 function Title({
@@ -410,9 +414,13 @@ export function Card({
     children?: ReactNode;
 }) {
     return (
-        <div className={cx('card rounded-xl border border-line bg-surface shadow-card', className)}>
+        <div
+            className={cx(
+                'card rounded-[10px] border border-line bg-surface shadow-card',
+                className,
+            )}>
             {(title || extra) && (
-                <div className="card-head flex min-h-14 items-center justify-between gap-3 px-5 text-[15px] font-semibold max-md:px-4">
+                <div className="card-head flex min-h-12 items-center justify-between gap-3 border-b border-line px-5 py-2 text-sm font-semibold max-md:px-4">
                     <div className="min-w-0 flex-1 truncate">{title}</div>
                     {extra && <div className="shrink-0 text-sm font-normal">{extra}</div>}
                 </div>
@@ -420,7 +428,7 @@ export function Card({
             <div
                 className={cx(
                     'card-body px-5 pb-5 max-md:px-4 max-md:pb-4',
-                    title || extra ? 'pt-1' : 'pt-5 max-md:pt-4',
+                    title || extra ? 'pt-4' : 'pt-5 max-md:pt-4',
                 )}>
                 {loading ? (
                     <div className="grid animate-pulse gap-3" aria-label="Loading">
@@ -453,7 +461,7 @@ export function Empty({
                 'flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-steel',
                 className,
             )}>
-            <Icon name="inbox" className="size-10 text-line-strong" />
+            <Icon name="inbox" className="size-8 text-placeholder" />
             <div>{description ?? children ?? 'No data'}</div>
         </div>
     );
@@ -697,7 +705,7 @@ export function Table<T extends object>({
                             <th
                                 key={column.key ?? column.dataIndex ?? index}
                                 className={cx(
-                                    'sticky top-0 z-1 border-b border-line bg-surface px-3 py-2 text-[13px] font-medium whitespace-nowrap text-steel max-md:px-2',
+                                    'sticky top-0 z-1 border-b border-line bg-surface px-3 py-2 text-xs font-medium text-steel md:whitespace-nowrap max-md:px-2',
                                     align[column.align ?? 'left'],
                                     column.className,
                                 )}>

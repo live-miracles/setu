@@ -44,8 +44,8 @@ import {
     inventoryUnitStickerEntries,
 } from '../ui/inventory-qr-pdf';
 import { TableView } from '../ui/table-view';
-import { InventoryKindHeading } from '../ui/inventory-kind-heading';
-import type { InventoryKind } from '../ui/inventory-kind';
+import { InventoryKindSwitch } from '../ui/inventory-kind-heading';
+import { inventoryKindHint, type InventoryKind } from '../ui/inventory-kind';
 import { InventoryLabelCards, readStoredLabelGroupBy, storeLabelGroupBy } from './inventory-labels';
 import { formatInventoryAvailability } from '../ui/inventory-stock';
 import { uploadTargetImage } from '../ui/image-upload';
@@ -538,7 +538,9 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
     );
     const inventoryTypeHeader = (
         <ListHeading
-            title={<InventoryKindHeading kind={kind} homeContent={homeContent} />}
+            title="Inventory"
+            hint={inventoryKindHint(kind)}
+            tabs={<InventoryKindSwitch kind={kind} homeContent={homeContent} />}
             actions={
                 <>
                     <Button
@@ -552,16 +554,21 @@ export function InventoryTypesPage({ kind = 'types' }: { kind?: InventoryKind })
                         }}
                     />
                     {qrPdfButton}
-                    {canEdit && !isLabels && (
-                        <Button
-                            type="primary"
-                            icon={<Icon name="plus" />}
-                            onClick={() => setCreating(true)}
-                            aria-label={config.addLabel}
-                            title={config.addLabel}
-                        />
-                    )}
                 </>
+            }
+            filtered={Boolean(appliedSearch) || archiveView !== 'active'}
+            create={
+                canEdit &&
+                !isLabels && (
+                    <Button
+                        type="primary"
+                        icon={<Icon name="plus" />}
+                        onClick={() => setCreating(true)}
+                        aria-label={config.addLabel}
+                        title={config.addLabel}>
+                        {config.addLabel}
+                    </Button>
+                )
             }>
             <SearchBox
                 noun={searchNoun}

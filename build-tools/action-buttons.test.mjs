@@ -58,12 +58,22 @@ test('the scan finds the app buttons it checks', () => {
     assert.ok(all.some((b) => /name="plus"/.test(b.attributes)));
 });
 
+// The scan drops {expressions}, so "Add {config.kind}" reads as "Add" and Add
+// equipment (all expression) as empty.
+const PAGE_CREATE_BUTTONS = [
+    ['sections/requests.tsx', 'New request'],
+    ['sections/users.tsx', 'Add member'],
+    ['sections/roster.tsx', 'Add shift'],
+    ['sections/departments.tsx', 'Add'],
+    ['sections/settings-pages.tsx', 'Add'],
+];
+
 test('add, edit and delete controls are icon-only and labelled for screen readers', () => {
     const iconControls = all.filter(
         (b) =>
             /icon=\{<Icon name="(plus|edit|trash)"/.test(b.attributes) &&
-            // The request lists spell theirs out: people did not find a bare "+".
-            !(b.file === 'sections/requests.tsx' && b.text === 'New request'),
+            // A page's own create button is spelled out: people did not find a bare "+".
+            !PAGE_CREATE_BUTTONS.some(([file, text]) => b.file === file && b.text === text),
     );
     assert.ok(iconControls.length > 10);
     for (const button of iconControls) {
@@ -76,8 +86,13 @@ test('add, edit and delete controls are icon-only and labelled for screen reader
     }
 });
 
-test('the request lists name their create button', () => {
-    assert.ok(all.some((b) => b.file === 'sections/requests.tsx' && b.text === 'New request'));
+test('list pages name their create button', () => {
+    for (const [file, text] of PAGE_CREATE_BUTTONS) {
+        assert.ok(
+            all.some((b) => b.file === file && b.text === text),
+            `${file}: ${text}`,
+        );
+    }
 });
 
 test('duplicate and reschedule controls are text-only', () => {

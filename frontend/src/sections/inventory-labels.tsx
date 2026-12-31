@@ -139,16 +139,15 @@ export function InventoryLabelCards({
                                                         'Unnamed equipment'}
                                                 </span>
                                             )}
-                                            {groupBy === 'type' && (
-                                                <span className="block truncate text-sm text-steel">
-                                                    {/* Only a place of the label's own that differs
-                                                        from its type's; otherwise a dash, as in the
-                                                        type's label table. */}
-                                                    {ownLocation && ownLocation !== typeLocation
-                                                        ? ownLocation
-                                                        : '—'}
-                                                </span>
-                                            )}
+                                            {/* Only a place of the label's own that differs from
+                                                its type's, which the group heading names. */}
+                                            {groupBy === 'type' &&
+                                                ownLocation &&
+                                                ownLocation !== typeLocation && (
+                                                    <span className="block truncate text-sm text-steel">
+                                                        {ownLocation}
+                                                    </span>
+                                                )}
                                         </div>
                                         {/* The unit's full Setu number (equipment-unit) on every card, named or not. */}
                                         <Tag className="self-start">

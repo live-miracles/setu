@@ -27,7 +27,7 @@ import { reorderSubset } from '../ui/sortable';
 import { api } from '../api';
 import { showErrorAlert } from '../ui/feedback';
 import { formatDateTime, formatTimeOfDay } from '../ui/format';
-import { ArchiveViewSelect } from '../ui/list-heading';
+import { ArchiveViewSelect, ListHeading, SearchBox } from '../ui/list-heading';
 import { inArchiveView, type ArchiveView } from '../ui/archive';
 import { formatDateTimeLocal } from '../ui/date';
 import { toneProps } from '../ui/tone';
@@ -341,20 +341,68 @@ export function SettingsResourcePage({
             render: (_: unknown, row: Row) => renderActions(row),
         },
     ];
+    const list =
+        config.layout === 'blocks' ? (
+            filteredRows.length > 0 ? (
+                <div className="settings-block-grid">
+                    {filteredRows.map((row) => {
+                        const tone = toneProps(String(row.Color ?? ''), 'settings-block', [
+                            'accent',
+                        ]);
+                        const description = config.describe?.(row);
+                        return (
+                            <BlockCard
+                                key={rowKeyOf(config, row)}
+                                className={tone.className}
+                                style={tone.style}>
+                                <div className="settings-block-text">
+                                    <strong>
+                                        {String(row.Name ?? '')}
+                                        {row.Archived && <Tag className="ml-2">Archived</Tag>}
+                                    </strong>
+                                    {description && <span>{description}</span>}
+                                </div>
+                                {countsLabels && (
+                                    <span className="ml-auto" title="Equipment units at this place">
+                                        <Tag>{labelCountByPlace.get(String(row.Id)) ?? 0}</Tag>
+                                    </span>
+                                )}
+                                {countsTypes && (
+                                    <span
+                                        className="ml-auto"
+                                        title="Inventory types with this brand">
+                                        <Tag>{typeCountByBrand.get(String(row.Name)) ?? 0}</Tag>
+                                    </span>
+                                )}
+                                {renderActions(row)}
+                            </BlockCard>
+                        );
+                    })}
+                </div>
+            ) : (
+                <Empty description={emptyMessage} />
+            )
+        ) : (
+            <Table
+                rowKey={(row) => rowKeyOf(config, row)}
+                columns={columns}
+                dataSource={filteredRows}
+                locale={{ emptyText: <Empty description={emptyMessage} /> }}
+                pagination={false}
+            />
+        );
+    const archiveSelect = config.setArchived && (
+        <ArchiveViewSelect value={archiveView} onChange={setArchiveView} />
+    );
     return (
-        <section
-            className={`${compact ? 'settings-compact' : 'app-page'}${
-                config.kind === 'block' ? ' blocks-page' : ''
-            }`}>
-            <div>
+        <section className={compact ? 'settings-compact' : 'app-page'}>
+            {compact ? (
                 <TableView
                     title={config.title}
                     count={viewRows.length}
                     action={
                         <div className="flex items-center gap-2">
-                            {config.setArchived && (
-                                <ArchiveViewSelect value={archiveView} onChange={setArchiveView} />
-                            )}
+                            {archiveSelect}
                             {canEdit && (
                                 <Button
                                     type="primary"
@@ -370,68 +418,38 @@ export function SettingsResourcePage({
                     searchValue={hasSearch ? search : undefined}
                     onSearch={hasSearch ? setSearch : undefined}
                     searchPlaceholder={`Search ${config.title.toLowerCase()}`}>
-                    {config.layout === 'blocks' ? (
-                        filteredRows.length > 0 ? (
-                            <div className="settings-block-grid">
-                                {filteredRows.map((row) => {
-                                    const tone = toneProps(
-                                        String(row.Color ?? ''),
-                                        'settings-block',
-                                        ['accent'],
-                                    );
-                                    const description = config.describe?.(row);
-                                    return (
-                                        <BlockCard
-                                            key={rowKeyOf(config, row)}
-                                            className={tone.className}
-                                            style={tone.style}>
-                                            <div className="settings-block-text">
-                                                <strong>
-                                                    {String(row.Name ?? '')}
-                                                    {row.Archived && (
-                                                        <Tag className="ml-2">Archived</Tag>
-                                                    )}
-                                                </strong>
-                                                {description && <span>{description}</span>}
-                                            </div>
-                                            {countsLabels && (
-                                                <span
-                                                    className="ml-auto"
-                                                    title="Equipment units at this place">
-                                                    <Tag>
-                                                        {labelCountByPlace.get(String(row.Id)) ?? 0}
-                                                    </Tag>
-                                                </span>
-                                            )}
-                                            {countsTypes && (
-                                                <span
-                                                    className="ml-auto"
-                                                    title="Inventory types with this brand">
-                                                    <Tag>
-                                                        {typeCountByBrand.get(String(row.Name)) ??
-                                                            0}
-                                                    </Tag>
-                                                </span>
-                                            )}
-                                            {renderActions(row)}
-                                        </BlockCard>
-                                    );
-                                })}
-                            </div>
-                        ) : (
-                            <Empty description={emptyMessage} />
-                        )
-                    ) : (
-                        <Table
-                            rowKey={(row) => rowKeyOf(config, row)}
-                            columns={columns}
-                            dataSource={filteredRows}
-                            locale={{ emptyText: <Empty description={emptyMessage} /> }}
-                            pagination={false}
-                        />
-                    )}
+                    {list}
                 </TableView>
-            </div>
+            ) : (
+                <>
+                    <ListHeading
+                        title={config.title}
+                        create={
+                            canEdit && (
+                                <Button
+                                    type="primary"
+                                    icon={<Icon name="plus" />}
+                                    onClick={beginCreate}
+                                    aria-label={`Add ${config.kind}`}
+                                    title={`Add ${config.kind}`}>
+                                    Add {config.kind}
+                                </Button>
+                            )
+                        }>
+                        {hasSearch && (
+                            <SearchBox
+                                noun={config.title.toLowerCase()}
+                                value={search}
+                                onChange={setSearch}
+                                // The rows already follow what is typed.
+                                onSubmit={() => {}}
+                            />
+                        )}
+                        {archiveSelect}
+                    </ListHeading>
+                    <div className="record-list">{list}</div>
+                </>
+            )}
             {deleting && (
                 <ActionConfirmation
                     action="delete"
@@ -481,6 +499,9 @@ export function HomeContentPage() {
 
     return (
         <section className="app-page">
+            <Typography.Title level={2} className="max-md:sr-only">
+                Other settings
+            </Typography.Title>
             <Card title="Guidelines" className="settings-form-card">
                 <form onSubmit={saveGuidelines}>
                     <Field>

@@ -1,6 +1,7 @@
-import { Space, Tag, Typography } from '../ui/kit';
+import type { ReactNode } from 'react';
+import { Tag } from '../ui/kit';
 import { formatProgramDateRangeFromBounds } from './format';
-import { BlockCard } from './block-card';
+import { RecordList, RecordRow } from './record-list';
 import { requestStatusTagColor } from './request-status';
 import { isRequestOverdue } from '../workflows';
 import { useDepartments } from './reference';
@@ -28,51 +29,80 @@ export function departmentLabel(
     return department?.ShortName || row.departmentName || '—';
 }
 
+const PROGRAM_COLUMNS = [
+    'ID',
+    'Program',
+    'Dates',
+    'Type',
+    'Language',
+    'Requested by',
+    'Department',
+    'Place',
+    'Status',
+];
+const INVENTORY_COLUMNS = [
+    'ID',
+    'Event / Purpose',
+    'Dates',
+    'Requested by',
+    'Department',
+    'Status',
+];
+
+export function RequestList({
+    kind,
+    children,
+}: {
+    kind: RequestBlockProps['kind'];
+    children: ReactNode;
+}) {
+    const program = kind === 'program';
+    return (
+        <RecordList
+            columns={program ? PROGRAM_COLUMNS : INVENTORY_COLUMNS}
+            template={
+                program
+                    ? '4rem minmax(0,2.4fr) minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,0.9fr) minmax(0,1.3fr) minmax(5rem,1fr) minmax(0,1.1fr) 6rem'
+                    : '4rem minmax(0,2.4fr) minmax(0,1.6fr) minmax(0,1.3fr) minmax(0,1fr) 6rem'
+            }>
+            {children}
+        </RecordList>
+    );
+}
+
 export function RequestBlock({ kind, row, href, selected, onClick }: RequestBlockProps) {
     const departments = useDepartments();
-    const program = kind === 'program';
-    const overdue = !program && isRequestOverdue(row as InventoryRequestDTO);
+    const program = kind === 'program' ? (row as ProgramRequestDTO) : null;
+    const inventory = kind === 'inventory' ? (row as InventoryRequestDTO) : null;
+    const overdue = Boolean(inventory && isRequestOverdue(inventory));
     return (
-        <BlockCard className="request-block" href={href} selected={selected} onClick={onClick}>
-            <Space direction="vertical" size={4} className="request-block-content">
-                <div className="request-block-heading">
-                    {/* One unbreakable line: the id and dates are never split; if
-                        the card is ever too narrow the line is cut with an
-                        ellipsis instead. */}
-                    <Typography.Text type="secondary" className="request-block-meta">
-                        {`${program ? 'PRG' : 'REQ'}-${row.DisplayId} · ${formatProgramDateRangeFromBounds(
-                            program
-                                ? (row as ProgramRequestDTO).sessionStart
-                                : (row as InventoryRequestDTO).StartDate,
-                            program
-                                ? (row as ProgramRequestDTO).sessionEnd
-                                : (row as InventoryRequestDTO).EndDate,
-                        )}`}
-                    </Typography.Text>
-                    <Tag color={requestStatusTagColor(row.Status, overdue)}>
-                        {statusLabel(row.Status)}
-                    </Tag>
-                </div>
-                <Typography.Text strong className="text-[15px]">
-                    {program
-                        ? `${(row as ProgramRequestDTO).Language} · ${(row as ProgramRequestDTO).Type} · ${(row as ProgramRequestDTO).Name}`
-                        : (row as InventoryRequestDTO).Name || 'Unnamed request'}
-                </Typography.Text>
-                {overdue && (
-                    <Typography.Text type="danger" strong>
-                        Equipment return overdue.
-                    </Typography.Text>
-                )}
-                <Typography.Text type="secondary">
-                    {[
-                        row.userName || 'Unknown requester',
-                        departmentLabel(row, departments),
-                        ...(program && (row as ProgramRequestDTO).placeName
-                            ? [(row as ProgramRequestDTO).placeName]
-                            : []),
-                    ].join(' · ')}
-                </Typography.Text>
-            </Space>
-        </BlockCard>
+        <RecordRow
+            href={href}
+            selected={selected}
+            onClick={onClick}
+            id={`${program ? 'PRG' : 'REQ'}-${row.DisplayId}`}
+            // A program of a listed type may have no title of its own.
+            title={row.Name || program?.Type || 'Unnamed request'}
+            subtitle={
+                overdue && (
+                    <span className="font-medium text-error-text">Equipment return overdue</span>
+                )
+            }
+            details={[
+                program
+                    ? formatProgramDateRangeFromBounds(program.sessionStart, program.sessionEnd)
+                    : inventory &&
+                      formatProgramDateRangeFromBounds(inventory.StartDate, inventory.EndDate),
+                ...(program ? [program.Type, program.Language] : []),
+                row.userName || 'Unknown requester',
+                departmentLabel(row, departments),
+                ...(program ? [program.placeName] : []),
+            ]}
+            status={
+                <Tag dot color={requestStatusTagColor(row.Status, overdue)}>
+                    {statusLabel(row.Status)}
+                </Tag>
+            }
+        />
     );
 }

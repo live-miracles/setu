@@ -70,7 +70,7 @@ export function TrashPage() {
 
     return (
         <section className="app-page">
-            <ListHeading title={<Typography.Title level={2}>Trash</Typography.Title>}>
+            <ListHeading title="Trash">
                 <SearchBox
                     noun="trash"
                     value={search}

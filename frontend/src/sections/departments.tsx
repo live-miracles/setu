@@ -19,8 +19,8 @@ import {
 import { matchesSearch } from '../ui/search';
 import { RelatedRequestBlocks } from '../ui/related-request-blocks';
 import { useRelatedRequests } from '../ui/related-requests';
-import { UserBlock } from '../ui/user-block';
-import { BlockCard } from '../ui/block-card';
+import { UserBlock, UserList } from '../ui/user-block';
+import { RecordList, RecordRow } from '../ui/record-list';
 import { DetailSection, DetailSections } from '../ui/detail-layout';
 import { DetailBackButton, DetailHeading, MasterDetail } from '../ui/master-detail';
 import { ActionConfirmation } from './action-confirmation';
@@ -107,25 +107,21 @@ export function DepartmentsPage() {
             <Typography.Text type="secondary">Loading…</Typography.Text>
         </div>
     ) : filteredRows.length > 0 ? (
-        <div className="department-list">
+        <RecordList
+            columns={['Department', 'Short name', 'Lead email']}
+            template="minmax(0,2fr) minmax(0,1fr) minmax(0,2fr) 6rem">
             {filteredRows.map((row) => (
-                <BlockCard
+                <RecordRow
                     key={row.Id}
-                    className="department-card"
                     href={departmentPath(String(row.Id))}
                     selected={row.Id === detailId}
-                    onClick={() => navigate(departmentPath(String(row.Id)))}>
-                    <div className="department-card-content">
-                        <strong>
-                            {String(row.Name || 'Unnamed department')}
-                            {row.ShortName ? ` (${String(row.ShortName)})` : ''}
-                            {row.Archived && <Tag className="ml-2">Archived</Tag>}
-                        </strong>
-                        <span>{String(row.LeadEmail || 'No lead email')}</span>
-                    </div>
-                </BlockCard>
+                    onClick={() => navigate(departmentPath(String(row.Id)))}
+                    title={String(row.Name || 'Unnamed department')}
+                    details={[String(row.ShortName || ''), String(row.LeadEmail || '')]}
+                    status={row.Archived && <Tag>Archived</Tag>}
+                />
             ))}
-        </div>
+        </RecordList>
     ) : (
         <Empty
             description={
@@ -135,16 +131,17 @@ export function DepartmentsPage() {
     );
     const departmentHeader = (
         <ListHeading
-            title={<Typography.Title level={2}>{config.title}</Typography.Title>}
-            actions={
+            title={config.title}
+            create={
                 canEdit && (
                     <Button
                         type="primary"
                         icon={<Icon name="plus" />}
                         onClick={() => setCreating(true)}
                         aria-label={`Add ${config.kind}`}
-                        title={`Add ${config.kind}`}
-                    />
+                        title={`Add ${config.kind}`}>
+                        Add {config.kind}
+                    </Button>
                 )
             }>
             <SearchBox
@@ -227,7 +224,7 @@ export function DepartmentsPage() {
                                     Users <Tag>{departmentUsers.length}</Tag>
                                 </Typography.Title>
                             </div>
-                            <div className="department-related-grid">
+                            <UserList>
                                 {departmentUsers.map((user) => (
                                     <UserBlock
                                         key={user.Email}
@@ -236,7 +233,7 @@ export function DepartmentsPage() {
                                         onClick={() => navigate(userPath(user.Email))}
                                     />
                                 ))}
-                            </div>
+                            </UserList>
                         </section>
                     </DetailSection>
                 )}

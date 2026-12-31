@@ -4,14 +4,18 @@ import { Typography } from '../ui/kit';
 export function Page({
     title,
     headingContent,
-    action,
+    create,
+    titleInNav = false,
     className,
     hideHeading = false,
     children,
 }: {
     title: string;
     headingContent?: ReactNode;
-    action?: ReactNode;
+    // The page's main action; on a phone it floats above the dock.
+    create?: ReactNode;
+    // The title is the navigation label, which a phone's app header already shows.
+    titleInNav?: boolean;
     className?: string;
     hideHeading?: boolean;
     children: ReactNode;
@@ -20,11 +24,11 @@ export function Page({
         <section className={`app-page${className ? ` ${className}` : ''}`}>
             {!hideHeading && (
                 <div className="app-page-heading">
-                    <div>
+                    <div className={titleInNav ? 'max-md:sr-only' : undefined}>
                         <Typography.Title level={2}>{title}</Typography.Title>
                     </div>
                     {headingContent}
-                    {action}
+                    {create && <div className="page-create">{create}</div>}
                 </div>
             )}
             {children}

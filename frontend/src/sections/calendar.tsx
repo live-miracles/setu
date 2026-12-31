@@ -49,6 +49,7 @@ export function Calendar() {
     return (
         <Page
             title="Calendar"
+            titleInNav
             className="calendar-page"
             headingContent={
                 <Space>

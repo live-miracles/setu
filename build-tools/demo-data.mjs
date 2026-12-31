@@ -211,7 +211,7 @@ export const rosters = [
     Id: `ro-${i + 1}`,
     ShiftTypeId,
     ShiftName,
-    Name: '',
+    Name: ShiftName,
     StartDate: isoDate(at(from)),
     EndDate: isoDate(at(to)),
     StartTime,

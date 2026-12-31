@@ -205,16 +205,18 @@ function RosterGrid({ rosters }: { rosters: RosterDTO[] }) {
     return (
         <Page
             title="Roster"
+            titleInNav
             className="roster-page"
-            action={
+            create={
                 canEdit && (
                     <Button
                         type="primary"
                         icon={<Icon name="plus" />}
                         onClick={() => setCreating(true)}
                         aria-label="Add shift"
-                        title="Add shift"
-                    />
+                        title="Add shift">
+                        Add shift
+                    </Button>
                 )
             }>
             <>

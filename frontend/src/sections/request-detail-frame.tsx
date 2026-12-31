@@ -79,7 +79,7 @@ export function RequestDetailFrame({
                 <DetailSection span="full">
                     <p
                         role="note"
-                        className="m-0 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm">
+                        className="m-0 rounded-lg border border-accent/30 bg-accent/5 px-4 py-3 text-sm">
                         <strong>Not sent yet.</strong> Add all the {kind.contents} you need below,
                         then press “Submit request” at the bottom.
                     </p>
@@ -105,6 +105,7 @@ export function RequestDetailFrame({
                         [
                             'Status',
                             <Tag
+                                dot
                                 color={requestStatusTagColor(request.Status, overdue)}
                                 key="status">
                                 {statusLabel(request.Status)}
@@ -148,7 +149,7 @@ export function RequestDetailFrame({
             {children}
             {canSubmit && (
                 <DetailSection span="full">
-                    <div className="grid gap-2 rounded-xl border border-line bg-surface p-4">
+                    <div className="submit-request grid gap-2">
                         <p className="m-0 text-sm">
                             Added all your {kind.contents}? The request is sent only when you submit
                             it.
