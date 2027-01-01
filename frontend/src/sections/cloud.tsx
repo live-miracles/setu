@@ -48,8 +48,28 @@ const STATUS_LABELS: Record<string, string> = {
   SUSPENDED: "Suspended",
 };
 
+export const isInstanceOn = (instance: CloudInstanceDTO) =>
+  instance.Status === "RUNNING";
+
+export function InstanceStatusTag({
+  instance,
+}: {
+  instance: CloudInstanceDTO;
+}) {
+  const isOn = isInstanceOn(instance);
+  return (
+    <Tag color={!isOn ? "default" : instance.Idle ? "gold" : "green"} dot>
+      {isOn
+        ? instance.Idle
+          ? "On · low traffic"
+          : "On"
+        : (STATUS_LABELS[instance.Status] ?? "Changing")}
+    </Tag>
+  );
+}
+
 function InstanceCard({ instance }: { instance: CloudInstanceDTO }) {
-  const isOn = instance.Status === "RUNNING";
+  const isOn = isInstanceOn(instance);
   const configuration = [
     instance.MachineType,
     instance.Cpus && `${instance.Cpus} vCPU`,
@@ -61,15 +81,7 @@ function InstanceCard({ instance }: { instance: CloudInstanceDTO }) {
     <Card
       className="settings-form-card"
       title={instance.Name}
-      extra={
-        <Tag color={!isOn ? "default" : instance.Idle ? "gold" : "green"} dot>
-          {isOn
-            ? instance.Idle
-              ? "On · low traffic"
-              : "On"
-            : (STATUS_LABELS[instance.Status] ?? "Changing")}
-        </Tag>
-      }
+      extra={<InstanceStatusTag instance={instance} />}
     >
       <div className="grid gap-4">
         <div className="grid gap-0.5">

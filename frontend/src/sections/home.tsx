@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useNavigate } from "react-router-dom";
 import {
+  cloudPath,
   inventoryPath,
   inventoryRequestPath,
   programRequestPath,
@@ -19,13 +20,19 @@ import { formatLocalDateOnly } from "../ui/date";
 import { toneProps } from "../ui/tone";
 import { statusLabel } from "../ui/request-block";
 import { requestStatusTagColor } from "../ui/request-status";
-import { canSeeRoster } from "../workflows";
+import { canManageConfig, canSeeRoster } from "../workflows";
 import { WORKBENCH_STATUS_QUERY_PARAM } from "../config";
 import { groupHomeRequests, type HomeRequest } from "../ui/home-requests";
 import { useIsWideViewport } from "../ui/viewport";
 import { isViewVisible } from "../ui/views";
 import { DashboardGate } from "../ui/dashboard";
 import { useHomeContent, useMeQuery, useShiftTypes } from "../ui/reference";
+import { useApiQuery } from "../ui/resources";
+import {
+  formatBitRate,
+  formatUptime,
+} from "../../../supabase/functions/_shared/cloud-format";
+import { InstanceStatusTag, isInstanceOn } from "./cloud";
 
 function Page({ children }: { children: React.ReactNode }) {
   return <section className="app-page">{children}</section>;
@@ -240,6 +247,48 @@ function HomeRequestList({ entries }: { entries: HomeRequest[] }) {
   );
 }
 
+// The Google Cloud instances that are on, for administrators. It asks Google, so
+// it loads apart from the dashboard and stays away while loading, when nothing is
+// on, and on an error (which the Cloud page explains).
+function CloudCard() {
+  const navigate = useNavigate();
+  const { data } = useApiQuery("getCloudInstances");
+  const instances = (data?.Instances ?? []).filter(isInstanceOn);
+  if (!instances.length) return null;
+  const open = () => void navigate(cloudPath);
+  return (
+    <Card
+      title={sectionTitle("Cloud instances on", instances.length)}
+      className="home-list-card"
+      extra={sectionAction("Cloud", open)}
+    >
+      <HomeLinkList
+        items={instances}
+        getKey={(instance) => instance.Id}
+        getHref={() => cloudPath}
+        onOpen={open}
+        render={(instance) => (
+          <div className="flex w-full min-w-0 flex-col gap-0.5 text-left">
+            <div className="home-list-row">
+              <span className="home-list-title font-semibold">
+                {instance.Name}
+              </span>
+              <InstanceStatusTag instance={instance} />
+            </div>
+            <span className="truncate text-[13px] font-normal text-steel">
+              {[
+                `On for ${formatUptime(instance.StartedAt) || "an unknown time"}`,
+                `Egress ${formatBitRate(instance.EgressBps.latest)}`,
+                instance.MachineType,
+              ].join(" · ")}
+            </span>
+          </div>
+        )}
+      />
+    </Card>
+  );
+}
+
 export function Home() {
   return (
     <DashboardGate>
@@ -362,6 +411,7 @@ function HomeCards({ dashboard }: { dashboard: DashboardPayload }) {
       />
     </Card>
   );
+  const cloudCard = me && canManageConfig(me) && <CloudCard key="cloud" />;
   const commentsCard = (showPrograms || showInventory) && (
     <Card
       key="comments"
@@ -405,7 +455,9 @@ function HomeCards({ dashboard }: { dashboard: DashboardPayload }) {
   // Work comes first and the guidelines, read once, last. On a wide screen the
   // requests take the main column and each column ends where its own cards do.
   const main = [attentionCard, outCard, draftsCard].filter(Boolean);
-  const side = [shiftsCard, commentsCard, guidelinesCard].filter(Boolean);
+  const side = [shiftsCard, cloudCard, commentsCard, guidelinesCard].filter(
+    Boolean,
+  );
   const columns =
     wide && main.length && side.length
       ? [main, side]
@@ -413,6 +465,7 @@ function HomeCards({ dashboard }: { dashboard: DashboardPayload }) {
           [
             attentionCard,
             shiftsCard,
+            cloudCard,
             outCard,
             draftsCard,
             commentsCard,

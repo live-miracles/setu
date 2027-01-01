@@ -178,7 +178,8 @@ plain-text body is included as a fallback.
 ## Google Cloud instances
 
 Optional. Admins see the Compute Engine instances, on and off, with their
-configuration and load, on the **Cloud** page. Every night at 23:00 India time
+configuration and load, on the **Cloud** page,
+and those that are on in a card on the home screen. Every night at 23:00 India time
 (`setu-idle-instance-check`, 17:30 UTC) Setu emails about instances that are
 idle: on for at least an hour and sending under 1 Mbps on average over the last
 hour. Egress counts all traffic an instance sends, internal traffic included, so
